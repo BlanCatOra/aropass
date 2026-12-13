@@ -17,13 +17,14 @@ pub enum Tone {
 }
 
 impl Tone {
-    fn color(self, p: Palette) -> Hsla {
+    /// Tinted container and the foreground that reads clearly on it.
+    fn container(self, p: Palette) -> (Hsla, Hsla) {
         match self {
-            Self::Info => p.info,
-            Self::Success => p.success,
-            Self::Warning => p.warning,
-            Self::Danger => p.danger,
-            Self::Neutral => p.muted_fg,
+            Self::Info => (p.primary_container, p.on_primary_container),
+            Self::Success => (p.success.opacity(0.14), p.success),
+            Self::Warning => (p.warning.opacity(0.14), p.warning),
+            Self::Danger => (p.danger.opacity(0.14), p.danger),
+            Self::Neutral => (p.surface_container_high, p.muted_fg),
         }
     }
 }
@@ -65,31 +66,49 @@ pub fn chip(value: impl Into<SharedString>, fg: Hsla, bg: Hsla) -> Div {
         .child(txt(value).text_size(px(10.5)).font_weight(FontWeight::MEDIUM).text_color(fg))
 }
 
-/// One-pixel separator.
+/// One-pixel tonal hairline, subtle enough to group without boxing in.
 pub fn divider(p: Palette) -> Div {
     div().h(px(1.0)).w_full().bg(p.border)
 }
 
-/// Card container with surface background and hairline border.
+/// Card container: one tonal step above the page, soft corners, no hard border.
 pub fn card(p: Palette) -> Div {
+    v_flex().bg(p.surface_container_low).rounded(p.card_radius()).p_4()
+}
+
+/// Grouped container whose rows sit on their own lighter surface.
+pub fn segmented_card(p: Palette) -> Div {
     v_flex()
-        .bg(p.surface)
-        .border_1()
-        .border_color(p.border)
+        .w_full()
+        .min_w_0()
+        .gap(px(2.0))
+        .p(px(2.0))
         .rounded(p.card_radius())
-        .p_4()
+        .bg(p.surface_container)
+}
+
+/// One tonal row inside a [`segmented_card`].
+pub fn section_row(p: Palette) -> Div {
+    v_flex()
+        .w_full()
+        .min_w_0()
+        .gap_1()
+        .px_3()
+        .py_2()
+        .rounded(px(10.0))
+        .bg(p.surface_container_lowest)
 }
 
 /// Inline banner shown under a form.
 pub fn banner(value: impl Into<SharedString>, tone: Tone, p: Palette) -> Div {
-    let color = tone.color(p);
+    let (bg, fg) = tone.container(p);
     div()
         .w_full()
         .px_3()
         .py_2()
-        .rounded(px(6.0))
-        .bg(color.opacity(0.12))
-        .child(txt(value).text_size(px(12.0)).text_color(color))
+        .rounded(px(10.0))
+        .bg(bg)
+        .child(txt(value).text_size(px(12.0)).text_color(fg))
 }
 
 /// Secret value that can be revealed or masked.
@@ -104,9 +123,7 @@ pub fn stat_tile(value: usize, label: impl Into<SharedString>, accent: Hsla, p: 
         .gap_1()
         .p_3()
         .rounded(p.card_radius())
-        .bg(p.surface)
-        .border_1()
-        .border_color(p.border)
+        .bg(p.surface_container)
         .child(
             txt(value.to_string())
                 .text_size(px(24.0))

@@ -24,7 +24,7 @@ use ui::palette::Palette;
 
 impl Render for AropassApp {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = Palette::of(cx);
+        let palette = Palette::for_mode(self.dark, self.theme_seed, cx);
         let body: AnyElement = if self.is_unlocked() {
             ui::workspace::render(self, palette, cx)
         } else {

@@ -70,8 +70,8 @@ fn entry_row(
         .items_center()
         .justify_between()
         .gap_2()
-        .rounded(px(6.0))
-        .when(selected, |this| this.bg(p.sidebar_active))
+        .rounded(px(10.0))
+        .when(selected, |this| this.bg(p.secondary_container))
         .when(!selected, |this| this.hover(move |style| style.bg(p.hover)))
         .cursor_pointer()
         .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {

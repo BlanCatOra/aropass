@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 
 use crate::app::{AropassApp, ImportStatus};
-use crate::logic::{AutoLockTimeout, BrowserHostTarget, native_host_manifest_preview};
+use crate::logic::{AutoLockTimeout, BrowserHostTarget, ThemeSeed, native_host_manifest_preview};
 
 use super::palette::Palette;
 use super::widgets::{self, Tone};
@@ -42,6 +42,101 @@ fn status_banner(status: &ImportStatus, p: Palette) -> Option<AnyElement> {
             Some(widgets::banner(message.clone(), Tone::Danger, p).into_any_element())
         }
     }
+}
+
+fn seed_row(
+    app: &AropassApp,
+    seed: ThemeSeed,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let active = app.theme_seed == seed;
+    let swatch = Palette::tonal(app.dark, seed).primary;
+    let (chip_fg, chip_bg) = if active {
+        (p.on_secondary_container, p.secondary_container)
+    } else {
+        (p.muted_fg, p.muted)
+    };
+
+    widgets::section_row(p)
+        .id(seed.id())
+        .cursor_pointer()
+        .hover(move |style| style.bg(p.hover))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+            this.set_theme_seed(seed, cx);
+        }))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .items_center()
+                .justify_between()
+                .gap_3()
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(div().w(px(10.0)).h(px(10.0)).rounded_full().bg(swatch))
+                        .child(
+                            widgets::txt(seed.label())
+                                .text_size(px(12.5))
+                                .text_color(p.fg),
+                        ),
+                )
+                .child(widgets::chip(
+                    if active { "ACTIVE" } else { "SELECT" },
+                    chip_fg,
+                    chip_bg,
+                )),
+        )
+        .into_any_element()
+}
+
+fn appearance_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let mut seeds = widgets::segmented_card(p);
+    for seed in ThemeSeed::ALL {
+        seeds = seeds.child(seed_row(app, seed, p, cx));
+    }
+
+    widgets::card(p)
+        .w_full()
+        .min_w_0()
+        .gap_3()
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_between()
+                .items_center()
+                .child(widgets::field_label("APPEARANCE", p))
+                .child(widgets::chip(
+                    "MATERIAL 3",
+                    p.on_primary_container,
+                    p.primary_container,
+                )),
+        )
+        .child(widgets::caption(
+            "One curated ramp drives every surface, container, and accent. Pick a seed, then flip the mode.",
+            p,
+        ))
+        .child(seeds)
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_between()
+                .items_center()
+                .child(widgets::caption("Light / dark mode", p))
+                .child(
+                    Switch::new("appearance-dark")
+                        .checked(app.dark)
+                        .label("Dark")
+                        .on_change(cx.listener(|this, value: &bool, _window, cx| {
+                            this.set_dark(*value, cx);
+                        })),
+                ),
+        )
+        .into_any_element()
 }
 
 fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
@@ -370,8 +465,8 @@ fn browser_extension_card(app: &AropassApp, p: Palette, cx: &mut Context<Aropass
                         .w_full()
                         .min_w_0()
                         .p_2()
-                        .rounded(px(6.0))
-                        .bg(p.muted)
+                        .rounded(px(10.0))
+                        .bg(p.surface_container_high)
                         .child(
                             widgets::txt(preview)
                                 .text_size(px(10.5))
@@ -468,6 +563,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                         .w_full()
                         .min_w_0()
                         .gap_3()
+                        .child(appearance_card(app, p, cx))
                         .child(import_export_card(app, p, cx))
                         .child(rotate_card(app, p, cx))
                         .child(security_card(app, p, cx))

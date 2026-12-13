@@ -34,11 +34,9 @@ fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context
         .w_full()
         .p_3()
         .rounded(p.card_radius())
-        .bg(p.surface)
-        .border_1()
-        .border_color(p.border)
+        .bg(p.surface_container_low)
         .cursor_pointer()
-        .hover(move |style| style.bg(p.hover))
+        .hover(move |style| style.bg(p.surface_container_high))
         .on_click(
             cx.listener(move |this, _: &ClickEvent, _window, cx| {
                 this.focus_entry(&entry_id, cx);
@@ -69,7 +67,14 @@ fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context
                                 .truncate(),
                         ),
                 )
-                .child(widgets::code(code.clone(), 22.0, p.primary))
+                .child(
+                    div()
+                        .px_3()
+                        .py_1()
+                        .rounded(px(10.0))
+                        .bg(p.surface_container_highest)
+                        .child(widgets::code(code.clone(), 22.0, p.primary)),
+                )
                 .child(
                     v_flex()
                         .w(px(96.0))
@@ -85,7 +90,7 @@ fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context
                                 .w_full()
                                 .h(px(3.0))
                                 .rounded_full()
-                                .bg(p.muted)
+                                .bg(p.outline_variant)
                                 .child(
                                     div()
                                         .h_full()

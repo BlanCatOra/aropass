@@ -22,7 +22,13 @@ const NAV_VIEWS: [View; 5] = [
     View::Settings,
 ];
 
-fn nav_row(view: View, active: bool, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+fn nav_row(
+    index: usize,
+    view: View,
+    active: bool,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
     let fg = if active { p.sidebar_active_fg } else { p.sidebar_fg };
     let glyph = match view {
         View::Passwords => "◈",
@@ -39,7 +45,7 @@ fn nav_row(view: View, active: bool, p: Palette, cx: &mut Context<AropassApp>) -
         .gap_2()
         .px_3()
         .py_2()
-        .rounded(px(6.0))
+        .rounded_full()
         .when(active, |this| this.bg(p.sidebar_active))
         .when(!active, |this| this.hover(move |style| style.bg(p.hover)))
         .cursor_pointer()
@@ -49,6 +55,8 @@ fn nav_row(view: View, active: bool, p: Palette, cx: &mut Context<AropassApp>) -
         .child(widgets::txt(glyph).text_size(px(13.0)).text_color(fg))
         .child(
             widgets::txt(view.label())
+                .flex_1()
+                .min_w_0()
                 .text_size(px(13.0))
                 .font_weight(if active {
                     gpui_kit::FontWeight::SEMIBOLD
@@ -57,13 +65,19 @@ fn nav_row(view: View, active: bool, p: Palette, cx: &mut Context<AropassApp>) -
                 })
                 .text_color(fg),
         )
+        .child(
+            widgets::txt(format!("{}", index + 1))
+                .text_size(px(10.0))
+                .text_color(fg)
+                .opacity(0.55),
+        )
         .into_any_element()
 }
 
 fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
     let mut nav = v_flex().w_full().gap_1();
-    for view in NAV_VIEWS {
-        nav = nav.child(nav_row(view, app.view == view, p, cx));
+    for (index, view) in NAV_VIEWS.iter().enumerate() {
+        nav = nav.child(nav_row(index, *view, app.view == *view, p, cx));
     }
 
     let vault_line = match app.session.as_ref() {
@@ -100,7 +114,11 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                         .font_weight(gpui_kit::FontWeight::BOLD)
                         .text_color(p.sidebar_fg),
                 )
-                .child(widgets::chip(format!("{entry_badge} items"), p.sidebar_fg, p.sidebar_active)),
+                .child(widgets::chip(
+                    format!("{entry_badge} items"),
+                    p.on_primary_container,
+                    p.primary_container,
+                )),
         )
         .child(
             widgets::caption(vault_line, p)

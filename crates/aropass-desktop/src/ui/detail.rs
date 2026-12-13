@@ -67,11 +67,12 @@ fn value_block(
     p: Palette,
     actions: Vec<AnyElement>,
 ) -> AnyElement {
-    v_flex()
-        .gap_1()
+    widgets::section_row(p)
         .child(widgets::field_label(label, p))
         .child(
             h_flex()
+                .w_full()
+                .min_w_0()
                 .gap_2()
                 .items_center()
                 .justify_between()
@@ -152,7 +153,7 @@ fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Conte
                 ),
         );
 
-    let mut identity = v_flex().gap_3();
+    let mut identity = widgets::segmented_card(p);
     identity = identity.child(value_block(
         "USERNAME",
         widgets::txt(username_value.clone())
@@ -242,13 +243,24 @@ fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Conte
                         .child(widgets::field_label(label, p))
                         .child(widgets::caption(issuer, p)),
                 )
-                .child(widgets::code(code.clone(), 28.0, p.primary))
+                .child(
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .py_3()
+                        .rounded(px(12.0))
+                        .bg(p.surface_container_highest)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(widgets::code(code.clone(), 28.0, p.primary)),
+                )
                 .child(
                     div()
                         .w_full()
                         .h(px(4.0))
                         .rounded_full()
-                        .bg(p.muted)
+                        .bg(p.outline_variant)
                         .child(
                             div()
                                 .h_full()
@@ -317,7 +329,7 @@ fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Conte
                         .w_full()
                         .min_w_0()
                         .gap_3()
-                        .child(widgets::card(p).w_full().min_w_0().child(identity))
+                        .child(identity)
                         .child(otp_card)
                         .child(generator),
                 ),
@@ -482,8 +494,8 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
             div()
                 .w_full()
                 .p_2()
-                .rounded(px(6.0))
-                .bg(p.muted)
+                .rounded(px(10.0))
+                .bg(p.surface_container_high)
                 .child(widgets::code(output, 13.0, p.fg)),
         );
     }

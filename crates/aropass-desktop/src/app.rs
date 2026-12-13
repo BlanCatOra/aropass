@@ -36,7 +36,7 @@ use zeroize::Zeroizing;
 
 use crate::demo;
 use crate::logic::{
-    AutoLockTimeout, BrowserHostTarget, ClipboardGuard, SyncTab, format_kdf_summary,
+    AutoLockTimeout, BrowserHostTarget, ClipboardGuard, SyncTab, ThemeSeed, format_kdf_summary,
     format_unix_utc, native_host_manifest_preview, opt_in_identity, should_auto_lock, to_hex,
     truncate_digest, view_for_shortcut_index,
 };
@@ -525,6 +525,8 @@ pub struct AropassApp {
     pub clipboard: ClipboardGuard,
 
     pub dark: bool,
+    /// Material 3 tonal seed behind every surface and accent.
+    pub theme_seed: ThemeSeed,
     pub status: Option<SharedString>,
     pub now: u64,
 
@@ -657,6 +659,7 @@ impl AropassApp {
             last_activity_ms: now_ms(),
             clipboard: ClipboardGuard::new(true),
             dark: true,
+            theme_seed: ThemeSeed::default(),
             status: None,
             now: now_secs(),
             ticker: None,
@@ -989,6 +992,16 @@ impl AropassApp {
             ThemeMode::Light
         };
         Theme::change(mode, None, cx);
+        cx.notify();
+    }
+
+    /// Switch the Material 3 tonal seed used by the whole shell.
+    pub fn set_theme_seed(&mut self, seed: ThemeSeed, cx: &mut Context<Self>) {
+        if self.theme_seed == seed {
+            return;
+        }
+        self.theme_seed = seed;
+        self.mark_activity();
         cx.notify();
     }
 

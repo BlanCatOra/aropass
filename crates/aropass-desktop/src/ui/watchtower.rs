@@ -27,7 +27,7 @@ fn finding_row(
         .w_full()
         .px_3()
         .py_2()
-        .rounded(px(6.0))
+        .rounded(px(10.0))
         .cursor_pointer()
         .hover(move |style| style.bg(p.hover))
         .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {

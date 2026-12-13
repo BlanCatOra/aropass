@@ -209,6 +209,57 @@ pub fn native_host_manifest_preview(
     manifest.map_err(|err| err.to_string())
 }
 
+/// Curated Material 3 theme seeds the shell can render.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThemeSeed {
+    /// The house blue: calm, slightly cool, and the default.
+    #[default]
+    AropassBlue,
+    /// Muted teal with a soft green cast.
+    Teal,
+    /// Deep indigo with a violet bias.
+    Indigo,
+    /// Low-chroma sage for a restrained, natural palette.
+    Sage,
+    /// Warm amber for a higher-energy accent.
+    Amber,
+}
+
+impl ThemeSeed {
+    /// Every seed, in display order.
+    pub const ALL: [Self; 5] = [
+        Self::AropassBlue,
+        Self::Teal,
+        Self::Indigo,
+        Self::Sage,
+        Self::Amber,
+    ];
+
+    /// Stable element id used by GPUI state.
+    #[must_use]
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::AropassBlue => "theme-seed-aropass-blue",
+            Self::Teal => "theme-seed-teal",
+            Self::Indigo => "theme-seed-indigo",
+            Self::Sage => "theme-seed-sage",
+            Self::Amber => "theme-seed-amber",
+        }
+    }
+
+    /// Button label drawn in the Appearance card.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::AropassBlue => "Aropass Blue",
+            Self::Teal => "Teal",
+            Self::Indigo => "Indigo",
+            Self::Sage => "Sage",
+            Self::Amber => "Amber",
+        }
+    }
+}
+
 /// Which backend the Sync Center tab bar is showing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SyncTab {
@@ -557,6 +608,69 @@ pub fn unlock_content_w(card_w: f32, pad: f32) -> f32 {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+    use crate::ui::palette::Palette;
+
+    #[test]
+    fn theme_seed_catalog_is_unique_and_defaults_to_the_house_blue() {
+        assert_eq!(ThemeSeed::ALL.len(), 5);
+        assert_eq!(ThemeSeed::default(), ThemeSeed::AropassBlue);
+
+        let mut ids = std::collections::HashSet::new();
+        let mut labels = std::collections::HashSet::new();
+        for seed in ThemeSeed::ALL {
+            assert!(ids.insert(seed.id()), "duplicate seed id {}", seed.id());
+            assert!(
+                labels.insert(seed.label()),
+                "duplicate seed label {}",
+                seed.label()
+            );
+            assert!(!seed.id().is_empty() && !seed.label().is_empty());
+        }
+        assert_eq!(ThemeSeed::ALL[0], ThemeSeed::AropassBlue);
+        assert_eq!(ThemeSeed::ALL[4], ThemeSeed::Amber);
+        assert_eq!(ThemeSeed::Teal.label(), "Teal");
+    }
+
+    #[test]
+    fn palette_tones_follow_the_seed_and_the_mode() {
+        for seed in ThemeSeed::ALL {
+            let light = Palette::tonal(false, seed);
+            let dark = Palette::tonal(true, seed);
+
+            // Light and dark never collapse onto the same tones.
+            assert_ne!(light.bg, dark.bg);
+            assert_ne!(light.fg, dark.fg);
+            assert_ne!(light.sidebar, dark.sidebar);
+            // Accent text stays distinct from its own fill in both modes.
+            assert_ne!(light.primary, light.primary_fg);
+            assert_ne!(dark.primary, dark.primary_fg);
+            // The surface ramp is ordered, not flat.
+            assert_ne!(dark.surface_container_lowest, dark.surface_container_highest);
+            assert_ne!(
+                light.surface_container_lowest,
+                light.surface_container_highest
+            );
+        }
+
+        for (index, first) in ThemeSeed::ALL.iter().enumerate() {
+            for second in &ThemeSeed::ALL[index + 1..] {
+                assert_ne!(
+                    Palette::tonal(false, *first).primary,
+                    Palette::tonal(false, *second).primary,
+                    "{} and {} share a light accent",
+                    first.label(),
+                    second.label()
+                );
+                assert_ne!(
+                    Palette::tonal(true, *first).surface_container,
+                    Palette::tonal(true, *second).surface_container,
+                    "{} and {} share a dark surface",
+                    first.label(),
+                    second.label()
+                );
+            }
+        }
+    }
 
     #[test]
     fn sync_center_defaults_to_webdav_and_cloud_is_disabled() {
