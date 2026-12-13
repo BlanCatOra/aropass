@@ -11,9 +11,12 @@ When you use Aropass locally, with your own WebDAV storage, or with a third-part
 
 ## Mobile & Desktop Privacy Protections
 - **Android Screen Protection**: `MainActivity` enables `WindowManager.LayoutParams.FLAG_SECURE` by default to prevent screenshots and OS task-switcher thumbnails from exposing unlocked secrets.
-- **Android Cloud Backup Disabled**: `android:allowBackup="false"` and `android:usesCleartextTraffic="false"` are enforced in the manifest.
+- **Android Cloud Backup & Cleartext Disabled**: `android:allowBackup="false"` and `android:usesCleartextTraffic="false"` are enforced in the manifest.
+- **Pure-FOSS Offline QR Scanner**: Android QR scanning (`otpauth://` and `otpauth-migration://`) uses local ZXing decoding with zero network calls or proprietary vision SDKs.
+- **Opt-In Local Notification OTP (`fdroid` & `github` editions only)**: Disabled by default and omitted entirely from the `play` edition. When explicitly enabled, incoming codes are parsed locally in memory only (120-second TTL), never logged or written to disk, and wiped immediately on vault lock or consumption.
+- **Opt-In Accessibility OTP Fallback (`github` edition only)**: Disabled by default and omitted from `play` and `fdroid`. When explicitly enabled, it acts only when an unconsumed in-memory OTP code is active and a verification input receives focus, clearing the buffered code immediately after filling.
 - **In-Memory Scrubbing**: Unlocked passwords, master keys, derived HKDF subkeys, and OTP secrets use `zeroize` and clear on lock or session drop.
-- **Browser Extension & Native Messaging**: `aropass-native-host` communicates strictly locally over stdio Native Messaging with `CloudIdentityState::Disabled` (`cloud_identity_enabled` forced `false`), performs zero network requests and zero background page scraping, matches credentials only for explicitly queried origins, and zeroizes unlocked entries on `Lock` or process exit.
+- **Browser Extension & Native Messaging**: `aropass-native-host` (`io.github.blancatora.aropass`) communicates strictly locally over stdio Native Messaging with `CloudIdentityState::Disabled`, performs zero network requests and zero background page scraping, matches credentials only for explicitly queried origins, and zeroizes unlocked entries on `Lock` or process exit.
 
 ## Optional Opt-In Mode (Aropass Cloud Sync)
 Device binding and account identity are **disabled by default** and activate **only** when you explicitly enable **Aropass Cloud Sync**:
