@@ -1,0 +1,7 @@
+# The GPUI desktop client is built from Zed's GPUI engine (via `gpui-kit`),
+# which is published as a nightly snapshot. Pin the workspace to a nightly
+# toolchain so every crate, test, and lint runs against the same compiler.
+[toolchain]
+channel = "nightly"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

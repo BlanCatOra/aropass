@@ -1,0 +1,30 @@
+[package]
+name = "aropass-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Aropass Windows-native desktop client built on GPUI"
+
+[[bin]]
+name = "aropass-desktop"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit = "0.13.0"
+
+aropass-core.workspace = true
+aropass-crypto.workspace = true
+aropass-otp.workspace = true
+aropass-storage.workspace = true
+aropass-sync-webdav.workspace = true
+aropass-sync-bw.workspace = true
+aropass-sync-cloud.workspace = true
+aropass-view-logic.workspace = true
+aropass-native-host = { path = "../aropass-native-host" }
+rand_core.workspace = true
+tokio.workspace = true
+zeroize.workspace = true

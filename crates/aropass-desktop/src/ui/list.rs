@@ -1,0 +1,187 @@
+//! Middle pane: live search, entry rows, favourites, and issue badges.
+
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::input::Input;
+use gpui_kit::component::{Sizable, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
+use gpui_kit::{
+    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, px,
+};
+
+use aropass_core::VaultEntry;
+use aropass_view_logic::{analyze_watchtower, filter_active_entries};
+
+use crate::app::AropassApp;
+
+use super::palette::Palette;
+use super::widgets;
+
+fn entry_row(
+    index: usize,
+    entry: &VaultEntry,
+    flagged: bool,
+    selected: bool,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let entry_id = entry.id.clone();
+    let fav_id = entry.id.clone();
+    let favorite = entry.favorite;
+    let has_otp = entry.otp.is_some();
+    let subtitle = if entry.username.is_empty() {
+        entry
+            .url
+            .clone()
+            .unwrap_or_else(|| String::from("No username"))
+    } else {
+        entry.username.clone()
+    };
+
+    let mut right = h_flex().gap_1().items_center();
+    if flagged {
+        right = right.child(div().w(px(6.0)).h(px(6.0)).rounded_full().bg(p.warning));
+    }
+    if has_otp {
+        right = right.child(widgets::chip("2FA", p.success, p.muted));
+    }
+    let star_color = if favorite { p.warning } else { p.muted_fg };
+    right = right.child(
+        div()
+            .id(("star", index))
+            .cursor_pointer()
+            .px_1()
+            .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                this.toggle_favorite(&fav_id, cx);
+            }))
+            .child(
+                widgets::txt(if favorite { "★" } else { "☆" })
+                    .text_size(px(13.0))
+                    .text_color(star_color),
+            ),
+    );
+
+    div()
+        .id(("entry", index))
+        .w_full()
+        .px_3()
+        .py_2()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap_2()
+        .rounded(px(6.0))
+        .when(selected, |this| this.bg(p.sidebar_active))
+        .when(!selected, |this| this.hover(move |style| style.bg(p.hover)))
+        .cursor_pointer()
+        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+            this.focus_entry(&entry_id, cx);
+        }))
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .gap_1()
+                .child(
+                    widgets::txt(entry.title.clone())
+                        .text_size(px(13.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.fg)
+                        .truncate(),
+                )
+                .child(
+                    widgets::txt(subtitle)
+                        .text_size(px(11.0))
+                        .text_color(p.muted_fg)
+                        .truncate(),
+                ),
+        )
+        .child(right)
+        .into_any_element()
+}
+
+/// Render the searchable entry list.
+pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let query = app.query.read(cx).value().to_string();
+    let mut rows: Vec<AnyElement> = Vec::new();
+    let mut count = 0usize;
+    let total = app
+        .session
+        .as_ref()
+        .map_or(0, |session| session.active_entry_count());
+
+    if let Some(snapshot) = app.session.as_ref().map(|session| &session.snapshot) {
+        let entries = filter_active_entries(snapshot, &query);
+        count = entries.len();
+        let report = analyze_watchtower(snapshot);
+        for (index, entry) in entries.iter().enumerate() {
+            let flagged = report.is_entry_flagged(&entry.id);
+            let selected = app.selected.as_deref() == Some(entry.id.as_str());
+            rows.push(entry_row(index, entry, flagged, selected, p, cx));
+        }
+    }
+
+    if rows.is_empty() {
+        rows.push(
+            v_flex()
+                .p_4()
+                .gap_1()
+                .child(
+                    widgets::txt("No matching entries")
+                        .text_size(px(12.0))
+                        .text_color(p.muted_fg),
+                )
+                .child(widgets::caption(
+                    "Try a different search, or create a new login.",
+                    p,
+                ))
+                .into_any_element(),
+        );
+    }
+
+    v_flex()
+        .h_full()
+        .w(px(332.0))
+        .min_w_0()
+        .flex_shrink_0()
+        .gap_2()
+        .py_3()
+        .child(
+            v_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .px_3()
+                .child(Input::new(&app.query).id("entry-search"))
+                .child(
+                    h_flex()
+                        .w_full()
+                        .min_w_0()
+                        .justify_between()
+                        .items_center()
+                        .child(widgets::caption(format!("{count} of {total} entries"), p))
+                        .child(
+                            Button::new("new-entry")
+                                .primary()
+                                .xsmall()
+                                .label("+ New Entry")
+                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.start_new_entry(window, cx);
+                                })),
+                        ),
+                ),
+        )
+        .child(widgets::divider(p))
+        .child(
+            div()
+                .id("entry-list-scroll")
+                .w_full()
+                .min_w_0()
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .px_2()
+                .child(v_flex().w_full().min_w_0().gap_1().children(rows)),
+        )
+        .into_any_element()
+}

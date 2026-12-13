@@ -1,0 +1,38 @@
+[package]
+name = "aropass-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "UniFFI cross-language boundary for Aropass Android and mobile clients."
+
+[lib]
+name = "aropass_ffi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[features]
+bindgen-cli = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+required-features = ["bindgen-cli"]
+
+[dependencies]
+aropass-core.workspace = true
+aropass-crypto.workspace = true
+aropass-otp.workspace = true
+aropass-storage.workspace = true
+aropass-view-logic.workspace = true
+rand_core.workspace = true
+thiserror.workspace = true
+uniffi = "0.29"
+url.workspace = true
+zeroize.workspace = true

@@ -1,0 +1,3 @@
+-keep class uniffi.aropass_ffi.** { *; }
+-keep class com.sun.jna.** { *; }
+-dontwarn java.awt.*

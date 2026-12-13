@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aropass</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot"></span>
+      <span class="title">Aropass</span>
+      <span id="badge" class="badge">Locked</span>
+    </div>
+    <button id="lock-btn" class="btn-ghost" hidden>Lock</button>
+  </header>
+
+  <section id="unlock-view" class="panel">
+    <p class="hint">Unlock your local <code>.aropass</code> vault over Native Messaging.</p>
+    <label class="field-label" for="vault-path">VAULT FILE</label>
+    <input id="vault-path" type="text" value="" placeholder="Path to your .aropass vault file" />
+    <label class="field-label" for="master-pw">MASTER PASSWORD</label>
+    <input id="master-pw" type="password" placeholder="Master password" />
+    <button id="unlock-btn" class="btn-primary">Unlock Vault</button>
+    <p id="unlock-err" class="error" hidden></p>
+  </section>
+
+  <section id="vault-view" class="panel" hidden>
+    <div id="origin-line" class="origin"></div>
+    <div id="matches" class="list"></div>
+    <div class="gen-card">
+      <div class="gen-row">
+        <span class="field-label">QUICK PASSWORD</span>
+        <button id="gen-btn" class="btn-ghost">Generate 20c</button>
+      </div>
+      <div id="gen-out" class="code-out" hidden></div>
+    </div>
+    <p id="status" class="hint"></p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

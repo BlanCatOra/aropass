@@ -1,0 +1,33 @@
+[package]
+name = "aropass-sync-bw"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aropass-core.workspace = true
+aropass-otp.workspace = true
+argon2.workspace = true
+base64.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+rand_core.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+url.workspace = true
+zeroize.workspace = true
+
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc", "block-padding"] }
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+subtle = "2.6"
+
+[dev-dependencies]
+tokio.workspace = true

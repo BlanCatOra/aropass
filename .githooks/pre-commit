@@ -1,0 +1,33 @@
+#!/usr/bin/env sh
+set -eu
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+GUARD_SCRIPT="$REPO_ROOT/.githooks/leak_guard.py"
+
+find_python() {
+  for cmd in python3 python; do
+    if command -v "$cmd" >/dev/null 2>&1; then
+      case "$(command -v "$cmd")" in
+        *WindowsApps*) ;;
+        *) echo "$cmd"; return 0 ;;
+      esac
+    fi
+  done
+  if [ -n "${USERPROFILE:-}" ] && command -v cygpath >/dev/null 2>&1; then
+    up="$(cygpath -u "$USERPROFILE")"
+    for p in "$up/.local/bin/python3.12.exe" "$up/.local/bin/python3.exe"; do
+      if [ -x "$p" ]; then
+        echo "$p"
+        return 0
+      fi
+    done
+  fi
+  return 1
+}
+
+if PY="$(find_python)"; then
+  exec "$PY" "$GUARD_SCRIPT"
+fi
+
+echo "[aropass-leak-guard] ERROR: Python 3 is required for pre-commit leak scanning." >&2
+exit 1

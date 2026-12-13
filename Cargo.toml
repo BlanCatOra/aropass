@@ -1,0 +1,67 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aropass-crypto",
+    "crates/aropass-otp",
+    "crates/aropass-core",
+    "crates/aropass-storage",
+    "crates/aropass-sync-webdav",
+    "crates/aropass-sync-bw",
+    "crates/aropass-sync-cloud",
+    "crates/aropass-view-logic",
+    "crates/aropass-ffi",
+    "crates/aropass-desktop",
+    "crates/aropass-native-host",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "AGPL-3.0-or-later"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[workspace.dependencies]
+argon2 = "0.5"
+base64 = "0.22"
+blake3 = "1.5"
+chacha20poly1305 = "0.10"
+data-encoding = "2.6"
+hex = "0.4"
+hkdf = "0.12"
+hmac = "0.12"
+md-5 = "0.10"
+rand_core = { version = "0.6", features = ["getrandom"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+url = "2.5"
+zeroize = { version = "1.8", features = ["derive"] }
+
+aropass-crypto = { path = "crates/aropass-crypto" }
+aropass-otp = { path = "crates/aropass-otp" }
+aropass-core = { path = "crates/aropass-core" }
+aropass-storage = { path = "crates/aropass-storage" }
+aropass-sync-webdav = { path = "crates/aropass-sync-webdav" }
+aropass-sync-bw = { path = "crates/aropass-sync-bw" }
+aropass-sync-cloud = { path = "crates/aropass-sync-cloud" }
+aropass-view-logic = { path = "crates/aropass-view-logic" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.dev.package.argon2]
+opt-level = 3

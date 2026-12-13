@@ -1,0 +1,15 @@
+[package]
+name = "aropass-view-logic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aropass-core.workspace = true
+aropass-otp.workspace = true
+rand_core.workspace = true
+thiserror.workspace = true

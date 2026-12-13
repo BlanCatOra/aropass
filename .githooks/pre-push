@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+set -eu
+
+remote_name="${1:-}"
+remote_url="${2:-}"
+
+case "$remote_url" in
+  *private*|*secret*)
+    echo "[aropass-oss] ERROR: refusing to push OSS repo to a private/secret remote: $remote_url" >&2
+    exit 1
+    ;;
+esac
+
+echo "[aropass-oss] Running workspace verification before push to ${remote_name:-remote}..."
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
