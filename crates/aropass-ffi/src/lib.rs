@@ -394,6 +394,12 @@ mod tests {
             .unwrap();
         assert_eq!(autofill.len(), 1);
         assert_eq!(autofill[0].username, "octocat");
+        assert!(
+            autofill[0]
+                .current_totp
+                .as_deref()
+                .is_some_and(|code| code.len() == 6 && code.bytes().all(|b| b.is_ascii_digit()))
+        );
 
         // Google Migration export -> re-import round-trip & Microsoft CSV import
         let exported_mig = handle.export_google_migration_uri(7).unwrap();

@@ -5,6 +5,8 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
 import io.github.blancatora.aropass.state.VaultViewModel
 import io.github.blancatora.aropass.theme.AropassTheme
@@ -22,7 +24,8 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         viewModel.initialize(applicationContext)
         setContent {
-            AropassTheme {
+            val state by viewModel.uiState.collectAsState()
+            AropassTheme(dynamicColor = state.dynamicColorEnabled) {
                 AropassApp(viewModel = viewModel)
             }
         }

@@ -1,20 +1,22 @@
 package io.github.blancatora.aropass.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.BuildConfig
+import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiCloudIdentityStatus
 
 @Composable
@@ -36,132 +40,229 @@ fun SettingsScreen(
     cloudIdentity: FfiCloudIdentityStatus,
     biometricAvailable: Boolean,
     biometricEnrolled: Boolean,
+    dynamicColorEnabled: Boolean,
+    onToggleDynamicColor: (Boolean) -> Unit,
     onToggleCloudSync: (Boolean) -> Unit,
     onEnableBiometric: (String) -> Unit,
     onDisableBiometric: () -> Unit,
+    onOpenAutofillSettings: () -> Unit,
     onRotateMasterPassword: (String, String) -> Unit,
     onLockVault: () -> Unit,
 ) {
     var showRekeyDialog by remember { mutableStateOf(false) }
     var showBiometricEnrollDialog by remember { mutableStateOf(false) }
-    Column(
+
+    val editionLabel = when (BuildConfig.DISTRIBUTION_CHANNEL) {
+        "play" -> "Google Play Edition"
+        "fdroid" -> "F-Droid FOSS Edition"
+        "github" -> "GitHub Direct Edition"
+        else -> BuildConfig.DISTRIBUTION_CHANNEL
+    }
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "Sync & Privacy Mode",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Active Backend: $syncBackendLabel",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = "WebDAV, Bitwarden/Vaultwarden, and Offline modes remain 100% free with zero UUID or device binding.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Sync & Privacy",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                 )
-            }
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(0, 2),
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Active Backend: $syncBackendLabel",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = MaterialTheme.shapes.extraLarge,
+                            ) {
+                                Text(
+                                    text = editionLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Aropass Cloud Sync (Opt-In)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "Default OFF. UUID & one-way device digest are created only when enabled.",
+                            text = if (BuildConfig.ENABLE_EXTERNAL_PAYMENT_LINKS) {
+                                "Offline, WebDAV, and Bitwarden/Vaultwarden modes remain free with zero UUID or device binding."
+                            } else {
+                                "Offline, WebDAV, and Bitwarden/Vaultwarden modes operate locally with zero UUID or device binding."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(
-                        checked = cloudIdentity.enabled,
-                        onCheckedChange = onToggleCloudSync,
-                    )
                 }
 
-                if (cloudIdentity.enabled) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Account UUID: ${cloudIdentity.accountUuid ?: "-"}",
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Biometric Unlock (Keystore)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = if (biometricAvailable) {
-                            "Opt-in only. Wraps your local master credential inside Android Keystore hardware-backed AES-GCM."
-                        } else {
-                            "Strong biometric authentication is not enrolled or unavailable on this device."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = biometricEnrolled,
-                    enabled = biometricAvailable || biometricEnrolled,
-                    onCheckedChange = { wantEnable ->
-                        if (wantEnable) {
-                            showBiometricEnrollDialog = true
-                        } else {
-                            onDisableBiometric()
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(1, 2),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Aropass Cloud Sync (Opt-In)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = "Default OFF. UUID and one-way device digest are created only when enabled.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = cloudIdentity.enabled,
+                                onCheckedChange = onToggleCloudSync,
+                            )
                         }
-                    },
-                )
+
+                        if (cloudIdentity.enabled) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Account UUID: ${cloudIdentity.accountUuid ?: "-"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        OutlinedButton(
-            onClick = { showRekeyDialog = true },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Rotate Master Password")
+        item {
+            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 2 else 1
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "Appearance & Security",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = segmentedGroupShape(0, securityRowCount),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Material You Dynamic Color",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = "Match your system wallpaper palette on Android 12 and newer.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = dynamicColorEnabled,
+                                onCheckedChange = onToggleDynamicColor,
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(securityRowCount - 1, securityRowCount),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Biometric Unlock (Keystore)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = if (biometricAvailable) {
+                                    "Opt-in only. Wraps your local master credential inside hardware-backed Android Keystore."
+                                } else {
+                                    "Strong biometric authentication is not enrolled or unavailable on this device."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = biometricEnrolled,
+                            enabled = biometricAvailable || biometricEnrolled,
+                            onCheckedChange = { wantEnable ->
+                                if (wantEnable) {
+                                    showBiometricEnrollDialog = true
+                                } else {
+                                    onDisableBiometric()
+                                }
+                            },
+                        )
+                    }
+                }
+            }
         }
 
-        Button(
-            onClick = onLockVault,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Lock Vault Now")
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(
+                    onClick = onOpenAutofillSettings,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Autofill & Verification Codes")
+                }
+
+                FilledTonalButton(
+                    onClick = { showRekeyDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Rotate Master Password")
+                }
+
+                Button(
+                    onClick = onLockVault,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Lock Vault Now")
+                }
+            }
         }
     }
 
@@ -209,6 +310,7 @@ private fun ConfirmBiometricPasswordDialog(
                     label = { Text("Master Password") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                 )
             }
         },
@@ -248,6 +350,7 @@ private fun RotatePasswordDialog(
                     label = { Text("Current Master Password") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                 )
                 OutlinedTextField(
                     value = newPassword,
@@ -255,6 +358,7 @@ private fun RotatePasswordDialog(
                     label = { Text("New Master Password") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                 )
                 OutlinedTextField(
                     value = confirmPassword,
@@ -262,6 +366,7 @@ private fun RotatePasswordDialog(
                     label = { Text("Confirm New Password") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                 )
             }
         },

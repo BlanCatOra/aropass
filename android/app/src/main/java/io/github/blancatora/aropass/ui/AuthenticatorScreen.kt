@@ -2,24 +2,25 @@ package io.github.blancatora.aropass.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.theme.OtpCodeTextStyle
+import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiOtpCodeView
 
 @Composable
@@ -51,22 +53,23 @@ fun AuthenticatorScreen(
                 .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onScanQrClick,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1.2f),
             ) {
                 Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
-                Text(" Scan QR")
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Scan QR")
             }
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onImportGoogleClick,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(0.9f),
             ) {
                 Text("Google")
             }
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onImportMsCsvClick,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(0.9f),
             ) {
                 Text("MS CSV")
             }
@@ -83,29 +86,34 @@ fun AuthenticatorScreen(
                 Text("No authenticator accounts", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Add a vault entry with an otpauth:// URI or import from Google/Microsoft Authenticator.",
+                    text = "Scan a QR code or import from Google or Microsoft Authenticator.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(otpCards, key = { it.entryId }) { card ->
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                itemsIndexed(otpCards, key = { _, it -> it.entryId }) { index, card ->
                     val period = card.periodSeconds.toFloat().coerceAtLeast(1f)
                     val progress = (card.remainingSeconds.toFloat() / period).coerceIn(0f, 1f)
 
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = segmentedGroupShape(index, otpCards.size),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CircularProgressIndicator(
                                 progress = { progress },
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 modifier = Modifier.padding(end = 14.dp),
                             )
                             Column(modifier = Modifier.weight(1f)) {

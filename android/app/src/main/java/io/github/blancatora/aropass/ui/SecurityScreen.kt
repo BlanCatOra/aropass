@@ -2,6 +2,7 @@ package io.github.blancatora.aropass.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,18 +10,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,9 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.theme.SecretMonoTextStyle
+import io.github.blancatora.aropass.theme.TonalSectionCard
+import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiGeneratedSecret
 import uniffi.aropass_ffi.FfiWatchtowerReport
 import kotlin.math.roundToInt
@@ -64,10 +66,10 @@ fun SecurityScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -80,7 +82,7 @@ fun SecurityScreen(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Runs strictly offline on your decrypted vault.",
+                        text = "Runs locally on your unlocked vault.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -116,12 +118,13 @@ fun SecurityScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(watchtower.weakPasswords, key = { "weak_${it.entryId}" }) { finding ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            itemsIndexed(watchtower.weakPasswords, key = { _, it -> "weak_${it.entryId}" }) { index, finding ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(index, watchtower.weakPasswords.size),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Text(finding.title, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = finding.reasons.joinToString(" · "),
@@ -141,13 +144,13 @@ fun SecurityScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(watchtower.reusedPasswords.indices.toList(), key = { "reused_$it" }) { idx ->
-                val group = watchtower.reusedPasswords[idx]
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            itemsIndexed(watchtower.reusedPasswords, key = { idx, _ -> "reused_$idx" }) { index, group ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(index, watchtower.reusedPasswords.size),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = "${group.titles.size} entries share the same password",
                             fontWeight = FontWeight.SemiBold,
@@ -171,15 +174,17 @@ fun SecurityScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(watchtower.missingTwoFactor.take(6), key = { "no2fa_${it.entryId}" }) { finding ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            val visibleNo2fa = watchtower.missingTwoFactor.take(6)
+            itemsIndexed(visibleNo2fa, key = { _, it -> "no2fa_${it.entryId}" }) { index, finding ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(index, visibleNo2fa.size),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(finding.title, fontWeight = FontWeight.Medium)
@@ -194,135 +199,129 @@ fun SecurityScreen(
         }
 
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        text = "Secret Generator",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+            TonalSectionCard {
+                Text(
+                    text = "Secret Generator",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !passphraseMode,
+                        onClick = { passphraseMode = false },
+                        label = { Text("Password") },
                     )
+                    FilterChip(
+                        selected = passphraseMode,
+                        onClick = { passphraseMode = true },
+                        label = { Text("Passphrase") },
+                    )
+                }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = !passphraseMode,
-                            onClick = { passphraseMode = false },
-                            label = { Text("Password") },
-                        )
-                        FilterChip(
-                            selected = passphraseMode,
-                            onClick = { passphraseMode = true },
-                            label = { Text("Passphrase") },
-                        )
-                    }
-
-                    if (!passphraseMode) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Length: $length")
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { length = (length - 2).coerceAtLeast(8) }) {
-                                    Text("-")
-                                }
-                                OutlinedButton(onClick = { length = (length + 2).coerceAtMost(64) }) {
-                                    Text("+")
-                                }
+                if (!passphraseMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Length: $length")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(onClick = { length = (length - 2).coerceAtLeast(8) }) {
+                                Text("-")
+                            }
+                            FilledTonalButton(onClick = { length = (length + 2).coerceAtMost(64) }) {
+                                Text("+")
                             }
                         }
-                        GeneratorToggle("Uppercase (A-Z)", upper) { upper = it }
-                        GeneratorToggle("Lowercase (a-z)", lower) { lower = it }
-                        GeneratorToggle("Digits (0-9)", digits) { digits = it }
-                        GeneratorToggle("Symbols (!@#...)", symbols) { symbols = it }
-                        GeneratorToggle("Exclude look-alikes", excludeAmbiguous) { excludeAmbiguous = it }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Words: $wordCount")
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { wordCount = (wordCount - 1).coerceAtLeast(3) }) {
-                                    Text("-")
-                                }
-                                OutlinedButton(onClick = { wordCount = (wordCount + 1).coerceAtMost(10) }) {
-                                    Text("+")
-                                }
+                    }
+                    GeneratorToggle("Uppercase (A-Z)", upper) { upper = it }
+                    GeneratorToggle("Lowercase (a-z)", lower) { lower = it }
+                    GeneratorToggle("Digits (0-9)", digits) { digits = it }
+                    GeneratorToggle("Symbols (!@#...)", symbols) { symbols = it }
+                    GeneratorToggle("Exclude look-alikes", excludeAmbiguous) { excludeAmbiguous = it }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Words: $wordCount")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(onClick = { wordCount = (wordCount - 1).coerceAtLeast(3) }) {
+                                Text("-")
+                            }
+                            FilledTonalButton(onClick = { wordCount = (wordCount + 1).coerceAtMost(10) }) {
+                                Text("+")
                             }
                         }
-                        GeneratorToggle("Capitalize words", capitalize) { capitalize = it }
-                        GeneratorToggle("Include number", includeNumber) { includeNumber = it }
                     }
+                    GeneratorToggle("Capitalize words", capitalize) { capitalize = it }
+                    GeneratorToggle("Include number", includeNumber) { includeNumber = it }
+                }
 
-                    Button(
-                        onClick = {
-                            if (passphraseMode) {
-                                onGeneratePassphrase(wordCount, capitalize, includeNumber)
-                            } else {
-                                onGeneratePassword(length, upper, lower, digits, symbols, excludeAmbiguous)
-                            }
-                        },
+                Button(
+                    onClick = {
+                        if (passphraseMode) {
+                            onGeneratePassphrase(wordCount, capitalize, includeNumber)
+                        } else {
+                            onGeneratePassword(length, upper, lower, digits, symbols, excludeAmbiguous)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (passphraseMode) "Generate Passphrase" else "Generate Password")
+                }
+
+                if (generatedSecret != null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (passphraseMode) "Generate Passphrase" else "Generate Password")
-                    }
-
-                    if (generatedSecret != null) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier.fillMaxWidth(),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = generatedSecret.value,
+                                    style = SecretMonoTextStyle,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Estimated entropy: ${generatedSecret.entropyBits.roundToInt()} bits",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(generatedSecret.value))
+                                },
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = generatedSecret.value,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        text = "Estimated entropy: ${generatedSecret.entropyBits.roundToInt()} bits",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        clipboard.setText(AnnotatedString(generatedSecret.value))
-                                    },
-                                ) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy generated secret")
-                                }
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy generated secret")
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
 private fun MetricTile(label: String, value: Int, modifier: Modifier = Modifier) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

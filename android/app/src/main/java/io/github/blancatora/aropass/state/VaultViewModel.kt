@@ -3,6 +3,10 @@ package io.github.blancatora.aropass.state
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.blancatora.aropass.autofill.OtpCaptureBridge
+import io.github.blancatora.aropass.security.BiometricVaultHelper
+import io.github.blancatora.aropass.ui.ScannedOtpPayload
+import io.github.blancatora.aropass.ui.parseScannedOtpPayload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,9 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import io.github.blancatora.aropass.security.BiometricVaultHelper
-import io.github.blancatora.aropass.ui.ScannedOtpPayload
-import io.github.blancatora.aropass.ui.parseScannedOtpPayload
 import uniffi.aropass_ffi.AropassVaultHandle
 import uniffi.aropass_ffi.FfiCloudIdentityStatus
 import uniffi.aropass_ffi.FfiGeneratedSecret
@@ -61,9 +62,15 @@ data class VaultUiState(
     val syncBackendLabel: String = "Offline Only",
     val biometricAvailable: Boolean = false,
     val biometricEnrolled: Boolean = false,
+    val dynamicColorEnabled: Boolean = true,
 )
 
 class VaultViewModel : ViewModel() {
+    companion object {
+        private const val UI_PREFS_NAME = "aropass_ui_prefs"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
+    }
+
     private val handle = AropassSessionHolder.handle
     private val _uiState = MutableStateFlow(VaultUiState())
     val uiState: StateFlow<VaultUiState> = _uiState.asStateFlow()
@@ -89,17 +96,30 @@ class VaultViewModel : ViewModel() {
         vaultPath = file.absolutePath
         val exists = file.exists()
         val isOpen = runCatching { handle.isUnlocked() }.getOrDefault(false)
+        val dynamicColor = appCtx
+            .getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_DYNAMIC_COLOR, true)
         _uiState.update {
             it.copy(
                 vaultExists = exists,
                 unlocked = isOpen,
                 biometricAvailable = BiometricVaultHelper.canUseBiometrics(appCtx),
                 biometricEnrolled = BiometricVaultHelper.isEnrolled(appCtx),
+                dynamicColorEnabled = dynamicColor,
             )
         }
         if (isOpen) {
             refreshUnlockedData()
         }
+    }
+
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        appContext
+            ?.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putBoolean(KEY_DYNAMIC_COLOR, enabled)
+            ?.apply()
+        _uiState.update { it.copy(dynamicColorEnabled = enabled) }
     }
 
     fun refreshBiometricState() {
@@ -203,6 +223,7 @@ class VaultViewModel : ViewModel() {
 
     fun lock() {
         runCatching { handle.lock() }
+        OtpCaptureBridge.clearCache()
         _uiState.update {
             it.copy(
                 unlocked = false,
@@ -371,7 +392,7 @@ class VaultViewModel : ViewModel() {
                     it.copy(
                         busy = false,
                         biometricEnrolled = false,
-                        statusBanner = "Master password rotated and local vault re-sealed (re-enroll biometrics if needed)",
+                        statusBanner = "Master password rotated and local vault re-sealed",
                     )
                 }
             }.onFailure { err ->

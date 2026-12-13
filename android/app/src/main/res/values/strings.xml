@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">Aropass</string>
     <string name="autofill_service_name">Aropass Autofill</string>
+    <string name="notification_otp_service_name">Aropass Local OTP Reader</string>
+    <string name="accessibility_otp_service_name">Aropass OTP Fill Fallback</string>
+    <string name="accessibility_otp_service_description">Optional opt-in fallback that fills an unexpired in-memory verification code into a focused verification field when Autofill is unavailable.</string>
 </resources>
