@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Aropass Browser Companion"
+    "message": "Aropass"
   },
   "extDescription": {
-    "message": "Zero-knowledge autofill & TOTP companion backed by local Aropass Native Messaging."
+    "message": "Autofill and verification codes from your Aropass desktop app."
   },
   "extTitle": {
     "message": "Aropass"
@@ -15,13 +15,13 @@
     "message": "Lock"
   },
   "unlockHint": {
-    "message": "Unlock your local .aropass vault over Native Messaging."
+    "message": "Enter your master password to unlock."
   },
   "vaultFileLabel": {
     "message": "Vault file"
   },
   "vaultPathPlaceholder": {
-    "message": "Path to your .aropass vault file"
+    "message": "Path to your .aropass file"
   },
   "masterPasswordLabel": {
     "message": "Master password"
@@ -30,7 +30,7 @@
     "message": "Master password"
   },
   "unlockBtn": {
-    "message": "Unlock vault"
+    "message": "Unlock"
   },
   "itemsCount": {
     "message": "$COUNT$ items",
@@ -41,7 +41,7 @@
     }
   },
   "originPrefix": {
-    "message": "Origin: $ORIGIN$",
+    "message": "Site: $ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +49,13 @@
     }
   },
   "noMatches": {
-    "message": "No matching entries for this origin."
+    "message": "No matches for this site"
   },
   "noUsername": {
-    "message": "(no username)"
+    "message": "No username"
   },
   "totpLine": {
-    "message": "2FA: $CODE$ ($SECS$s)",
+    "message": "2FA $CODE$ · $SECS$s",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -83,10 +83,10 @@
     "message": "Quick password"
   },
   "generateBtn": {
-    "message": "Generate 20c"
+    "message": "Generate 20-char"
   },
   "entropyBits": {
-    "message": "$VALUE$ ($BITS$ bits)",
+    "message": "$VALUE$ · $BITS$ bits",
     "placeholders": {
       "value": {
         "content": "$1"
@@ -97,22 +97,22 @@
     }
   },
   "copiedStatus": {
-    "message": "Generated password copied to clipboard."
+    "message": "Password copied"
   },
   "nativeFailed": {
-    "message": "Native messaging failed"
+    "message": "Can't reach Aropass Desktop"
   },
   "nativeDisconnected": {
-    "message": "Native host disconnected"
+    "message": "Aropass Desktop disconnected"
   },
   "noActiveTab": {
-    "message": "No active tab found"
+    "message": "No active tab"
   },
   "vaultLocked": {
     "message": "Vault is locked"
   },
   "credentialMissing": {
-    "message": "Matching credential no longer available"
+    "message": "This entry is no longer available"
   },
   "unknownAction": {
     "message": "Unknown action"
@@ -128,5 +128,8 @@
   },
   "langEn": {
     "message": "English"
+  },
+  "helpUnlockBody": {
+    "message": "Connects to Aropass Desktop on this computer. Your vault password never leaves it."
   }
 }

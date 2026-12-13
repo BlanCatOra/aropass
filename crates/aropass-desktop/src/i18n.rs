@@ -43,36 +43,36 @@ impl Locale {
         match (self, view) {
             (Self::En, View::Passwords) => "Passwords",
             (Self::En, View::Authenticator) => "Authenticator",
-            (Self::En, View::Watchtower) => "Watchtower",
-            (Self::En, View::Sync) => "Sync Center",
-            (Self::En, View::Settings) => "Vault & Tools",
+            (Self::En, View::Watchtower) => "Security",
+            (Self::En, View::Sync) => "Sync",
+            (Self::En, View::Settings) => "Settings",
             (Self::ZhCn, View::Passwords) => "密码",
             (Self::ZhCn, View::Authenticator) => "验证器",
             (Self::ZhCn, View::Watchtower) => "安全体检",
-            (Self::ZhCn, View::Sync) => "同步中心",
-            (Self::ZhCn, View::Settings) => "工具与设置",
+            (Self::ZhCn, View::Sync) => "同步",
+            (Self::ZhCn, View::Settings) => "设置",
         }
     }
 
     #[must_use]
     pub const fn view_subtitle(self, view: View) -> &'static str {
         match (self, view) {
-            (Self::En, View::Passwords) => "Local encrypted logins, notes, and one-time codes",
-            (Self::En, View::Authenticator) => "Live 6-digit, 8-digit, and Steam Guard codes",
-            (Self::En, View::Watchtower) => "Weak, reused, and single-factor credentials",
+            (Self::En, View::Passwords) => "Logins, notes, and one-time codes",
+            (Self::En, View::Authenticator) => "Live codes for your accounts",
+            (Self::En, View::Watchtower) => "Weak, reused, and single-factor logins",
             (Self::En, View::Sync) => {
-                "WebDAV, Bitwarden / Vaultwarden, and opt-in Aropass Cloud"
+                "WebDAV, Bitwarden, and Aropass Cloud"
             }
             (Self::En, View::Settings) => {
-                "Portability, master password rotation, and session hardening"
+                "Import, export, appearance, and security"
             }
-            (Self::ZhCn, View::Passwords) => "本地加密的登录凭据、安全笔记与动态口令",
-            (Self::ZhCn, View::Authenticator) => "实时 6 位、8 位 TOTP 与 Steam 令牌动态口令",
-            (Self::ZhCn, View::Watchtower) => "弱密码、重复口令与未开启双因素验证的条目体检",
+            (Self::ZhCn, View::Passwords) => "账号、备注和验证码",
+            (Self::ZhCn, View::Authenticator) => "账号的实时验证码",
+            (Self::ZhCn, View::Watchtower) => "弱密码、重复密码和没开双因素的账号",
             (Self::ZhCn, View::Sync) => {
-                "WebDAV、Bitwarden / Vaultwarden 与可选 Aropass 云同步"
+                "WebDAV、Bitwarden 和 Aropass 云同步"
             }
-            (Self::ZhCn, View::Settings) => "数据导入导出、主密码轮换、界面外观与会话安全",
+            (Self::ZhCn, View::Settings) => "导入导出、外观和安全设置",
         }
     }
 
@@ -108,22 +108,22 @@ impl Locale {
     pub const fn sync_tab_blurb(self, tab: SyncTab) -> &'static str {
         match (self, tab) {
             (Self::En, SyncTab::WebDav) => {
-                "Seal the vault with XChaCha20-Poly1305 and store only ciphertext on a WebDAV server you own."
+                "Your vault is encrypted on this computer before it reaches a WebDAV server you own."
             }
             (Self::En, SyncTab::Bitwarden) => {
-                "Log in with the master password your Vaultwarden or Bitwarden account already uses; every cipher is decrypted on this machine."
+                "Sign in with your Bitwarden or Vaultwarden master password. Everything is decrypted on this computer."
             }
             (Self::En, SyncTab::Cloud) => {
-                "Off by default. Opting in derives a local account UUID and a one-way device digest before any cloud request is allowed."
+                "Off by default. Turning it on creates an account ID and device digest before any request is made."
             }
             (Self::ZhCn, SyncTab::WebDav) => {
-                "使用 XChaCha20-Poly1305 本地加密信封，仅向您自有的 WebDAV 服务器存储密文。"
+                "密码库先在这台电脑上加密，再存到你自己的 WebDAV 服务器。"
             }
             (Self::ZhCn, SyncTab::Bitwarden) => {
-                "使用现有 Bitwarden / Vaultwarden 账号与主密码登录拉取，全部条目仅在本机解密。"
+                "用 Bitwarden 或 Vaultwarden 的主密码登录，所有内容只在这台电脑上解密。"
             }
             (Self::ZhCn, SyncTab::Cloud) => {
-                "默认关闭。仅当手动开启后才在本地派生账号 UUID 与单向设备摘要，否则不发起任何云端请求。"
+                "默认关闭。打开后才会生成账号标识和设备摘要，之后才会联网。"
             }
         }
     }
@@ -146,21 +146,21 @@ impl Locale {
     pub const fn auto_lock_caption(self, timeout: AutoLockTimeout) -> &'static str {
         match (self, timeout) {
             (Self::En, AutoLockTimeout::Off) => {
-                "The vault stays unlocked until you press “Lock vault”."
+                "Stays unlocked until you lock it."
             }
             (Self::En, AutoLockTimeout::FiveMinutes) => {
-                "Locks itself after 5 minutes without input."
+                "Locks after 5 minutes without input."
             }
             (Self::En, AutoLockTimeout::FifteenMinutes) => {
-                "Locks itself after 15 minutes without input."
+                "Locks after 15 minutes without input."
             }
             (Self::En, AutoLockTimeout::ThirtyMinutes) => {
-                "Locks itself after 30 minutes without input."
+                "Locks after 30 minutes without input."
             }
-            (Self::ZhCn, AutoLockTimeout::Off) => "密码库将保持解锁状态，直到您手动点击“锁定密码库”。",
-            (Self::ZhCn, AutoLockTimeout::FiveMinutes) => "无操作 5 分钟后自动锁定密码库。",
-            (Self::ZhCn, AutoLockTimeout::FifteenMinutes) => "无操作 15 分钟后自动锁定密码库。",
-            (Self::ZhCn, AutoLockTimeout::ThirtyMinutes) => "无操作 30 分钟后自动锁定密码库。",
+            (Self::ZhCn, AutoLockTimeout::Off) => "不会自动锁定，直到你手动锁定。",
+            (Self::ZhCn, AutoLockTimeout::FiveMinutes) => "5 分钟没有操作就锁定。",
+            (Self::ZhCn, AutoLockTimeout::FifteenMinutes) => "15 分钟没有操作就锁定。",
+            (Self::ZhCn, AutoLockTimeout::ThirtyMinutes) => "30 分钟没有操作就锁定。",
         }
     }
 
@@ -174,7 +174,7 @@ impl Locale {
             (Self::ZhCn, PasswordStrength::Weak) => "弱",
             (Self::ZhCn, PasswordStrength::Fair) => "一般",
             (Self::ZhCn, PasswordStrength::Strong) => "强",
-            (Self::ZhCn, PasswordStrength::VeryStrong) => "极强",
+            (Self::ZhCn, PasswordStrength::VeryStrong) => "很强",
         }
     }
 
@@ -182,11 +182,11 @@ impl Locale {
     pub const fn weakness_label(self, reason: WeaknessReason) -> &'static str {
         match (self, reason) {
             (Self::En, WeaknessReason::TooShort) => "Too short",
-            (Self::En, WeaknessReason::NoCharacterDiversity) => "Low character variety",
-            (Self::En, WeaknessReason::RepeatedPattern) => "Repeated pattern",
-            (Self::ZhCn, WeaknessReason::TooShort) => "长度过短",
-            (Self::ZhCn, WeaknessReason::NoCharacterDiversity) => "字符类型单一",
-            (Self::ZhCn, WeaknessReason::RepeatedPattern) => "包含重复片段",
+            (Self::En, WeaknessReason::NoCharacterDiversity) => "Too few character types",
+            (Self::En, WeaknessReason::RepeatedPattern) => "Repeating pattern",
+            (Self::ZhCn, WeaknessReason::TooShort) => "太短",
+            (Self::ZhCn, WeaknessReason::NoCharacterDiversity) => "字符类型太少",
+            (Self::ZhCn, WeaknessReason::RepeatedPattern) => "有重复片段",
         }
     }
 
@@ -209,8 +209,8 @@ impl Locale {
     #[must_use]
     pub fn entries_of_total(self, shown: usize, total: usize) -> String {
         match self {
-            Self::En => format!("{shown} of {total} entries"),
-            Self::ZhCn => format!("共 {total} 条中的 {shown} 条"),
+            Self::En => format!("{shown} of {total}"),
+            Self::ZhCn => format!("{shown} / {total} 条"),
         }
     }
 
@@ -218,7 +218,7 @@ impl Locale {
     pub fn codes_count(self, n: usize) -> String {
         match self {
             Self::En => format!("{n} codes"),
-            Self::ZhCn => format!("{n} 个口令"),
+            Self::ZhCn => format!("{n} 个验证码"),
         }
     }
 
@@ -233,7 +233,7 @@ impl Locale {
     #[must_use]
     pub fn flagged_count(self, n: usize) -> String {
         match self {
-            Self::En => format!("{n} flagged"),
+            Self::En => format!("{n} issues"),
             Self::ZhCn => format!("{n} 项风险"),
         }
     }
@@ -243,14 +243,14 @@ impl Locale {
         let label = self.strength_label(strength);
         match self {
             Self::En => format!("{label} · ~{bits:.0} bits"),
-            Self::ZhCn => format!("{label} · 约 {bits:.0} 位熵"),
+            Self::ZhCn => format!("{label} · 约 {bits:.0} 位"),
         }
     }
 
     #[must_use]
     pub fn seconds_remaining(self, left: u64) -> String {
         match self {
-            Self::En => format!("{left}s remaining"),
+            Self::En => format!("{left}s left"),
             Self::ZhCn => format!("剩余 {left} 秒"),
         }
     }
@@ -259,7 +259,7 @@ impl Locale {
     pub fn seconds_short(self, left: u64) -> String {
         match self {
             Self::En => format!("{left}s"),
-            Self::ZhCn => format!("{left}秒"),
+            Self::ZhCn => format!("{left} 秒"),
         }
     }
 
@@ -268,15 +268,15 @@ impl Locale {
         let code = next.unwrap_or("—");
         match self {
             Self::En => format!("next {code}"),
-            Self::ZhCn => format!("下一周期 {code}"),
+            Self::ZhCn => format!("下一组 {code}"),
         }
     }
 
     #[must_use]
     pub fn entry_footer(self, id: &str, ts_sec: u64) -> String {
         match self {
-            Self::En => format!("Entry id {id} · updated {ts_sec}"),
-            Self::ZhCn => format!("条目 ID {id} · 更新时间戳 {ts_sec}"),
+            Self::En => format!("ID {id} · updated {ts_sec}"),
+            Self::ZhCn => format!("ID {id} · 更新于 {ts_sec}"),
         }
     }
 
@@ -284,7 +284,7 @@ impl Locale {
     pub fn clipboard_clears_in(self, left: u64) -> String {
         match self {
             Self::En => format!("Clipboard clears in {left}s."),
-            Self::ZhCn => format!("剪贴板将在 {left} 秒后清空。"),
+            Self::ZhCn => format!("剪贴板 {left} 秒后清空。"),
         }
     }
 
@@ -292,8 +292,8 @@ impl Locale {
     pub fn auto_locked(self, timeout: AutoLockTimeout) -> String {
         let budget = self.auto_lock_label(timeout);
         match self {
-            Self::En => format!("Vault auto-locked after {budget} without input."),
-            Self::ZhCn => format!("无操作超过 {budget}，密码库已自动锁定。"),
+            Self::En => format!("Locked after {budget} of inactivity."),
+            Self::ZhCn => format!("闲置 {budget} 后已自动锁定。"),
         }
     }
 
@@ -310,9 +310,9 @@ impl Locale {
     pub fn clipboard_armed_status(self, secs: u64) -> String {
         match self {
             Self::En => {
-                format!("Clipboard auto-clear armed: copied secrets are wiped after {secs}s.")
+                format!("Clipboard clears {secs}s after copying.")
             }
-            Self::ZhCn => format!("已开启剪贴板自动清理：复制敏感内容 {secs} 秒后自动清空。"),
+            Self::ZhCn => format!("复制后 {secs} 秒自动清空剪贴板。"),
         }
     }
 
@@ -320,16 +320,16 @@ impl Locale {
     pub fn clipboard_armed_note(self, total: u64, left: Option<u64>) -> String {
         match (self, left) {
             (Self::En, Some(l)) => {
-                format!("Copied secrets are wiped after {total}s — this copy clears in {l}s.")
+                format!("This copy clears in {l}s (limit {total}s).")
             }
             (Self::En, None) => {
-                format!("Copied passwords and TOTP codes are overwritten with an empty string after {total}s.")
+                format!("Copied passwords and codes are cleared after {total}s.")
             }
             (Self::ZhCn, Some(l)) => {
-                format!("复制的敏感内容会在 {total} 秒后清空——本次将在 {l} 秒后擦除。")
+                format!("这次复制会在 {l} 秒后清空（上限 {total} 秒）。")
             }
             (Self::ZhCn, None) => {
-                format!("复制密码或动态口令 {total} 秒后，系统剪贴板将被空字符串覆盖清空。")
+                format!("复制的密码和验证码会在 {total} 秒后清空。")
             }
         }
     }
@@ -338,17 +338,17 @@ impl Locale {
     pub fn nothing_to_copy(self, label: &str) -> String {
         match self {
             Self::En => format!("Nothing to copy for {label}."),
-            Self::ZhCn => format!("{label}为空，无需复制。"),
+            Self::ZhCn => format!("{label}是空的，没有可复制的内容。"),
         }
     }
 
     #[must_use]
     pub fn copied_status(self, label: &str, left: Option<u64>) -> String {
         match (self, left) {
-            (Self::En, Some(l)) => format!("{label} copied — clipboard clears in {l}s."),
-            (Self::En, None) => format!("{label} copied to clipboard."),
-            (Self::ZhCn, Some(l)) => format!("已复制{label}——剪贴板将于 {l} 秒后清空。"),
-            (Self::ZhCn, None) => format!("已复制{label}到剪贴板。"),
+            (Self::En, Some(l)) => format!("{label} copied · clears in {l}s"),
+            (Self::En, None) => format!("{label} copied."),
+            (Self::ZhCn, Some(l)) => format!("已复制{label} · {l} 秒后清空"),
+            (Self::ZhCn, None) => format!("已复制{label}。"),
         }
     }
 
@@ -357,7 +357,7 @@ impl Locale {
         match (self, created) {
             (Self::En, true) => format!("New vault created at {path}"),
             (Self::En, false) => format!("Vault unlocked: {path}"),
-            (Self::ZhCn, true) => format!("已在 {path} 创建新加密密码库"),
+            (Self::ZhCn, true) => format!("已在 {path} 新建密码库"),
             (Self::ZhCn, false) => format!("已解锁密码库：{path}"),
         }
     }
@@ -376,7 +376,7 @@ impl Locale {
                     parallelism,
                 },
             ) => format!(
-                "Argon2id · {iterations} iterations · {memory_mib} MiB memory · {parallelism} lanes"
+                "Argon2id · {iterations} iterations · {memory_mib} MiB · {parallelism} lanes"
             ),
             (Self::ZhCn, BitwardenKdf::Pbkdf2Sha256 { iterations }) => {
                 format!("PBKDF2-SHA256 · {iterations} 次迭代")
@@ -388,56 +388,54 @@ impl Locale {
                     memory_mib,
                     parallelism,
                 },
-            ) => format!("Argon2id · {iterations} 次迭代 · {memory_mib} MiB 内存 · {parallelism} 线程"),
+            ) => format!("Argon2id · {iterations} 次迭代 · {memory_mib} MiB · {parallelism} 线程"),
         }
     }
 
     pub fn host_privacy_note(self, host_name: &str) -> String {
         match self {
             Self::En => format!(
-                "Host name {host_name} · only https:// origins and loopback http:// localhost / 127.0.0.1 \
-                 are matched · no cloud UUID, device digest, or vault secret ever leaves this machine."
+                "Host {host_name} · Matches HTTPS and local HTTP only · No account ID, device ID, or vault secrets leave this device."
             ),
             Self::ZhCn => format!(
-                "宿主名称 {host_name} · 仅匹配 https:// 与本地环回 http://localhost / 127.0.0.1 来源 \
-                 · 任何云端 UUID、设备摘要或密码库密文都不会离开本机。"
+                "宿主 {host_name} · 仅匹配 HTTPS 和本机 HTTP · 账号 ID、设备 ID 及密码库内容均不会离开本机。"
             ),
         }
     }
 
     pub fn enter_extension_id(self) -> &'static str {
         match self {
-            Self::En => "Enter a Chromium extension ID or Firefox add-on ID first.",
-            Self::ZhCn => "请先填写 Chromium 扩展 ID 或 Firefox 附加组件 ID。",
+            Self::En => "Enter an extension ID first.",
+            Self::ZhCn => "请先填写扩展 ID。",
         }
     }
 
     pub fn manifest_copied(self, target: crate::logic::BrowserHostTarget) -> String {
         let label = target.label();
         match self {
-            Self::En => format!("{label} native host manifest copied to clipboard."),
-            Self::ZhCn => format!("已将 {label} 本地宿主清单复制到剪贴板。"),
+            Self::En => format!("{label} connector config copied"),
+            Self::ZhCn => format!("已复制 {label} 连接配置"),
         }
     }
 
     pub fn invalid_otpauth(self, detail: impl std::fmt::Display) -> String {
         match self {
-            Self::En => format!("Invalid otpauth URI: {detail}"),
-            Self::ZhCn => format!("无效的 otpauth 链接：{detail}"),
+            Self::En => format!("Invalid otpauth link: {detail}"),
+            Self::ZhCn => format!("otpauth 链接无效：{detail}"),
         }
     }
 
     pub fn invalid_base32(self, detail: impl std::fmt::Display) -> String {
         match self {
-            Self::En => format!("Invalid Base32 authenticator secret: {detail}"),
-            Self::ZhCn => format!("无效的 Base32 验证器密钥：{detail}"),
+            Self::En => format!("Invalid Base32 key: {detail}"),
+            Self::ZhCn => format!("Base32 密钥无效：{detail}"),
         }
     }
 
     pub fn imported_authenticators(self, count: usize) -> String {
         match self {
-            Self::En => format!("Imported {count} authenticator(s) into the vault."),
-            Self::ZhCn => format!("已导入 {count} 个验证器到密码库。"),
+            Self::En => format!("Imported {count} authenticator(s)."),
+            Self::ZhCn => format!("已导入 {count} 个验证器。"),
         }
     }
 
@@ -450,15 +448,15 @@ impl Locale {
 
     pub fn webdav_options_stamp(self, stamp: &str) -> String {
         match self {
-            Self::En => format!("OPTIONS / 200 at {stamp}"),
-            Self::ZhCn => format!("OPTIONS / 200 · {stamp}"),
+            Self::En => format!("Connected · {stamp}"),
+            Self::ZhCn => format!("已连接 · {stamp}"),
         }
     }
 
     pub fn webdav_connection_ok(self) -> &'static str {
         match self {
-            Self::En => "Connection OK (OPTIONS 200/204).",
-            Self::ZhCn => "WebDAV 连接正常（OPTIONS 200/204）。",
+            Self::En => "Connected",
+            Self::ZhCn => "连接正常",
         }
     }
 
@@ -471,23 +469,20 @@ impl Locale {
 
     pub fn webdav_synced_status(self, count: usize, conflict_retried: bool) -> String {
         match (self, conflict_retried) {
-            (Self::En, true) => format!("Synced {count} items after a 412 retry."),
-            (Self::En, false) => format!("Synced {count} items to the server."),
-            (Self::ZhCn, true) => format!("经 412 冲突合并后已同步 {count} 个条目。"),
-            (Self::ZhCn, false) => format!("已将 {count} 个条目同步至服务器。"),
+            (Self::En, true) => format!("Synced {count} items after resolving a conflict."),
+            (Self::En, false) => format!("Synced {count} items."),
+            (Self::ZhCn, true) => format!("解决冲突后已同步 {count} 个条目。"),
+            (Self::ZhCn, false) => format!("已同步 {count} 个条目。"),
         }
     }
 
     pub fn bw_2fa_prompt(self, providers_list: &str) -> String {
         match self {
             Self::En => format!(
-                "This account needs a second factor. Supported provider ids: {providers_list} \
-                 (0 = authenticator app, 1 = e-mail, 3 = YubiKey). Fill in the provider \
-                 and token, then sync again."
+                "This account needs two-factor. Supported methods: {providers_list} (0 = authenticator app, 1 = email, 3 = YubiKey). Enter the method and code, then sync again."
             ),
             Self::ZhCn => format!(
-                "此账号需要两步验证。支持的验证方式编号：{providers_list}\
-                 （0 = 验证器应用，1 = 邮箱，3 = YubiKey）。请填写方式编号与动态口令后重新同步。"
+                "这个账号需要两步验证。可用方式：{providers_list}（0 = 验证器应用，1 = 邮箱，3 = YubiKey）。填好方式和验证码后再同步。"
             ),
         }
     }
@@ -495,10 +490,10 @@ impl Locale {
     pub fn bw_synced_status(self, count: usize, folders: usize, skipped: usize) -> String {
         match self {
             Self::En => format!(
-                "Merged {count} Bitwarden item(s) from {folders} folder(s); {skipped} unsupported cipher(s) skipped."
+                "Merged {count} Bitwarden entries from {folders} folders; skipped {skipped} unsupported entries."
             ),
             Self::ZhCn => format!(
-                "已从 {folders} 个文件夹合并 {count} 个 Bitwarden 条目，跳过 {skipped} 个不支持的密文条目。"
+                "已合并 {folders} 个文件夹里的 {count} 条 Bitwarden 数据，跳过 {skipped} 条不支持的条目。"
             ),
         }
     }
@@ -506,25 +501,25 @@ impl Locale {
     pub fn cloud_enabled_status(self, account_uuid: &str, digest_short: &str) -> String {
         match self {
             Self::En => format!(
-                "Aropass Cloud Sync enabled — Account {account_uuid} · opt-in digest {digest_short}"
+                "Cloud on · account {account_uuid} · device {digest_short}"
             ),
             Self::ZhCn => {
-                format!("已开启 Aropass 云同步——账号 {account_uuid} · 摘要 {digest_short}")
+                format!("云同步已开启 · 账号 {account_uuid} · 设备 {digest_short}")
             }
         }
     }
 
     pub fn cloud_plans_none(self) -> &'static str {
         match self {
-            Self::En => "no plans published",
-            Self::ZhCn => "暂无已发布套餐",
+            Self::En => "No plans yet",
+            Self::ZhCn => "暂时没有套餐",
         }
     }
 
     pub fn cloud_quote_summary(self, tier: &str, plans: &str) -> String {
         match self {
             Self::En => format!("{tier} tier · {plans}"),
-            Self::ZhCn => format!("{tier} 档位 · {plans}"),
+            Self::ZhCn => format!("{tier} 档 · {plans}"),
         }
     }
 
@@ -537,10 +532,10 @@ impl Locale {
     ) -> String {
         match self {
             Self::En => {
-                format!("Trial {days}d (+{bonus_days}d referral) · expires {expires_at} · referral {referral_code}")
+                format!("Trial {days}d (+{bonus_days}d referral) · ends {expires_at} · code {referral_code}")
             }
             Self::ZhCn => {
-                format!("试用 {days} 天（推荐赠送 +{bonus_days} 天）· 到期 {expires_at} · 推荐码 {referral_code}")
+                format!("试用 {days} 天（推荐加 {bonus_days} 天）· {expires_at} 到期 · 推荐码 {referral_code}")
             }
         }
     }
@@ -554,15 +549,15 @@ impl Locale {
     ) -> String {
         match self {
             Self::En => {
-                let state = if active { "active" } else { "expired" };
-                let writes = if write_allowed { "allowed" } else { "paused" };
-                let reads = if read_allowed { "open" } else { "blocked" };
+                let state = if active { "Active" } else { "Expired" };
+                let writes = if write_allowed { "Allowed" } else { "Paused" };
+                let reads = if read_allowed { "Open" } else { "Blocked" };
                 format!("{state} · until {until} · writes {writes} · reads {reads}")
             }
             Self::ZhCn => {
                 let state = if active { "生效中" } else { "已过期" };
                 let writes = if write_allowed { "允许" } else { "暂停" };
-                let reads = if read_allowed { "开放" } else { "受限" };
+                let reads = if read_allowed { "可用" } else { "受限" };
                 format!("{state} · 有效期至 {until} · 写入{writes} · 读取{reads}")
             }
         }
@@ -578,47 +573,47 @@ impl Locale {
     pub fn cloud_redeemed_summary(self, outcome: &str, added_days: u32, paid_until: &str) -> String {
         match self {
             Self::En => format!("{outcome} · +{added_days} days · paid until {paid_until}"),
-            Self::ZhCn => format!("{outcome} · +{added_days} 天 · 付费有效期至 {paid_until}"),
+            Self::ZhCn => format!("{outcome} · 增加 {added_days} 天 · 付费至 {paid_until}"),
         }
     }
 
     pub fn cloud_pulled_status(self, remote_count: usize, entitlement_active: bool) -> String {
         match (self, entitlement_active) {
             (Self::En, true) => {
-                format!("Pulled and merged {remote_count} remote item(s); entitlement active.")
+                format!("Merged {remote_count} cloud items · Plan active")
             }
             (Self::En, false) => format!(
-                "Pulled and merged {remote_count} remote item(s); entitlement expired (reads stay open)."
+                "Merged {remote_count} cloud items · Plan expired; downloads still available"
             ),
             (Self::ZhCn, true) => {
-                format!("已拉取并合并 {remote_count} 个云端条目；订阅状态：生效中。")
+                format!("已合并 {remote_count} 个云端条目 · 套餐生效中")
             }
             (Self::ZhCn, false) => format!(
-                "已拉取并合并 {remote_count} 个云端条目；订阅状态：已过期（仍可读取）。"
+                "已合并 {remote_count} 个云端条目 · 套餐已过期，仍可下载"
             ),
         }
     }
 
     pub fn cloud_pushed_status(self, version: u64, merged_remote: bool) -> String {
         match (self, merged_remote) {
-            (Self::En, true) => format!("Pushed version {version} (merged the remote state first)."),
-            (Self::En, false) => format!("Pushed version {version} (no conflict)."),
-            (Self::ZhCn, true) => format!("已推送版本 v{version}（已先合并远端变更）。"),
-            (Self::ZhCn, false) => format!("已推送版本 v{version}（无冲突）。"),
+            (Self::En, true) => format!("Uploaded version {version} after merging changes"),
+            (Self::En, false) => format!("Uploaded version {version}"),
+            (Self::ZhCn, true) => format!("已合并变更并上传版本 {version}"),
+            (Self::ZhCn, false) => format!("已上传版本 {version}"),
         }
     }
 
     pub fn cloud_expired_notice(self) -> &'static str {
         match self {
-            Self::En => "Subscription expired: cloud writes are paused, but local unlock, export, and cloud reads (Pull) stay 100% open. Nothing is deleted.",
-            Self::ZhCn => "订阅已过期：云端写入已暂停，但本地解锁、数据导出与云端读取（拉取）保持 100% 开放，不会删除任何数据。",
+            Self::En => "Your subscription expired. Cloud writes are paused, but unlocking, exporting, and pulling still work. Nothing was deleted.",
+            Self::ZhCn => "订阅已到期。云端写入暂停，但解锁、导出和拉取都还能用，数据没有删除。",
         }
     }
 
     pub fn bw_import_ok(self, count: usize) -> String {
         match self {
-            Self::En => format!("Imported {count} Bitwarden item(s); encrypted vault saved."),
-            Self::ZhCn => format!("已导入 {count} 个 Bitwarden 条目，并已保存加密密码库。"),
+            Self::En => format!("Imported {count} Bitwarden entries. Vault saved."),
+            Self::ZhCn => format!("已导入 {count} 条 Bitwarden 数据，密码库已保存。"),
         }
     }
 
@@ -631,22 +626,22 @@ impl Locale {
 
     pub fn csv_import_ok(self, count: usize) -> String {
         match self {
-            Self::En => format!("Imported {count} browser login(s); encrypted vault saved."),
-            Self::ZhCn => format!("已导入 {count} 个浏览器登录凭据，并已保存加密密码库。"),
+            Self::En => format!("Imported {count} browser logins. Vault saved."),
+            Self::ZhCn => format!("已导入 {count} 条浏览器账号，密码库已保存。"),
         }
     }
 
     pub fn csv_import_err(self, detail: impl std::fmt::Display) -> String {
         match self {
-            Self::En => format!("CSV import failed: {detail}"),
+            Self::En => format!("Browser CSV import failed: {detail}"),
             Self::ZhCn => format!("浏览器 CSV 导入失败：{detail}"),
         }
     }
 
     pub fn export_ok(self, count: usize, path: &str) -> String {
         match self {
-            Self::En => format!("Exported {count} active item(s) to {path}."),
-            Self::ZhCn => format!("已将 {count} 个有效条目导出至 {path}。"),
+            Self::En => format!("Exported {count} entries to {path}."),
+            Self::ZhCn => format!("已把 {count} 条导出到 {path}。"),
         }
     }
 
@@ -659,36 +654,36 @@ impl Locale {
 
     pub fn rotate_ok_status(self, backup_dir: &str) -> String {
         match self {
-            Self::En => format!("Master password rotated with a fresh salt; backup kept in {backup_dir}."),
-            Self::ZhCn => format!("主密码已使用新盐值轮换完成，旧加密备份保留于 {backup_dir}。"),
+            Self::En => format!("Master password changed. Backup kept in {backup_dir}."),
+            Self::ZhCn => format!("主密码已修改，备份保存在 {backup_dir}。"),
         }
     }
 
     pub fn rotate_err(self, detail: impl std::fmt::Display) -> String {
         match self {
-            Self::En => format!("Rotation failed: {detail}"),
-            Self::ZhCn => format!("主密码轮换失败：{detail}"),
+            Self::En => format!("Couldn't change the master password: {detail}"),
+            Self::ZhCn => format!("主密码修改失败：{detail}"),
         }
     }
 
     pub fn save_vault_err(self, detail: impl std::fmt::Display) -> String {
         match self {
-            Self::En => format!("Could not save vault: {detail}"),
-            Self::ZhCn => format!("保存密码库失败：{detail}"),
+            Self::En => format!("Couldn't save the vault: {detail}"),
+            Self::ZhCn => format!("密码库保存失败：{detail}"),
         }
     }
 
     pub fn missing_payload(self, kind: &str) -> String {
         match self {
             Self::En => format!("Enter a {kind} file path or paste the {kind} contents."),
-            Self::ZhCn => format!("请先填写 {kind} 文件路径或粘贴导入内容。"),
+            Self::ZhCn => format!("请填写 {kind} 文件路径，或粘贴 {kind} 内容。"),
         }
     }
 
     pub fn read_file_err(self, path: &str, detail: impl std::fmt::Display) -> String {
         match self {
-            Self::En => format!("Could not read {path}: {detail}"),
-            Self::ZhCn => format!("无法读取文件 {path}：{detail}"),
+            Self::En => format!("Couldn't read {path}: {detail}"),
+            Self::ZhCn => format!("无法读取 {path}：{detail}"),
         }
     }
 }
@@ -1073,50 +1068,59 @@ pub struct Strings {
     pub err_rotate_demo: &'static str,
     pub busy_rotate: &'static str,
     pub status_rotate_plain: &'static str,
+
+    pub help_shortcuts_title: &'static str,
+    pub help_shortcuts_body: &'static str,
+    pub help_webdav_body: &'static str,
+    pub help_bitwarden_body: &'static str,
+    pub help_cloud_body: &'static str,
+    pub help_rotate_body: &'static str,
+    pub help_session_body: &'static str,
+    pub help_native_host_body: &'static str,
 }
 
 pub const EN: Strings = Strings {
     app_name: "Aropass",
-    lang_label: "LANGUAGE",
-    demo_vault_memory_only: "Demo vault · memory only",
+    lang_label: "Language",
+    demo_vault_memory_only: "Demo · not saved",
     locked: "Locked",
-    keyboard_heading: "KEYBOARD",
+    keyboard_heading: "Keyboard shortcuts",
     shortcut_lock_search: "Ctrl+L lock · Ctrl+F search",
     shortcut_new_views: "Ctrl+N new · Ctrl+1–5 views",
-    shortcut_esc: "Esc cancels an open editor",
+    shortcut_esc: "Esc closes the editor",
     dark_mode: "Dark mode",
     lock_vault: "Lock vault",
-    lock_vault_caption: "Locking wipes the decrypted snapshot and drops the master password.",
+    lock_vault_caption: "Locking clears the decrypted copy and your master password from memory.",
     clear_now: "Clear now",
 
-    chip_local_only: "LOCAL ONLY",
+    chip_local_only: "Local only",
     unlock_heading: "Unlock your vault",
-    unlock_desc: "Argon2id derives the key on this machine. Nothing leaves the device unless you explicitly enable Sync.",
-    label_vault_file: "VAULT FILE",
-    label_master_password: "MASTER PASSWORD",
+    unlock_desc: "Your key is derived on this computer. Nothing leaves it unless you turn on sync.",
+    label_vault_file: "Vault file",
+    label_master_password: "Master password",
     ph_vault_file: "Path to your .aropass file",
     ph_master_password: "Master password",
-    btn_unlock_or_create: "Unlock or create vault",
-    btn_open_demo: "Open Demo Vault",
-    unlock_path_caption: "A new path creates a fresh encrypted vault. An existing path is opened with the same password.",
-    unlock_envelope_caption: "Envelope: AROP v1 · Argon2id → HKDF-SHA256 → XChaCha20-Poly1305 · AEAD header binding",
+    btn_unlock_or_create: "Unlock or create",
+    btn_open_demo: "Try the demo",
+    unlock_path_caption: "A new path creates a vault. An existing one opens with its password.",
+    unlock_envelope_caption: "AROP v1 · Argon2id · XChaCha20-Poly1305",
 
     no_username: "No username",
     badge_2fa: "2FA",
     empty_list_title: "No matching entries",
-    empty_list_hint: "Try a different search, or create a new login.",
-    btn_new_entry: "+ New Entry",
-    ph_search: "Search title, user, URL, folder, issuer",
+    empty_list_hint: "Try another search, or add a new entry.",
+    btn_new_entry: "+ New entry",
+    ph_search: "Search vault",
 
     select_entry_title: "Select an entry",
-    select_entry_hint: "Pick a login from the list, or press “+ New Entry” to add one.",
+    select_entry_hint: "Pick a login from the list, or add a new one.",
     unfiled: "Unfiled",
     btn_edit: "Edit",
     btn_delete: "Delete",
-    label_username: "USERNAME",
-    label_password: "PASSWORD",
-    label_website: "WEBSITE",
-    label_notes: "NOTES",
+    label_username: "Username",
+    label_password: "Password",
+    label_website: "Website",
+    label_notes: "Notes",
     btn_copy: "Copy",
     btn_show: "Show",
     btn_hide: "Hide",
@@ -1124,268 +1128,277 @@ pub const EN: Strings = Strings {
     field_name_password: "Password",
     field_name_website: "Website",
     field_name_otp: "One-time code",
-    otp_steam: "STEAM GUARD",
-    otp_hotp: "HOTP COUNTER",
-    otp_totp: "ONE-TIME PASSWORD",
-    counter_based: "counter based",
+    otp_steam: "Steam Guard",
+    otp_hotp: "HOTP counter",
+    otp_totp: "One-time code",
+    counter_based: "counter-based",
     btn_copy_code: "Copy code",
-    label_two_factor: "TWO-FACTOR",
-    no_authenticator_title: "No authenticator attached",
-    no_authenticator_hint: "Add an otpauth:// URI or Base32 secret in the editor to enable live codes.",
-    gen_heading: "GENERATOR",
+    label_two_factor: "Two-factor",
+    no_authenticator_title: "No authenticator yet",
+    no_authenticator_hint: "Add an otpauth:// link or a Base32 key to see live codes.",
+    gen_heading: "Generator",
     gen_tab_password: "Password",
     gen_tab_passphrase: "Passphrase",
-    gen_est_password: "estimated from the current length and character sets",
-    gen_est_passphrase: "estimated from the current word count and options",
+    gen_est_password: "based on length and character sets",
+    gen_est_passphrase: "based on word count and options",
     gen_length: "Length",
     gen_words: "Words",
     gen_symbols: "Symbols",
-    gen_exclude_ambiguous: "Exclude look-alikes (O/0, I/l/1)",
+    gen_exclude_ambiguous: "Skip look-alikes (O/0, I/l/1)",
     gen_capitalize: "Capitalize words",
-    gen_include_number: "Append a two-digit number",
+    gen_include_number: "Add a two-digit number",
     btn_generate: "Generate",
     btn_use: "Use",
     editor_new_title: "New entry",
     editor_edit_title: "Edit entry",
-    saved_encrypted_vault: "Saved into the encrypted vault",
-    label_title: "TITLE",
-    label_authenticator: "AUTHENTICATOR",
-    editor_otp_hint: "Paste an otpauth:// URI or a Base32 secret (spaces allowed).",
+    saved_encrypted_vault: "Saved to the encrypted vault.",
+    label_title: "Title",
+    label_authenticator: "Authenticator key",
+    editor_otp_hint: "Paste an otpauth:// link or a Base32 key.",
     show_password: "Show password",
     hide_password: "Hide password",
-    favourite: "Favourite",
-    btn_save_entry: "Save entry",
+    favourite: "Favorite",
+    btn_save_entry: "Save",
     btn_cancel: "Cancel",
     ph_service_name: "Service name",
-    ph_account_email: "Account or e-mail",
+    ph_account_email: "Account or email",
     ph_password: "Password",
     ph_notes: "Notes",
-    ph_otp_secret: "otpauth:// URI or Base32 secret",
+    ph_otp_secret: "otpauth:// link or Base32 key",
     ph_otp_issuer: "Issuer (optional)",
 
-    otp_counter_label: "counter",
+    otp_counter_label: "Counter",
     no_authenticators_title: "No authenticators yet",
-    no_authenticators_hint: "Import a Google Authenticator migration, an otpauth:// URI, or a Microsoft Authenticator CSV below.",
-    import_auth_heading: "IMPORT AUTHENTICATORS",
+    no_authenticators_hint: "Import a Google Authenticator export, an otpauth:// link, or a Microsoft Authenticator CSV.",
+    import_auth_heading: "Import authenticators",
     btn_import: "Import",
-    import_auth_caption: "Supports otpauth://totp/…, otpauth-migration://offline?data=…, and Microsoft Authenticator CSV exports.",
-    ph_import_otp: "otpauth://… or otpauth-migration://offline?data=… or Microsoft CSV",
+    import_auth_caption: "Supports otpauth:// links, Google Authenticator exports, and Microsoft Authenticator CSV.",
+    ph_import_otp: "Paste an otpauth:// link or CSV",
 
-    weak_passwords_heading: "WEAK PASSWORDS",
-    reused_passwords_heading: "REUSED PASSWORDS",
-    missing_2fa_heading: "MISSING TWO-FACTOR",
+    weak_passwords_heading: "Weak passwords",
+    reused_passwords_heading: "Reused passwords",
+    missing_2fa_heading: "Missing 2FA",
     open_arrow: "Open →",
-    badge_no_2fa: "no 2FA",
-    stat_weak: "weak passwords",
-    stat_reused: "reused credentials",
-    stat_missing_2fa: "missing 2FA",
-    stat_scanned: "entries scanned",
+    badge_no_2fa: "No 2FA",
+    stat_weak: "Weak",
+    stat_reused: "Reused",
+    stat_missing_2fa: "No 2FA",
+    stat_scanned: "Checked",
     all_clear_title: "All clear",
-    all_clear_hint: "Every entry uses a unique, long password and has a second factor attached.",
-    watchtower_offline_banner: "Runs entirely offline against the decrypted snapshot. Click any row to open the entry.",
+    all_clear_hint: "Every entry has its own strong password and two-factor turned on.",
+    watchtower_offline_banner: "Checks run offline on the unlocked vault. Click a row to open the entry.",
 
-    sync_chip_cloud_optin: "CLOUD OPT-IN",
-    sync_chip_e2ee_local: "E2EE · LOCAL",
-    sync_testing: "Contacting the server…",
-    sync_working: "Working on a background runtime…",
-    label_server_url: "SERVER URL",
-    label_app_password: "APP PASSWORD",
-    label_app_folder: "APP FOLDER",
-    switch_allow_http: "Allow plain HTTP (only for a LAN server you control)",
-    btn_test_connection: "Test Connection",
-    btn_sync_now: "Sync Now",
-    webdav_runtime_note: "Runs on a dedicated Tokio runtime; the UI thread never blocks on I/O or Argon2id.",
-    webdav_plain_http_warning: "Plain HTTP is enabled: the WebDAV password travels unencrypted on the wire.",
-    last_webdav_prefix: "Last WebDAV result",
-    privacy_heading: "PRIVACY",
-    cloud_identity_disabled_title: "Cloud identity stays Disabled",
-    cloud_identity_disabled_note: "No account UUID, no device fingerprint, and no hardware digest is generated for WebDAV sync. The envelope is sealed with XChaCha20-Poly1305 before it leaves this machine, so the server only ever stores ciphertext.",
-    label_email: "EMAIL",
-    bw_url_note: "Official cloud: https://vault.bitwarden.com or https://vault.bitwarden.eu. Self-hosted: https://bw.example.org with /identity and /api underneath.",
-    label_2fa_provider: "2FA PROVIDER",
-    label_2fa_token: "2FA TOKEN",
-    switch_bw_loopback: "Allow plain HTTP on 127.0.0.1 / localhost (local Vaultwarden tests only)",
-    btn_check_kdf: "Check KDF",
+    sync_chip_cloud_optin: "Cloud on",
+    sync_chip_e2ee_local: "Encrypted · local",
+    sync_testing: "Connecting…",
+    sync_working: "Working…",
+    label_server_url: "Server URL",
+    label_app_password: "App password",
+    label_app_folder: "Folder",
+    switch_allow_http: "Allow HTTP on your LAN",
+    btn_test_connection: "Test connection",
+    btn_sync_now: "Sync now",
+    webdav_runtime_note: "Sync runs in the background, so the window stays responsive.",
+    webdav_plain_http_warning: "Plain HTTP is on. Your WebDAV password will be sent unencrypted.",
+    last_webdav_prefix: "Last WebDAV sync",
+    privacy_heading: "Privacy",
+    cloud_identity_disabled_title: "Cloud identity stays off",
+    cloud_identity_disabled_note: "WebDAV sync never creates an account ID, device fingerprint, or hardware digest. Your data is encrypted on this computer before it is uploaded, so the server only stores ciphertext.",
+    label_email: "Email",
+    bw_url_note: "Official: https://vault.bitwarden.com or https://vault.bitwarden.eu. Self-hosted Vaultwarden: just the base domain.",
+    label_2fa_provider: "2FA method",
+    label_2fa_token: "2FA code",
+    switch_bw_loopback: "Allow local HTTP",
+    btn_check_kdf: "Check security",
     btn_sync_bitwarden: "Sync Bitwarden",
-    bw_sync_note: "Prelogin validates the server KDF floor, then login, key unwrap, and GET /api/sync all run off the UI thread. Nothing is written back to Bitwarden.",
+    bw_sync_note: "Imports and decrypts your vault on this device. Nothing is written back to Bitwarden.",
     last_bw_prefix: "Last Bitwarden sync",
-    bw_safety_heading: "WHAT THIS DOES",
-    bw_safety_title: "Client-side decryption only",
-    bw_safety_note: "The master password and the unwrapped vault key never leave this process; only the derived master password hash is sent to /identity/connect/token.",
-    cloud_optin_heading: "OPT-IN",
-    chip_enabled: "ENABLED",
-    chip_disabled: "DISABLED",
-    switch_cloud_optin: "Enable Aropass Cloud Sync (Opt-In)",
-    cloud_identity_disabled_short: "Disabled — no UUID, no digest",
-    cloud_identity_disabled_desc: "Until you flip the switch above, every cloud button refuses locally and no request is issued.",
-    cloud_uuid_prefix: "Account UUID",
-    cloud_digest_prefix: "Opt-in device digest",
-    cloud_optin_note: "Opting in derives a deterministic account UUID plus a one-way BLAKE3 device digest. Switching it off drops both immediately.",
-    cloud_pricing_heading: "PRICING",
-    label_cloud_base_url: "CLOUD BASE URL",
-    btn_check_geo_pricing: "Check Geo Pricing",
-    cloud_pricing_note: "Public quote: zero PII, works before opting in ($1.99/mo or ¥5.99/mo equivalents).",
-    cloud_entitlement_heading: "ENTITLEMENT",
-    label_invite_code: "INVITATION / REFERRAL CODE",
-    btn_activate_trial: "Activate Trial",
-    btn_check_status: "Check Status",
-    cloud_entitlement_note: "Activation needs the opt-in switch; the invitation code is attached only when you press Activate Trial.",
-    cloud_redeem_heading: "REDEEM",
-    label_redeem_code: "REDEMPTION / PROMO CODE",
-    btn_redeem_code: "Redeem Code",
-    cloud_redeem_note: "Crockford-base32 codes from Afdian and X promo codes both land here.",
-    cloud_transfer_heading: "VAULT TRANSFER",
-    btn_pull_cloud: "Pull Cloud",
-    btn_push_sync_now: "Push Sync Now",
-    cloud_transfer_note: "Pull decrypts the AROP envelope locally and LWW-merges it; Push seals locally, retries 412 with a remote merge, and keeps the local vault authoritative on conflicts.",
-    last_etag_prefix: "Last known remote etag",
+    bw_safety_heading: "How it works",
+    bw_safety_title: "Decrypted only on this device",
+    bw_safety_note: "Your master password and vault key stay on this device. Only the login hash is sent to Bitwarden.",
+    cloud_optin_heading: "Opt-in",
+    chip_enabled: "On",
+    chip_disabled: "Off",
+    switch_cloud_optin: "Enable Aropass Cloud",
+    cloud_identity_disabled_short: "Off · no account or device ID",
+    cloud_identity_disabled_desc: "Until you turn it on, every cloud action is refused locally and no request is sent.",
+    cloud_uuid_prefix: "Account ID",
+    cloud_digest_prefix: "Device ID",
+    cloud_optin_note: "Turning it on creates an account ID and a one-way device digest. Turning it off removes both right away.",
+    cloud_pricing_heading: "Pricing",
+    label_cloud_base_url: "Cloud server",
+    btn_check_geo_pricing: "Check prices",
+    cloud_pricing_note: "Anyone can check prices. No sign-in, no personal or device data.",
+    cloud_entitlement_heading: "Plan & trial",
+    label_invite_code: "Invite code",
+    btn_activate_trial: "Start trial",
+    btn_check_status: "Check status",
+    cloud_entitlement_note: "You need cloud sync turned on first. The invite code is sent only when you start the trial.",
+    cloud_redeem_heading: "Redeem",
+    label_redeem_code: "Redemption code",
+    btn_redeem_code: "Redeem",
+    cloud_redeem_note: "Afdian codes and promo codes both work here.",
+    cloud_transfer_heading: "Cloud vault",
+    btn_pull_cloud: "Pull",
+    btn_push_sync_now: "Upload & sync",
+    cloud_transfer_note: "Pull decrypts the cloud copy on this computer and merges it in. Push encrypts locally first and keeps your local vault when there's a conflict.",
+    last_etag_prefix: "Remote version",
     ph_webdav_user: "WebDAV username",
     ph_webdav_pass: "WebDAV password",
-    ph_bw_2fa_provider: "0 = authenticator",
-    ph_bw_2fa_token: "6-digit token (optional)",
-    ph_cloud_invite: "Invitation / referral code (optional)",
-    ph_cloud_redeem: "Crockford or promo code",
+    ph_bw_2fa_provider: "0 = authenticator app",
+    ph_bw_2fa_token: "6-digit code (optional)",
+    ph_cloud_invite: "Invite code (optional)",
+    ph_cloud_redeem: "Redemption or promo code",
 
-    appearance_heading: "APPEARANCE",
-    appearance_caption: "One curated ramp drives every surface, container, and accent. Pick a seed, then flip the mode.",
-    chip_active: "ACTIVE",
-    chip_select: "SELECT",
-    light_dark_mode: "Light / dark mode",
+    appearance_heading: "Appearance",
+    appearance_caption: "Pick a color, then choose light or dark.",
+    chip_active: "Active",
+    chip_select: "Select",
+    light_dark_mode: "Light / dark",
     switch_dark: "Dark",
-    import_export_heading: "IMPORT / EXPORT",
-    label_bw_json_file: "BITWARDEN JSON — FILE PATH",
-    label_bw_json_inline: "BITWARDEN JSON — INLINE",
+    import_export_heading: "Import & export",
+    label_bw_json_file: "Bitwarden JSON file",
+    label_bw_json_inline: "Bitwarden JSON",
     btn_import_bw_json: "Import Bitwarden JSON",
-    import_bw_note: "LWW-merges into the open vault, then re-seals the file on disk.",
-    label_browser_csv_file: "BROWSER CSV — FILE PATH",
-    label_browser_csv_inline: "BROWSER CSV — INLINE",
-    btn_import_browser_csv: "Import Browser CSV",
-    import_csv_note: "Chrome, Edge, Brave, and Firefox password exports.",
-    label_export_dest: "EXPORT DESTINATION",
+    import_bw_note: "Merges into the open vault, then saves the file.",
+    label_browser_csv_file: "Browser CSV file",
+    label_browser_csv_inline: "Browser CSV",
+    btn_import_browser_csv: "Import browser CSV",
+    import_csv_note: "Works with password exports from Chrome, Edge, Brave, and Firefox.",
+    label_export_dest: "Export to",
     btn_export_bw_json: "Export Bitwarden JSON",
-    export_note: "Writes every active entry atomically — portable, unencrypted, zero lock-in.",
-    rotate_heading: "ROTATE MASTER PASSWORD",
-    chip_file_backed: "FILE-BACKED",
-    chip_demo_memory: "DEMO · MEMORY",
-    label_current_master_pw: "CURRENT MASTER PASSWORD",
-    label_new_master_pw: "NEW MASTER PASSWORD",
-    label_confirm_new_pw: "CONFIRM NEW PASSWORD",
-    btn_rotate_pw: "Rotate Master Password",
-    rotate_salt_note: "Re-keys with a fresh 32-byte salt and keeps an encrypted pre-rekey backup.",
-    rotate_verify_note: "The old password is verified against the envelope before anything is rewritten, so a typo never destroys a vault.",
-    session_sec_heading: "SESSION SECURITY",
-    chip_clipboard_armed: "CLIPBOARD ARMED",
-    chip_clipboard_off: "CLIPBOARD OFF",
-    autolock_heading: "AUTO-LOCK WHEN IDLE",
-    switch_clipboard_clear: "Clear the clipboard after copying a secret",
-    timers_note: "Both timers run inside the existing one-second ticker; locking wipes the decrypted snapshot and the master password.",
-    browser_companion_heading: "BROWSER EXTENSION COMPANION",
-    chip_native_messaging: "NATIVE MESSAGING",
-    label_ext_id: "EXTENSION / ADD-ON ID",
-    label_native_host_bin: "NATIVE HOST BINARY",
-    live_preview_prefix: "LIVE PREVIEW",
-    preview_readonly_local: "read-only · generated locally",
-    btn_copy_chrome_manifest: "Copy Chrome / Edge Manifest",
-    btn_copy_firefox_manifest: "Copy Firefox Manifest",
-    host_install_note: "Drop the copied JSON into the browser's NativeMessagingHosts folder; the host binary lives next to aropass-desktop.exe.",
-    ph_bw_json_inline: "…or paste the unencrypted Bitwarden JSON here",
-    ph_csv_inline: "…or paste Chrome / Edge / Firefox CSV rows here",
+    export_note: "Writes every active entry to a plain, portable JSON file. No lock-in.",
+    rotate_heading: "Change master password",
+    chip_file_backed: "Local vault",
+    chip_demo_memory: "Demo · not saved",
+    label_current_master_pw: "Current password",
+    label_new_master_pw: "New password",
+    label_confirm_new_pw: "Confirm new password",
+    btn_rotate_pw: "Change password",
+    rotate_salt_note: "Re-encrypts the vault with a fresh salt and keeps an encrypted backup of the old file.",
+    rotate_verify_note: "Your current password is checked before anything is rewritten, so a typo can't damage the vault.",
+    session_sec_heading: "Session security",
+    chip_clipboard_armed: "Auto-clear on",
+    chip_clipboard_off: "Auto-clear off",
+    autolock_heading: "Auto-lock",
+    switch_clipboard_clear: "Clear the clipboard after copying",
+    timers_note: "Both timers tick every second. Locking clears the decrypted copy and your master password.",
+    browser_companion_heading: "Browser extension",
+    chip_native_messaging: "Local connection",
+    label_ext_id: "Extension ID",
+    label_native_host_bin: "Connector path",
+    live_preview_prefix: "Live preview",
+    preview_readonly_local: "Read-only · local",
+    btn_copy_chrome_manifest: "Copy Chrome config",
+    btn_copy_firefox_manifest: "Copy Firefox config",
+    host_install_note: "Put the copied JSON in the browser's NativeMessagingHosts folder. The host app sits next to aropass-desktop.exe.",
+    ph_bw_json_inline: "…or paste the Bitwarden JSON here",
+    ph_csv_inline: "…or paste Chrome / Edge / Firefox CSV here",
     ph_current_pw: "Current master password",
     ph_new_pw: "New master password",
     ph_confirm_new_pw: "Confirm new master password",
     ph_ext_id: "aropass@example.org or a Chromium extension ID",
 
-    err_enter_vault_path: "Enter the path to your vault file.",
-    err_master_pw_required: "Master password is required.",
-    busy_unlocking: "Deriving key and unlocking…",
-    busy_creating_vault: "Creating a new encrypted vault…",
-    status_demo_loaded: "Demo vault loaded in memory — nothing is written to disk.",
-    status_vault_locked: "Vault locked. Decrypted secrets were wiped from memory.",
-    status_clipboard_cleared: "Clipboard cleared automatically.",
-    status_clipboard_auto_off: "Clipboard auto-clear disabled.",
-    status_clipboard_on_demand: "Clipboard cleared on demand; countdown cancelled.",
-    status_clipboard_cleared_plain: "Clipboard cleared.",
-    status_finish_edit_first: "Finish or cancel the open entry before starting a new one.",
-    status_edit_cancelled: "Editing cancelled — no changes saved.",
-    status_entry_needs_title: "Entry needs a title.",
-    status_entry_saved: "Entry saved.",
-    status_entry_deleted: "Entry deleted (tombstone kept for sync).",
-    status_generate_first: "Generate a secret first.",
-    status_secret_applied: "Generated secret applied to the entry.",
-    status_secret_copied: "Generated secret copied to clipboard.",
-    err_paste_otp_payload: "Paste an import payload first.",
-    err_no_otp_found: "No authenticators found.",
-    status_cloud_enabled: "Aropass Cloud Sync enabled",
-    status_cloud_disabled: "Aropass Cloud Sync disabled — UUID and device digest dropped, zero requests sent.",
-    err_cloud_url_required: "Enter the Aropass Cloud base URL.",
-    status_pricing_received: "Pricing quote received (no identity or device data sent).",
-    err_enable_cloud_first: "Enable Aropass Cloud Sync (Opt-In) first.",
-    status_cloud_reattached: "Cloud account re-attached to this device.",
-    status_cloud_trial_activated: "Cloud account activated with the opt-in trial.",
-    err_redeem_required: "Enter a redemption or promo code.",
-    status_redeemed: "Redemption accepted.",
-    err_unlock_before_sync: "Unlock a vault before syncing.",
-    err_unlock_before_bw: "Unlock a vault before syncing Bitwarden.",
-    err_unlock_before_pull: "Unlock a vault before pulling from the cloud.",
-    err_unlock_before_push: "Unlock a vault before pushing to the cloud.",
-    err_unlock_first: "Unlock a vault first.",
-    status_no_cloud_vault: "No cloud vault stored for this account yet.",
-    err_cloud_write_expired: "Cloud write paused — subscription expired. Pull still works.",
-    err_webdav_url_required: "Enter the WebDAV server URL.",
-    err_bw_url_required: "Enter https://vault.bitwarden.com, https://vault.bitwarden.eu, or your Vaultwarden URL.",
-    err_bw_email_required: "Enter the account e-mail used for Bitwarden.",
-    err_bw_pw_required: "Enter the Bitwarden master password.",
-    err_bw_2fa_numeric: "Two-factor provider must be a number (0 = authenticator app).",
-    status_kdf_ok: "KDF parameters validated against the safety floor.",
-    status_bw_2fa_required: "Two-factor required — no vault data was downloaded.",
-    err_bw_no_key: "This account returned no protected symmetric key, so the vault cannot be decrypted.",
-    busy_bw_import: "Reading and parsing the Bitwarden export…",
-    busy_csv_import: "Reading and parsing the browser CSV…",
-    err_export_dest: "Enter a destination .json path.",
-    busy_export: "Sealing the portable export…",
-    err_rotate_empty: "Fill in the current and new master password.",
-    err_rotate_mismatch: "New passwords do not match.",
-    err_rotate_short: "Use at least 8 characters for the new password.",
-    err_rotate_demo: "This vault has no file on disk (demo vault) — nothing to re-key.",
-    busy_rotate: "Re-keying the vault with Argon2id…",
-    status_rotate_plain: "Master password rotated. Re-derive WebDAV and cloud keys on next use.",
+    err_enter_vault_path: "Enter the path to your vault file",
+    err_master_pw_required: "Enter your master password",
+    busy_unlocking: "Unlocking…",
+    busy_creating_vault: "Creating your vault…",
+    status_demo_loaded: "Demo vault loaded. Nothing is saved to disk.",
+    status_vault_locked: "Vault locked. Decrypted data was cleared from memory.",
+    status_clipboard_cleared: "Clipboard cleared",
+    status_clipboard_auto_off: "Clipboard auto-clear is off",
+    status_clipboard_on_demand: "Clipboard cleared. Countdown cancelled.",
+    status_clipboard_cleared_plain: "Clipboard cleared",
+    status_finish_edit_first: "Save or cancel the open entry first",
+    status_edit_cancelled: "Editing cancelled. Nothing was saved.",
+    status_entry_needs_title: "Give the entry a title",
+    status_entry_saved: "Entry saved",
+    status_entry_deleted: "Entry deleted",
+    status_generate_first: "Generate a password first",
+    status_secret_applied: "Added to the entry",
+    status_secret_copied: "Copied to clipboard",
+    err_paste_otp_payload: "Paste something to import first",
+    err_no_otp_found: "No authenticators found",
+    status_cloud_enabled: "Cloud sync is on",
+    status_cloud_disabled: "Cloud sync is off. Account ID and device digest removed.",
+    err_cloud_url_required: "Enter the cloud server address",
+    status_pricing_received: "Prices loaded. No personal data was sent.",
+    err_enable_cloud_first: "Turn on Aropass Cloud first",
+    status_cloud_reattached: "Cloud account linked to this device",
+    status_cloud_trial_activated: "Trial started",
+    err_redeem_required: "Enter a redemption code",
+    status_redeemed: "Code redeemed",
+    err_unlock_before_sync: "Unlock your vault before syncing",
+    err_unlock_before_bw: "Unlock your vault before syncing Bitwarden",
+    err_unlock_before_pull: "Unlock your vault before pulling",
+    err_unlock_before_push: "Unlock your vault before pushing",
+    err_unlock_first: "Unlock your vault first",
+    status_no_cloud_vault: "No cloud vault yet for this account",
+    err_cloud_write_expired: "Cloud writes are paused because the subscription expired. Pulling still works.",
+    err_webdav_url_required: "Enter the WebDAV server address",
+    err_bw_url_required: "Enter https://vault.bitwarden.com, https://vault.bitwarden.eu, or your Vaultwarden address",
+    err_bw_email_required: "Enter the email for your Bitwarden account",
+    err_bw_pw_required: "Enter your Bitwarden master password",
+    err_bw_2fa_numeric: "The 2FA method must be a number (0 = authenticator app)",
+    status_kdf_ok: "Security settings verified",
+    status_bw_2fa_required: "Two-factor needed. No vault data was downloaded.",
+    err_bw_no_key: "This account returned no key, so the vault can't be decrypted here",
+    busy_bw_import: "Reading the Bitwarden export…",
+    busy_csv_import: "Reading the browser CSV…",
+    err_export_dest: "Enter a .json path to export to",
+    busy_export: "Writing the export…",
+    err_rotate_empty: "Enter both the current and the new password",
+    err_rotate_mismatch: "The new passwords don't match",
+    err_rotate_short: "Use at least 8 characters",
+    err_rotate_demo: "The demo vault has no file on disk, so its password can't be changed",
+    busy_rotate: "Changing your master password…",
+    status_rotate_plain: "Master password changed. Sync will use the new password next time",
+
+    help_shortcuts_title: "Shortcuts",
+    help_shortcuts_body: "Ctrl+L Lock · Ctrl+F Search · Ctrl+N New entry · Ctrl+1–5 Switch tabs · Esc Cancel",
+    help_webdav_body: "Encrypts your vault on this computer before uploading it to a WebDAV server you own. No account ID or device fingerprint is created.",
+    help_bitwarden_body: "Connects to Bitwarden or self-hosted Vaultwarden to pull your entries and decrypt them here. Nothing is written back.",
+    help_cloud_body: "Off by default. Turning it on creates a local account ID and device digest for end-to-end encrypted sync. Reading and exporting still work if your subscription expires.",
+    help_rotate_body: "Checks your current password first, then re-encrypts the vault with a new salt and keeps a copy of the old file.",
+    help_session_body: "Clears copied passwords after a while and locks the vault when you're away.",
+    help_native_host_body: "Put the generated manifest in your browser's NativeMessagingHosts folder so the extension can only talk to this app.",
 };
 
 pub const ZH_CN: Strings = Strings {
     app_name: "Aropass",
-    lang_label: "界面语言",
-    demo_vault_memory_only: "演示密码库 · 仅内存",
+    lang_label: "语言",
+    demo_vault_memory_only: "演示库 · 不保存",
     locked: "已锁定",
     keyboard_heading: "快捷键",
     shortcut_lock_search: "Ctrl+L 锁定 · Ctrl+F 搜索",
     shortcut_new_views: "Ctrl+N 新建 · Ctrl+1–5 切页",
-    shortcut_esc: "Esc 取消当前条目编辑",
+    shortcut_esc: "Esc 取消编辑",
     dark_mode: "深色模式",
     lock_vault: "锁定密码库",
-    lock_vault_caption: "锁定时会立即清除内存中的解密快照与主密码。",
+    lock_vault_caption: "锁定会清掉内存里的解密内容和主密码。",
     clear_now: "立即清空",
 
-    chip_local_only: "纯本地优先",
+    chip_local_only: "仅本地",
     unlock_heading: "解锁密码库",
-    unlock_desc: "Argon2id 密钥派生完全在本机完成；除非显式开启同步，否则数据不会离开此设备。",
+    unlock_desc: "密钥在这台电脑上生成。不开同步，数据就不会离开这里。",
     label_vault_file: "密码库文件",
     label_master_password: "主密码",
-    ph_vault_file: ".aropass 密码库文件路径",
-    ph_master_password: "请输入主密码",
-    btn_unlock_or_create: "解锁或新建密码库",
-    btn_open_demo: "体验演示库",
-    unlock_path_caption: "输入不存在的路径将新建加密密码库；输入已有路径则用对应主密码解锁。",
-    unlock_envelope_caption: "加密信封：AROP v1 · Argon2id → HKDF-SHA256 → XChaCha20-Poly1305 · AEAD 文件头绑定",
+    ph_vault_file: ".aropass 文件路径",
+    ph_master_password: "主密码",
+    btn_unlock_or_create: "解锁或新建",
+    btn_open_demo: "试试演示库",
+    unlock_path_caption: "填新路径会新建密码库，填已有路径则用它原本的主密码解锁。",
+    unlock_envelope_caption: "AROP v1 · Argon2id · XChaCha20-Poly1305",
 
     no_username: "无用户名",
     badge_2fa: "2FA",
     empty_list_title: "没有匹配的条目",
-    empty_list_hint: "请换个关键词搜索，或点击“+ 新建条目”添加。",
+    empty_list_hint: "换个关键词，或新建一条。",
     btn_new_entry: "+ 新建条目",
-    ph_search: "搜索标题、用户名、网址、分组或签发方",
+    ph_search: "搜索密码库",
 
-    select_entry_title: "请选择一个条目",
-    select_entry_hint: "从左侧列表选择凭据，或点击“+ 新建条目”添加新记录。",
+    select_entry_title: "选择一个条目",
+    select_entry_hint: "从左边选一条，或点“新建条目”添加。",
     unfiled: "未分组",
     btn_edit: "编辑",
     btn_delete: "删除",
@@ -1399,38 +1412,38 @@ pub const ZH_CN: Strings = Strings {
     field_name_username: "用户名",
     field_name_password: "密码",
     field_name_website: "网址",
-    field_name_otp: "动态口令",
-    otp_steam: "STEAM 令牌",
+    field_name_otp: "验证码",
+    otp_steam: "Steam 令牌",
     otp_hotp: "HOTP 计数器",
-    otp_totp: "动态口令",
-    counter_based: "基于计数器",
-    btn_copy_code: "复制口令",
+    otp_totp: "验证码",
+    counter_based: "按计数器",
+    btn_copy_code: "复制验证码",
     label_two_factor: "双因素验证",
-    no_authenticator_title: "未绑定验证器",
-    no_authenticator_hint: "请在编辑器中填入 otpauth:// 链接或 Base32 密钥以启用实时动态口令。",
+    no_authenticator_title: "还没有验证器",
+    no_authenticator_hint: "填入 otpauth:// 链接或 Base32 密钥，就能看到实时验证码。",
     gen_heading: "密码生成器",
     gen_tab_password: "随机密码",
     gen_tab_passphrase: "密码短语",
-    gen_est_password: "根据当前长度与字符集估算熵值",
-    gen_est_passphrase: "根据当前词数与选项估算熵值",
+    gen_est_password: "按当前长度和字符类型估算",
+    gen_est_passphrase: "按当前词数和选项估算",
     gen_length: "长度",
     gen_words: "词数",
-    gen_symbols: "特殊符号",
-    gen_exclude_ambiguous: "排除易混淆字符（O/0, I/l/1）",
+    gen_symbols: "符号",
+    gen_exclude_ambiguous: "排除易混字符（O/0、I/l/1）",
     gen_capitalize: "首字母大写",
-    gen_include_number: "末尾附加两位数字",
+    gen_include_number: "末尾加两位数字",
     btn_generate: "生成",
     btn_use: "使用",
     editor_new_title: "新建条目",
     editor_edit_title: "编辑条目",
-    saved_encrypted_vault: "将写入本机加密密码库",
+    saved_encrypted_vault: "已保存到加密密码库。",
     label_title: "标题",
     label_authenticator: "验证器密钥",
-    editor_otp_hint: "粘贴 otpauth:// 链接或 Base32 密钥（支持含空格）。",
+    editor_otp_hint: "粘贴 otpauth:// 链接或 Base32 密钥。",
     show_password: "显示密码",
     hide_password: "隐藏密码",
-    favourite: "收藏置顶",
-    btn_save_entry: "保存条目",
+    favourite: "收藏",
+    btn_save_entry: "保存",
     btn_cancel: "取消",
     ph_service_name: "服务名称",
     ph_account_email: "账号或邮箱",
@@ -1440,191 +1453,200 @@ pub const ZH_CN: Strings = Strings {
     ph_otp_issuer: "签发方（可选）",
 
     otp_counter_label: "计数器",
-    no_authenticators_title: "暂无验证器条目",
-    no_authenticators_hint: "可在下方导入 Google 验证器迁移码、otpauth:// 链接或 Microsoft Authenticator CSV。",
+    no_authenticators_title: "还没有验证器",
+    no_authenticators_hint: "可以导入 Google Authenticator 迁移码、otpauth:// 链接或 Microsoft Authenticator CSV。",
     import_auth_heading: "导入验证器",
     btn_import: "导入",
-    import_auth_caption: "支持 otpauth://totp/…、otpauth-migration://offline?data=… 以及 Microsoft Authenticator CSV。",
-    ph_import_otp: "otpauth://…、otpauth-migration://offline?data=… 或微软 CSV",
+    import_auth_caption: "支持 otpauth:// 链接、Google Authenticator 迁移码和 Microsoft Authenticator CSV。",
+    ph_import_otp: "粘贴 otpauth:// 链接或 CSV",
 
-    weak_passwords_heading: "弱密码条目",
-    reused_passwords_heading: "重复使用同一密码",
-    missing_2fa_heading: "未绑定双因素验证",
+    weak_passwords_heading: "弱密码",
+    reused_passwords_heading: "重复密码",
+    missing_2fa_heading: "未开启 2FA",
     open_arrow: "查看 →",
-    badge_no_2fa: "未设 2FA",
+    badge_no_2fa: "缺 2FA",
     stat_weak: "弱密码",
-    stat_reused: "重复使用",
-    stat_missing_2fa: "缺少 2FA",
-    stat_scanned: "已体检条目",
-    all_clear_title: "状态良好",
-    all_clear_hint: "所有条目均使用了足够高强度的独立密码，并已绑定双因素验证。",
-    watchtower_offline_banner: "完全离线在解密快照中运行，点击任意行可直接跳转对应条目。",
+    stat_reused: "重复",
+    stat_missing_2fa: "缺 2FA",
+    stat_scanned: "已检查",
+    all_clear_title: "一切正常",
+    all_clear_hint: "每条密码都足够强，也都开了双因素验证。",
+    watchtower_offline_banner: "检查只在本机解锁后的密码库里进行，点任意一行就能打开对应条目。",
 
-    sync_chip_cloud_optin: "云同步已启用",
-    sync_chip_e2ee_local: "端到端加密 · 本地优先",
-    sync_testing: "正在连接服务器…",
-    sync_working: "正在后台异步执行…",
+    sync_chip_cloud_optin: "云同步已开启",
+    sync_chip_e2ee_local: "端到端加密 · 本地",
+    sync_testing: "正在连接…",
+    sync_working: "正在处理…",
     label_server_url: "服务器地址",
-    label_app_password: "应用专用密码",
+    label_app_password: "应用密码",
     label_app_folder: "同步目录",
-    switch_allow_http: "允许明文 HTTP（仅限本人可控的局域网服务）",
+    switch_allow_http: "允许局域网 HTTP",
     btn_test_connection: "测试连接",
     btn_sync_now: "立即同步",
-    webdav_runtime_note: "在独立 Tokio 运行时执行；界面线程绝不因网络 I/O 或 Argon2id 卡顿。",
-    webdav_plain_http_warning: "已开启明文 HTTP：WebDAV 凭据将在传输链路中明文发送。",
+    webdav_runtime_note: "同步在后台进行，界面不会卡住。",
+    webdav_plain_http_warning: "已开启明文 HTTP，WebDAV 密码会不加密直接传输。",
     last_webdav_prefix: "最近 WebDAV 同步",
-    privacy_heading: "隐私边界",
-    cloud_identity_disabled_title: "云端身份始终保持关闭",
-    cloud_identity_disabled_note: "WebDAV 同步不生成账号 UUID、设备指纹或硬件摘要。加密信封在本机用 XChaCha20-Poly1305 封口后才上传，服务端只存密文。",
-    label_email: "账号邮箱",
-    bw_url_note: "官方服务：https://vault.bitwarden.com 或 https://vault.bitwarden.eu；自建 Vaultwarden 填基础域名即可。",
-    label_2fa_provider: "2FA 方式编号",
+    privacy_heading: "隐私",
+    cloud_identity_disabled_title: "云端身份保持关闭",
+    cloud_identity_disabled_note: "WebDAV 同步不会生成账号标识、设备指纹或硬件摘要。数据在这台电脑上加密后才上传，服务器上只有密文。",
+    label_email: "邮箱",
+    bw_url_note: "官方服务填 https://vault.bitwarden.com 或 https://vault.bitwarden.eu；自建 Vaultwarden 填基础域名即可。",
+    label_2fa_provider: "2FA 方式",
     label_2fa_token: "2FA 验证码",
-    switch_bw_loopback: "允许本机回环 HTTP（仅限 127.0.0.1 / localhost 测试 Vaultwarden）",
-    btn_check_kdf: "校验 KDF",
-    btn_sync_bitwarden: "拉取同步 Bitwarden",
-    bw_sync_note: "Prelogin 会校验服务器 KDF 安全下限，登录、解包密钥与 GET /api/sync 均在后台运行，不会回写修改 Bitwarden 远端。",
+    switch_bw_loopback: "允许本机 HTTP",
+    btn_check_kdf: "检查安全参数",
+    btn_sync_bitwarden: "同步 Bitwarden",
+    bw_sync_note: "在本机导入并解密密码库，不会修改 Bitwarden 远端数据。",
     last_bw_prefix: "最近 Bitwarden 同步",
-    bw_safety_heading: "本地安全机制",
-    bw_safety_title: "仅在客户端本机解密",
-    bw_safety_note: "主密码与解包后的密码库主密钥绝不离开本机进程；仅向 /identity/connect/token 发送派生的登录哈希。",
-    cloud_optin_heading: "显式授权开启",
+    bw_safety_heading: "工作方式",
+    bw_safety_title: "只在本机解密",
+    bw_safety_note: "主密码和密码库密钥不会离开本机，仅向 Bitwarden 发送登录哈希。",
+    cloud_optin_heading: "按需开启",
     chip_enabled: "已开启",
     chip_disabled: "已关闭",
-    switch_cloud_optin: "启用 Aropass 云同步（可选）",
-    cloud_identity_disabled_short: "已关闭——无 UUID、无设备摘要",
-    cloud_identity_disabled_desc: "未打开上方开关前，所有云端操作都会在本地直接拒绝，绝不发出任何网络请求。",
-    cloud_uuid_prefix: "账号 UUID",
-    cloud_digest_prefix: "可选设备摘要",
-    cloud_optin_note: "开启后会在本地派生确定性账号 UUID 与单向 BLAKE3 设备摘要；关闭后立即清除两者。",
-    cloud_pricing_heading: "套餐定价",
-    label_cloud_base_url: "云端服务地址",
-    btn_check_geo_pricing: "查询地区定价",
-    cloud_pricing_note: "公开报价查询无需登录、不传任何个人或设备标识（¥5.99/月或 $1.99/月等价档位）。",
-    cloud_entitlement_heading: "会员权益与试用",
-    label_invite_code: "邀请码 / 推荐码",
-    btn_activate_trial: "激活试用",
-    btn_check_status: "查询状态",
-    cloud_entitlement_note: "需先打开云同步开关；仅当点击“激活试用”时才会随请求提交邀请码。",
-    cloud_redeem_heading: "兑换码",
-    label_redeem_code: "兑换码 / 优惠码",
-    btn_redeem_code: "立即兑换",
-    cloud_redeem_note: "支持爱发电生成的 Crockford-Base32 兑换码及官方活动码。",
-    cloud_transfer_heading: "端到端密文同步",
+    switch_cloud_optin: "开启 Aropass 云同步",
+    cloud_identity_disabled_short: "已关闭 · 无账号或设备标识",
+    cloud_identity_disabled_desc: "打开之前，所有云端操作都会在本地直接拦下，不会发出任何请求。",
+    cloud_uuid_prefix: "账号 ID",
+    cloud_digest_prefix: "设备标识",
+    cloud_optin_note: "打开后会生成账号标识和单向设备摘要，关掉就立即清除。",
+    cloud_pricing_heading: "套餐与价格",
+    label_cloud_base_url: "云端地址",
+    btn_check_geo_pricing: "查看价格",
+    cloud_pricing_note: "任何人都能查价格，不需要登录，也不会发送个人或设备信息。",
+    cloud_entitlement_heading: "套餐与试用",
+    label_invite_code: "邀请码",
+    btn_activate_trial: "开始试用",
+    btn_check_status: "查看状态",
+    cloud_entitlement_note: "需要先打开云同步。只有点“开始试用”时才会提交邀请码。",
+    cloud_redeem_heading: "兑换",
+    label_redeem_code: "兑换码",
+    btn_redeem_code: "兑换",
+    cloud_redeem_note: "爱发电兑换码和活动码都可以在这里用。",
+    cloud_transfer_heading: "云端密码库",
     btn_pull_cloud: "拉取云端",
-    btn_push_sync_now: "推送同步",
-    cloud_transfer_note: "拉取会在本地解密 AROP 信封并按时间合并；推送先本地加密，遇 412 冲突先合并远端再重试，始终以本地密码库为主。",
-    last_etag_prefix: "最近远端 ETag",
+    btn_push_sync_now: "上传并同步",
+    cloud_transfer_note: "拉取会在本机解密云端副本并合并进来；推送先在本机加密，遇到冲突时以本地密码库为准。",
+    last_etag_prefix: "云端版本",
     ph_webdav_user: "WebDAV 用户名",
     ph_webdav_pass: "WebDAV 密码",
     ph_bw_2fa_provider: "0 = 验证器应用",
     ph_bw_2fa_token: "6 位验证码（可选）",
-    ph_cloud_invite: "邀请码 / 推荐码（可选）",
-    ph_cloud_redeem: "Crockford 兑换码或活动码",
+    ph_cloud_invite: "邀请码（可选）",
+    ph_cloud_redeem: "兑换码或活动码",
 
     appearance_heading: "外观与语言",
-    appearance_caption: "由单套精选 Material 3 色彩阶梯驱动全部表面与强调色；可先选主题色再切换深浅模式。",
+    appearance_caption: "先选主题色，再选深浅。",
     chip_active: "当前",
     chip_select: "选择",
-    light_dark_mode: "深浅色模式",
+    light_dark_mode: "深浅色",
     switch_dark: "深色",
     import_export_heading: "导入与导出",
-    label_bw_json_file: "BITWARDEN JSON — 文件路径",
-    label_bw_json_inline: "BITWARDEN JSON — 直接粘贴",
+    label_bw_json_file: "Bitwarden JSON 文件",
+    label_bw_json_inline: "Bitwarden JSON",
     btn_import_bw_json: "导入 Bitwarden JSON",
-    import_bw_note: "按 LWW 时间合并进当前打开的密码库，随后原子写回磁盘。",
-    label_browser_csv_file: "浏览器密码 CSV — 文件路径",
-    label_browser_csv_inline: "浏览器密码 CSV — 直接粘贴",
+    import_bw_note: "会合并进当前密码库，然后保存文件。",
+    label_browser_csv_file: "浏览器密码 CSV 文件",
+    label_browser_csv_inline: "浏览器密码 CSV",
     btn_import_browser_csv: "导入浏览器 CSV",
-    import_csv_note: "兼容 Chrome、Edge、Brave 与 Firefox 导出的密码 CSV。",
-    label_export_dest: "导出目标路径",
+    import_csv_note: "支持 Chrome、Edge、Brave 和 Firefox 导出的密码 CSV。",
+    label_export_dest: "导出到",
     btn_export_bw_json: "导出 Bitwarden JSON",
-    export_note: "原子写出全部未删除条目——开源开放格式，零平台锁定。",
-    rotate_heading: "轮换主密码",
-    chip_file_backed: "磁盘文件库",
-    chip_demo_memory: "演示 · 仅内存",
+    export_note: "把所有有效条目导出成通用的 JSON 文件，不加密，随时可以带走。",
+    rotate_heading: "修改主密码",
+    chip_file_backed: "本地密码库",
+    chip_demo_memory: "演示 · 不保存",
     label_current_master_pw: "当前主密码",
     label_new_master_pw: "新主密码",
     label_confirm_new_pw: "确认新主密码",
-    btn_rotate_pw: "轮换主密码",
-    rotate_salt_note: "将使用全新 32 字节盐值重新封装，并保留一份旧版加密备份。",
-    rotate_verify_note: "重写任何文件前都会先验证当前主密码，避免输错密码损坏密码库。",
+    btn_rotate_pw: "确认修改",
+    rotate_salt_note: "会用新的随机盐值重新加密，并保留一份加密的旧文件备份。",
+    rotate_verify_note: "改写文件前会先核对当前密码，输错也不会弄坏密码库。",
     session_sec_heading: "会话安全",
-    chip_clipboard_armed: "剪贴板保护开启",
-    chip_clipboard_off: "剪贴板保护关闭",
-    autolock_heading: "空闲自动锁定",
-    switch_clipboard_clear: "复制密码或口令后自动清空剪贴板",
-    timers_note: "所有倒计时均在每秒主定时器内统一驱动；锁定即清空解密快照与主密码。",
-    browser_companion_heading: "浏览器扩展伴侣",
-    chip_native_messaging: "Native Messaging",
-    label_ext_id: "扩展 / 附加组件 ID",
-    label_native_host_bin: "Native Host 主机程序路径",
-    live_preview_prefix: "实时清单预览",
-    preview_readonly_local: "只读 · 本机即时生成",
-    btn_copy_chrome_manifest: "复制 Chrome / Edge 清单",
-    btn_copy_firefox_manifest: "复制 Firefox 清单",
-    host_install_note: "将复制的 JSON 放入浏览器 NativeMessagingHosts 目录即可；主机程序与 aropass-desktop.exe 同目录。",
-    ph_bw_json_inline: "…或在此直接粘贴未加密的 Bitwarden JSON 内容",
-    ph_csv_inline: "…或在此直接粘贴 Chrome / Edge / Firefox CSV 内容",
-    ph_current_pw: "请输入当前主密码",
-    ph_new_pw: "请输入新主密码",
-    ph_confirm_new_pw: "请再次输入新主密码",
+    chip_clipboard_armed: "自动清空已开启",
+    chip_clipboard_off: "自动清空已关闭",
+    autolock_heading: "自动锁定",
+    switch_clipboard_clear: "复制后自动清空剪贴板",
+    timers_note: "两个倒计时都按秒计时，锁定时会清掉解密内容和主密码。",
+    browser_companion_heading: "浏览器扩展",
+    chip_native_messaging: "本地连接",
+    label_ext_id: "扩展 ID",
+    label_native_host_bin: "连接程序路径",
+    live_preview_prefix: "实时预览",
+    preview_readonly_local: "只读 · 本机生成",
+    btn_copy_chrome_manifest: "复制 Chrome 配置",
+    btn_copy_firefox_manifest: "复制 Firefox 配置",
+    host_install_note: "把复制的 JSON 放进浏览器的 NativeMessagingHosts 文件夹。主程序和 aropass-desktop.exe 在同一目录。",
+    ph_bw_json_inline: "…或把 Bitwarden JSON 粘贴到这里",
+    ph_csv_inline: "…或把 Chrome / Edge / Firefox 的 CSV 粘贴到这里",
+    ph_current_pw: "当前主密码",
+    ph_new_pw: "新主密码",
+    ph_confirm_new_pw: "再次输入新主密码",
     ph_ext_id: "aropass@example.org 或 Chromium 扩展 ID",
 
-    err_enter_vault_path: "请输入密码库文件路径。",
-    err_master_pw_required: "请输入主密码。",
-    busy_unlocking: "正在派生密钥并解锁密码库…",
-    busy_creating_vault: "正在创建新的加密密码库…",
-    status_demo_loaded: "已加载内存演示库——不会向磁盘写入任何数据。",
-    status_vault_locked: "密码库已锁定，内存中的解密数据已擦除。",
-    status_clipboard_cleared: "已自动清空系统剪贴板。",
-    status_clipboard_auto_off: "已关闭剪贴板自动清理。",
-    status_clipboard_on_demand: "已按需立即清空剪贴板，倒计时已取消。",
-    status_clipboard_cleared_plain: "已清空剪贴板。",
-    status_finish_edit_first: "请先保存或取消当前打开的条目编辑。",
-    status_edit_cancelled: "已取消编辑——未保存更改。",
-    status_entry_needs_title: "请填写条目标题。",
-    status_entry_saved: "条目已保存。",
-    status_entry_deleted: "条目已删除（已保留同步墓碑标记）。",
-    status_generate_first: "请先生成一个密码或短语。",
-    status_secret_applied: "已将生成结果填入当前条目密码框。",
-    status_secret_copied: "已将生成结果复制到剪贴板。",
-    err_paste_otp_payload: "请先粘贴要导入的内容。",
-    err_no_otp_found: "未识别出有效的验证器条目。",
-    status_cloud_enabled: "已启用 Aropass 云同步",
-    status_cloud_disabled: "已关闭 Aropass 云同步——账号 UUID 与设备摘要已丢弃，未发任何请求。",
-    err_cloud_url_required: "请输入 Aropass 云端服务地址。",
-    status_pricing_received: "已获取地区定价信息（未上传任何个人或设备信息）。",
-    err_enable_cloud_first: "请先开启“启用 Aropass 云同步（可选）”开关。",
-    status_cloud_reattached: "云端账号已重新绑定至本设备。",
-    status_cloud_trial_activated: "已启用可选试用，云端账号已激活。",
-    err_redeem_required: "请输入兑换码或活动码。",
-    status_redeemed: "兑换成功。",
-    err_unlock_before_sync: "请先解锁密码库后再执行同步。",
-    err_unlock_before_bw: "请先解锁密码库后再同步 Bitwarden。",
-    err_unlock_before_pull: "请先解锁密码库后再从云端拉取。",
-    err_unlock_before_push: "请先解锁密码库后再推送到云端。",
-    err_unlock_first: "请先解锁密码库。",
-    status_no_cloud_vault: "该账号下暂未存储任何云端密码库。",
-    err_cloud_write_expired: "云端写入已暂停——订阅已到期，仍可正常拉取与导出。",
-    err_webdav_url_required: "请输入 WebDAV 服务器地址。",
-    err_bw_url_required: "请输入 https://vault.bitwarden.com、https://vault.bitwarden.eu 或自建 Vaultwarden 地址。",
-    err_bw_email_required: "请输入 Bitwarden 账号邮箱。",
-    err_bw_pw_required: "请输入 Bitwarden 主密码。",
-    err_bw_2fa_numeric: "2FA 方式编号必须为数字（0 = 验证器应用）。",
-    status_kdf_ok: "KDF 参数已通过安全下限校验。",
-    status_bw_2fa_required: "需要两步验证——未下载任何密码库数据。",
-    err_bw_no_key: "该账号未返回受保护的对称密钥，无法在本机解密密码库。",
-    busy_bw_import: "正在读取并解析 Bitwarden 导出文件…",
-    busy_csv_import: "正在读取并解析浏览器 CSV…",
-    err_export_dest: "请输入导出的 .json 文件路径。",
-    busy_export: "正在生成便携导出文件…",
-    err_rotate_empty: "请完整填写当前主密码与新主密码。",
-    err_rotate_mismatch: "两次输入的新主密码不一致。",
-    err_rotate_short: "新主密码长度请至少保留 8 个字符。",
-    err_rotate_demo: "内存演示库无磁盘文件，无法轮换主密码。",
-    busy_rotate: "正在通过 Argon2id 重新封装密码库…",
-    status_rotate_plain: "主密码已轮换；下次使用 WebDAV 或云同步时请重新派生相关密钥。",
+    err_enter_vault_path: "请填写密码库文件路径",
+    err_master_pw_required: "请输入主密码",
+    busy_unlocking: "正在解锁…",
+    busy_creating_vault: "正在新建密码库…",
+    status_demo_loaded: "已载入演示密码库，不会写入磁盘",
+    status_vault_locked: "密码库已锁定，内存中的解密数据已清除",
+    status_clipboard_cleared: "已清空剪贴板",
+    status_clipboard_auto_off: "已关闭剪贴板自动清理",
+    status_clipboard_on_demand: "已清空剪贴板，倒计时取消",
+    status_clipboard_cleared_plain: "已清空剪贴板",
+    status_finish_edit_first: "请先保存或取消正在编辑的条目",
+    status_edit_cancelled: "已取消编辑，没有保存更改",
+    status_entry_needs_title: "请给条目填一个标题",
+    status_entry_saved: "条目已保存",
+    status_entry_deleted: "条目已删除",
+    status_generate_first: "请先生成一个密码",
+    status_secret_applied: "已填入条目",
+    status_secret_copied: "已复制到剪贴板",
+    err_paste_otp_payload: "请先粘贴要导入的内容",
+    err_no_otp_found: "没有找到可导入的验证器",
+    status_cloud_enabled: "已开启云同步",
+    status_cloud_disabled: "已关闭云同步，账号标识和设备摘要已删除",
+    err_cloud_url_required: "请填写云端服务地址",
+    status_pricing_received: "已获取价格，没有发送任何个人信息",
+    err_enable_cloud_first: "请先开启云同步",
+    status_cloud_reattached: "云端账号已重新关联到这台设备",
+    status_cloud_trial_activated: "试用已开启",
+    err_redeem_required: "请输入兑换码",
+    status_redeemed: "兑换成功",
+    err_unlock_before_sync: "请先解锁密码库再同步",
+    err_unlock_before_bw: "请先解锁密码库再同步 Bitwarden",
+    err_unlock_before_pull: "请先解锁密码库再拉取",
+    err_unlock_before_push: "请先解锁密码库再推送",
+    err_unlock_first: "请先解锁密码库",
+    status_no_cloud_vault: "这个账号还没有云端密码库",
+    err_cloud_write_expired: "订阅已到期，云端写入暂停，仍可以拉取",
+    err_webdav_url_required: "请填写 WebDAV 服务器地址",
+    err_bw_url_required: "请填写 https://vault.bitwarden.com、https://vault.bitwarden.eu 或你的 Vaultwarden 地址",
+    err_bw_email_required: "请填写 Bitwarden 账号邮箱",
+    err_bw_pw_required: "请输入 Bitwarden 主密码",
+    err_bw_2fa_numeric: "2FA 方式必须是数字（0 = 验证器应用）",
+    status_kdf_ok: "安全参数检查通过",
+    status_bw_2fa_required: "需要两步验证，没有下载任何密码库数据",
+    err_bw_no_key: "这个账号没有返回密钥，无法在本机解密密码库",
+    busy_bw_import: "正在读取 Bitwarden 导出文件…",
+    busy_csv_import: "正在读取浏览器 CSV…",
+    err_export_dest: "请填写导出的 .json 路径",
+    busy_export: "正在生成导出文件…",
+    err_rotate_empty: "请填写当前主密码和新主密码",
+    err_rotate_mismatch: "两次输入的新主密码不一致",
+    err_rotate_short: "新主密码至少需要 8 个字符",
+    err_rotate_demo: "演示密码库没有磁盘文件，无法修改主密码",
+    busy_rotate: "正在修改主密码…",
+    status_rotate_plain: "主密码已修改，下次同步将使用新密码",
+
+    help_shortcuts_title: "快捷键",
+    help_shortcuts_body: "Ctrl+L 锁定 · Ctrl+F 搜索 · Ctrl+N 新建 · Ctrl+1–5 切页 · Esc 取消编辑",
+    help_webdav_body: "密码库先在这台电脑上加密，再上传到你自己的 WebDAV 服务器，不会生成账号标识或设备指纹。",
+    help_bitwarden_body: "连接 Bitwarden 或自建 Vaultwarden，把条目拉下来在本机解密，不会改动远端数据。",
+    help_cloud_body: "默认关闭。打开后才会生成用于端到端加密同步的本地账号标识和设备摘要。订阅到期后，读取和导出仍然可用。",
+    help_rotate_body: "先核对当前密码，再用新的随机盐值重新加密，并保留一份旧文件。",
+    help_session_body: "复制密码后过一会儿自动清空剪贴板，离开一段时间后自动锁定密码库。",
+    help_native_host_body: "把生成的清单放进浏览器的 NativeMessagingHosts 文件夹，扩展就只能和这个应用通信。",
 };
 
 #[cfg(test)]

@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Aropass 浏览器伴侣"
+    "message": "Aropass"
   },
   "extDescription": {
-    "message": "基于本地 Aropass Native Messaging 的零知识密码与验证码自动填充扩展。"
+    "message": "把桌面版 Aropass 的密码和验证码填进网页。"
   },
   "extTitle": {
     "message": "Aropass"
@@ -15,22 +15,22 @@
     "message": "锁定"
   },
   "unlockHint": {
-    "message": "通过本地 Native Messaging 解锁您的 .aropass 密码库。"
+    "message": "输入主密码解锁。"
   },
   "vaultFileLabel": {
     "message": "密码库文件"
   },
   "vaultPathPlaceholder": {
-    "message": ".aropass 密码库文件路径"
+    "message": ".aropass 文件路径"
   },
   "masterPasswordLabel": {
     "message": "主密码"
   },
   "masterPasswordPlaceholder": {
-    "message": "请输入主密码"
+    "message": "主密码"
   },
   "unlockBtn": {
-    "message": "解锁密码库"
+    "message": "解锁"
   },
   "itemsCount": {
     "message": "$COUNT$ 项",
@@ -41,7 +41,7 @@
     }
   },
   "originPrefix": {
-    "message": "当前站点：$ORIGIN$",
+    "message": "网站：$ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +49,13 @@
     }
   },
   "noMatches": {
-    "message": "当前站点暂无匹配条目。"
+    "message": "这个站点没有匹配的条目"
   },
   "noUsername": {
-    "message": "（无用户名）"
+    "message": "无用户名"
   },
   "totpLine": {
-    "message": "动态口令：$CODE$（$SECS$秒）",
+    "message": "验证码 $CODE$ · $SECS$ 秒",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -80,13 +80,13 @@
     "message": "填充失败"
   },
   "quickPassword": {
-    "message": "快速生成密码"
+    "message": "快速密码"
   },
   "generateBtn": {
     "message": "生成 20 位"
   },
   "entropyBits": {
-    "message": "$VALUE$（$BITS$ 位熵）",
+    "message": "$VALUE$ · $BITS$ 位",
     "placeholders": {
       "value": {
         "content": "$1"
@@ -97,28 +97,28 @@
     }
   },
   "copiedStatus": {
-    "message": "已生成密码并复制到剪贴板。"
+    "message": "密码已复制"
   },
   "nativeFailed": {
-    "message": "本地主机通信失败"
+    "message": "连不上 Aropass 桌面版"
   },
   "nativeDisconnected": {
-    "message": "本地主机连接已断开"
+    "message": "Aropass 桌面版已断开"
   },
   "noActiveTab": {
-    "message": "未找到当前活动标签页"
+    "message": "没有打开的标签页"
   },
   "vaultLocked": {
     "message": "密码库已锁定"
   },
   "credentialMissing": {
-    "message": "所选凭据已不可用"
+    "message": "这条密码已不存在"
   },
   "unknownAction": {
     "message": "未知操作"
   },
   "langLabel": {
-    "message": "界面语言"
+    "message": "语言"
   },
   "langAuto": {
     "message": "跟随系统"
@@ -128,5 +128,8 @@
   },
   "langEn": {
     "message": "English"
+  },
+  "helpUnlockBody": {
+    "message": "通过本机连接 Aropass 桌面版解锁，主密码不会离开这台电脑。"
   }
 }
