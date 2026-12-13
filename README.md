@@ -1,5 +1,9 @@
 # Aropass
 
+<p align="center">
+  <img src="assets/brand/aropass-icon.svg" width="72" height="72" alt="Aropass" />
+</p>
+
 A zero-knowledge **Password Manager & 2FA Authenticator** built on a shared **Rust** cryptography and sync core, with a native **Windows GPUI** desktop client, **Android Jetpack Compose** mobile app, and **Manifest V3** browser companion.
 
 License: **AGPL-3.0-or-later**

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="background" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="512">
+      <stop offset="0" stop-color="#FAF7FE"/>
+      <stop offset="1" stop-color="#EFE8FA"/>
+    </linearGradient>
+    <linearGradient id="back-shield" gradientUnits="userSpaceOnUse" x1="160" y1="130" x2="320" y2="342">
+      <stop offset="0" stop-color="#D8C8F8"/>
+      <stop offset="1" stop-color="#B59CEE"/>
+    </linearGradient>
+    <linearGradient id="front-shield" gradientUnits="userSpaceOnUse" x1="230" y1="212" x2="350" y2="377">
+      <stop offset="0" stop-color="#6542BE"/>
+      <stop offset="1" stop-color="#492E96"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <path transform="translate(-22 -20)" fill="#492E96" opacity="0.09" d="M256 160C288 176 318 184 346 186C352 186 354 190 354 196L354 252C354 310 316 348 256 372C196 348 158 310 158 252L158 196C158 190 160 186 166 186C194 184 224 176 256 160Z"/>
+  <path transform="translate(-24 -30)" fill="url(#back-shield)" d="M256 160C288 176 318 184 346 186C352 186 354 190 354 196L354 252C354 310 316 348 256 372C196 348 158 310 158 252L158 196C158 190 160 186 166 186C194 184 224 176 256 160Z"/>
+  <path transform="translate(-24 -30)" d="M166 186C194 184 224 176 256 160C288 176 318 184 346 186" fill="none" stroke="#F7F1FF" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+  <path transform="translate(90.8 98.2) scale(0.78)" fill="#342064" opacity="0.2" d="M256 160C288 176 318 184 346 186C352 186 354 190 354 196L354 252C354 310 316 348 256 372C196 348 158 310 158 252L158 196C158 190 160 186 166 186C194 184 224 176 256 160Z"/>
+  <path fill="url(#front-shield)" d="M290.48 212C315.44 224.48 338.84 230.72 360.68 232.28C365.36 232.28 366.92 235.4 366.92 240.08L366.92 283.76C366.92 329 337.28 358.64 290.48 377.36C243.68 358.64 214.04 329 214.04 283.76L214.04 240.08C214.04 235.4 215.6 232.28 220.28 232.28C242.12 230.72 265.52 224.48 290.48 212Z"/>
+  <path d="M222 244V282C222 315 241 341 270 359" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="5" stroke-linecap="round"/>
+  <path fill="#FFFFFF" d="M277 294L273 326Q272 332 279 332H301Q308 332 307 326L303 294A22 22 0 1 0 277 294Z"/>
+</svg>
