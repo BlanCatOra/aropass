@@ -3,6 +3,8 @@
 //! The binary only wires the platform, theme, and window together; all state
 //! transitions live in [`app`] and every screen is rendered from [`ui`].
 
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod app;
 mod demo;
 mod logic;

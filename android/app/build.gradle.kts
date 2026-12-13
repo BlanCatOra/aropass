@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.blancatora.aropass"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 600
+        versionName = "0.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -63,8 +63,21 @@ android {
         }
     }
 
+    signingConfigs {
+        val ksPath = System.getenv("AROPASS_KEYSTORE_PATH")
+        if (!ksPath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("AROPASS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("AROPASS_KEY_ALIAS")
+                keyPassword = System.getenv("AROPASS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
