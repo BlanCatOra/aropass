@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod assets;
 mod demo;
 mod i18n;
 mod logic;
@@ -87,7 +88,7 @@ fn window_options() -> WindowOptions {
 
 fn main() {
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::Assets)
+        .with_assets(assets::AropassAssets)
         .run(move |cx: &mut App| {
             gpui_kit::init(cx);
             app::bind_shortcut_keys(cx);

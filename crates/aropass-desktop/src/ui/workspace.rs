@@ -139,7 +139,22 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                 .gap_2()
                 .items_center()
                 .px_2()
-                .child(div().w(px(9.0)).h(px(9.0)).rounded_full().bg(p.primary))
+                .child(
+                    div()
+                        .w(px(28.0))
+                        .h(px(28.0))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(8.0))
+                        .bg(p.primary)
+                        .child(
+                            gpui_kit::svg()
+                                .path("brand/aropass-shield-mono.svg")
+                                .size(px(16.0))
+                                .text_color(p.primary_fg),
+                        ),
+                )
                 .child(
                     widgets::txt(s.app_name)
                         .text_size(px(15.0))

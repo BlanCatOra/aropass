@@ -29,6 +29,13 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(
                     h_flex()
                         .gap_2()
+                        .items_center()
+                        .child(
+                            gpui_kit::svg()
+                                .path("brand/aropass-shield-mono.svg")
+                                .size(px(18.0))
+                                .text_color(p.primary),
+                        )
                         .child(chip("AROPASS", p.primary_fg, p.primary))
                         .child(chip(s.chip_local_only, p.muted_fg, p.muted)),
                 )
