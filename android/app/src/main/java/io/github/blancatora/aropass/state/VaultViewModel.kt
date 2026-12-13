@@ -1,9 +1,13 @@
 package io.github.blancatora.aropass.state
 
+import android.app.Activity
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.autofill.OtpCaptureBridge
+import io.github.blancatora.aropass.i18n.AppLanguage
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.security.BiometricVaultHelper
 import io.github.blancatora.aropass.ui.ScannedOtpPayload
 import io.github.blancatora.aropass.ui.parseScannedOtpPayload
@@ -59,10 +63,11 @@ data class VaultUiState(
         accountUuid = null,
         optInDeviceDigestHex = null,
     ),
-    val syncBackendLabel: String = "Offline Only",
+    val syncBackendLabel: String = "",
     val biometricAvailable: Boolean = false,
     val biometricEnrolled: Boolean = false,
     val dynamicColorEnabled: Boolean = true,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
 )
 
 class VaultViewModel : ViewModel() {
@@ -89,6 +94,13 @@ class VaultViewModel : ViewModel() {
         }
     }
 
+    private fun localizedCtx(): Context? = appContext?.let { AppLocaleManager.localizedContext(it) }
+
+    private fun str(resId: Int, vararg args: Any): String {
+        val ctx = localizedCtx() ?: return ""
+        return if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
+    }
+
     fun initialize(context: Context) {
         val appCtx = context.applicationContext
         appContext = appCtx
@@ -99,17 +111,51 @@ class VaultViewModel : ViewModel() {
         val dynamicColor = appCtx
             .getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_DYNAMIC_COLOR, true)
-        _uiState.update {
-            it.copy(
+        val lang = AppLocaleManager.currentLanguage(context)
+        val lctx = AppLocaleManager.localizedContext(context)
+        _uiState.update { state ->
+            state.copy(
                 vaultExists = exists,
                 unlocked = isOpen,
                 biometricAvailable = BiometricVaultHelper.canUseBiometrics(appCtx),
                 biometricEnrolled = BiometricVaultHelper.isEnrolled(appCtx),
                 dynamicColorEnabled = dynamicColor,
+                appLanguage = lang,
+                syncBackendLabel = lctx.getString(
+                    if (state.cloudIdentity.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+                ),
             )
         }
         if (isOpen) {
             refreshUnlockedData()
+        }
+    }
+
+    fun refreshLanguage(context: Context) {
+        val lang = AppLocaleManager.currentLanguage(context)
+        val lctx = AppLocaleManager.localizedContext(context)
+        _uiState.update { state ->
+            state.copy(
+                appLanguage = lang,
+                syncBackendLabel = lctx.getString(
+                    if (state.cloudIdentity.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+                ),
+            )
+        }
+    }
+
+    fun selectLanguage(activity: Activity?, language: AppLanguage) {
+        if (activity != null) {
+            AppLocaleManager.applyLanguage(activity, language)
+        }
+        val lctx = (activity ?: appContext)?.let { AppLocaleManager.localizedContext(it) }
+        _uiState.update { state ->
+            state.copy(
+                appLanguage = language,
+                syncBackendLabel = lctx?.getString(
+                    if (state.cloudIdentity.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+                ) ?: state.syncBackendLabel,
+            )
         }
     }
 
@@ -138,14 +184,14 @@ class VaultViewModel : ViewModel() {
         _uiState.update {
             it.copy(
                 biometricEnrolled = false,
-                statusBanner = "Biometric unlock disabled",
+                statusBanner = str(R.string.banner_biometric_disabled),
             )
         }
     }
 
     fun verifyMasterPasswordForBiometric(masterPassword: String, onVerified: () -> Unit) {
         if (vaultPath.isEmpty()) {
-            reportError("Vault path not initialized")
+            reportError(str(R.string.err_vault_not_initialized))
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -158,14 +204,15 @@ class VaultViewModel : ViewModel() {
             withContext(Dispatchers.Main) {
                 verified
                     .onSuccess { onVerified() }
-                    .onFailure { reportError("Incorrect master password") }
+                    .onFailure { reportError(str(R.string.err_incorrect_master_password)) }
             }
         }
     }
 
     fun importScannedQr(rawUri: String) {
-        when (val payload = parseScannedOtpPayload(rawUri)) {
-            null -> reportError("Unsupported QR code; expected otpauth:// or otpauth-migration://")
+        val fallback = str(R.string.qr_fallback_title).ifEmpty { "Scanned 2FA" }
+        when (val payload = parseScannedOtpPayload(rawUri, fallback)) {
+            null -> reportError(str(R.string.err_unsupported_qr))
             is ScannedOtpPayload.GoogleMigration -> importGoogleMigration(payload.uri)
             is ScannedOtpPayload.SingleOtp -> upsertEntry(
                 FfiVaultEntryInput(
@@ -174,7 +221,7 @@ class VaultViewModel : ViewModel() {
                     username = payload.username,
                     password = "",
                     url = null,
-                    notes = "Imported via QR scanner",
+                    notes = str(R.string.note_imported_via_qr),
                     otpauthUri = payload.uri,
                     folder = "Authenticator",
                     favorite = false,
@@ -201,7 +248,12 @@ class VaultViewModel : ViewModel() {
                 _uiState.update { it.copy(unlocked = true, vaultExists = true, busy = false) }
                 refreshUnlockedData()
             }.onFailure { err ->
-                _uiState.update { it.copy(busy = false, errorMessage = err.message ?: "Failed to create vault") }
+                _uiState.update {
+                    it.copy(
+                        busy = false,
+                        errorMessage = err.message ?: str(R.string.err_create_vault_failed),
+                    )
+                }
             }
         }
     }
@@ -216,7 +268,12 @@ class VaultViewModel : ViewModel() {
                 _uiState.update { it.copy(unlocked = true, busy = false) }
                 refreshUnlockedData()
             }.onFailure { err ->
-                _uiState.update { it.copy(busy = false, errorMessage = err.message ?: "Unlock failed") }
+                _uiState.update {
+                    it.copy(
+                        busy = false,
+                        errorMessage = err.message ?: str(R.string.err_unlock_failed),
+                    )
+                }
             }
         }
     }
@@ -251,7 +308,7 @@ class VaultViewModel : ViewModel() {
                 handle.upsertEntry(input)
             }.onSuccess {
                 refreshUnlockedData()
-                _uiState.update { it.copy(statusBanner = "Saved item") }
+                _uiState.update { it.copy(statusBanner = str(R.string.banner_saved_item)) }
             }.onFailure { err ->
                 _uiState.update { it.copy(errorMessage = err.message) }
             }
@@ -276,7 +333,9 @@ class VaultViewModel : ViewModel() {
                 handle.importGoogleMigrationUri(uri)
             }.onSuccess { imported ->
                 refreshUnlockedData()
-                _uiState.update { it.copy(statusBanner = "Imported $imported account(s) from Google Migration") }
+                _uiState.update {
+                    it.copy(statusBanner = str(R.string.banner_imported_google, imported.toInt()))
+                }
             }.onFailure { err ->
                 _uiState.update { it.copy(errorMessage = err.message) }
             }
@@ -289,7 +348,9 @@ class VaultViewModel : ViewModel() {
                 handle.importMicrosoftCsv(csvText)
             }.onSuccess { imported ->
                 refreshUnlockedData()
-                _uiState.update { it.copy(statusBanner = "Imported $imported account(s) from Microsoft CSV") }
+                _uiState.update {
+                    it.copy(statusBanner = str(R.string.banner_imported_ms_csv, imported.toInt()))
+                }
             }.onFailure { err ->
                 _uiState.update { it.copy(errorMessage = err.message) }
             }
@@ -309,7 +370,9 @@ class VaultViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         cloudIdentity = status,
-                        syncBackendLabel = if (status.enabled) "Aropass Cloud Sync (Opt-In)" else "Offline Only",
+                        syncBackendLabel = str(
+                            if (status.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+                        ),
                     )
                 }
             }.onFailure { err ->
@@ -353,7 +416,9 @@ class VaultViewModel : ViewModel() {
             }.onSuccess { generated ->
                 _uiState.update { it.copy(generatedSecret = generated) }
             }.onFailure { err ->
-                _uiState.update { it.copy(errorMessage = err.message ?: "Password generation failed") }
+                _uiState.update {
+                    it.copy(errorMessage = err.message ?: str(R.string.err_password_gen_failed))
+                }
             }
         }
     }
@@ -376,7 +441,9 @@ class VaultViewModel : ViewModel() {
             }.onSuccess { generated ->
                 _uiState.update { it.copy(generatedSecret = generated) }
             }.onFailure { err ->
-                _uiState.update { it.copy(errorMessage = err.message ?: "Passphrase generation failed") }
+                _uiState.update {
+                    it.copy(errorMessage = err.message ?: str(R.string.err_passphrase_gen_failed))
+                }
             }
         }
     }
@@ -392,14 +459,14 @@ class VaultViewModel : ViewModel() {
                     it.copy(
                         busy = false,
                         biometricEnrolled = false,
-                        statusBanner = "Master password rotated and local vault re-sealed",
+                        statusBanner = str(R.string.banner_password_rotated),
                     )
                 }
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
                         busy = false,
-                        errorMessage = err.message ?: "Failed to rotate master password",
+                        errorMessage = err.message ?: str(R.string.err_rotate_password_failed),
                     )
                 }
             }
@@ -421,11 +488,15 @@ class VaultViewModel : ViewModel() {
             listOf(entries, otps, cloud, watchtower)
         }.onSuccess { bundle ->
             @Suppress("UNCHECKED_CAST")
+            val cloud = bundle[2] as FfiCloudIdentityStatus
             _uiState.update {
                 it.copy(
                     entries = bundle[0] as List<FfiVaultEntry>,
                     otpCards = bundle[1] as List<FfiOtpCodeView>,
-                    cloudIdentity = bundle[2] as FfiCloudIdentityStatus,
+                    cloudIdentity = cloud,
+                    syncBackendLabel = str(
+                        if (cloud.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+                    ),
                     watchtowerReport = bundle[3] as FfiWatchtowerReport,
                 )
             }

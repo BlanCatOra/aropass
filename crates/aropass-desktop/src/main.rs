@@ -7,6 +7,7 @@
 
 mod app;
 mod demo;
+mod i18n;
 mod logic;
 mod session;
 mod ui;

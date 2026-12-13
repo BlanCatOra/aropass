@@ -22,9 +22,11 @@ fn entry_row(
     entry: &VaultEntry,
     flagged: bool,
     selected: bool,
+    app: &AropassApp,
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
+    let s = app.locale.s();
     let entry_id = entry.id.clone();
     let fav_id = entry.id.clone();
     let favorite = entry.favorite;
@@ -33,7 +35,7 @@ fn entry_row(
         entry
             .url
             .clone()
-            .unwrap_or_else(|| String::from("No username"))
+            .unwrap_or_else(|| String::from(s.no_username))
     } else {
         entry.username.clone()
     };
@@ -43,7 +45,7 @@ fn entry_row(
         right = right.child(div().w(px(6.0)).h(px(6.0)).rounded_full().bg(p.warning));
     }
     if has_otp {
-        right = right.child(widgets::chip("2FA", p.success, p.muted));
+        right = right.child(widgets::chip(s.badge_2fa, p.success, p.muted));
     }
     let star_color = if favorite { p.warning } else { p.muted_fg };
     right = right.child(
@@ -102,6 +104,7 @@ fn entry_row(
 
 /// Render the searchable entry list.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
     let query = app.query.read(cx).value().to_string();
     let mut rows: Vec<AnyElement> = Vec::new();
     let mut count = 0usize;
@@ -117,7 +120,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         for (index, entry) in entries.iter().enumerate() {
             let flagged = report.is_entry_flagged(&entry.id);
             let selected = app.selected.as_deref() == Some(entry.id.as_str());
-            rows.push(entry_row(index, entry, flagged, selected, p, cx));
+            rows.push(entry_row(index, entry, flagged, selected, app, p, cx));
         }
     }
 
@@ -127,14 +130,11 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .p_4()
                 .gap_1()
                 .child(
-                    widgets::txt("No matching entries")
+                    widgets::txt(s.empty_list_title)
                         .text_size(px(12.0))
                         .text_color(p.muted_fg),
                 )
-                .child(widgets::caption(
-                    "Try a different search, or create a new login.",
-                    p,
-                ))
+                .child(widgets::caption(s.empty_list_hint, p))
                 .into_any_element(),
         );
     }
@@ -159,12 +159,12 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                         .min_w_0()
                         .justify_between()
                         .items_center()
-                        .child(widgets::caption(format!("{count} of {total} entries"), p))
+                        .child(widgets::caption(app.locale.entries_of_total(count, total), p))
                         .child(
                             Button::new("new-entry")
                                 .primary()
                                 .xsmall()
-                                .label("+ New Entry")
+                                .label(s.btn_new_entry)
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.start_new_entry(window, cx);
                                 })),

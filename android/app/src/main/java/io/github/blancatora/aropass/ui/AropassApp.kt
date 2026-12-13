@@ -40,9 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.security.BiometricVaultHelper
 import io.github.blancatora.aropass.state.AropassTab
 import io.github.blancatora.aropass.state.VaultViewModel
@@ -52,7 +55,9 @@ import io.github.blancatora.aropass.state.VaultViewModel
 fun AropassApp(viewModel: VaultViewModel) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val activity = LocalContext.current as? FragmentActivity
+    val context = LocalContext.current
+    val resContext = AppLocaleManager.localizedContext(context)
+    val activity = context as? FragmentActivity
     var showGoogleImportDialog by remember { mutableStateOf(false) }
     var showMsCsvDialog by remember { mutableStateOf(false) }
     var showQrScannerDialog by remember { mutableStateOf(false) }
@@ -78,6 +83,8 @@ fun AropassApp(viewModel: VaultViewModel) {
             busy = state.busy,
             biometricReady = state.biometricAvailable && state.biometricEnrolled,
             errorMessage = state.errorMessage,
+            selectedLanguage = state.appLanguage,
+            onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
             onCreateVault = { viewModel.createVault(it) },
             onUnlock = { viewModel.unlock(it) },
             onBiometricUnlock = {
@@ -88,7 +95,7 @@ fun AropassApp(viewModel: VaultViewModel) {
                         onError = { err -> viewModel.reportError(err) },
                     )
                 } else {
-                    viewModel.reportError("Biometric host activity unavailable")
+                    viewModel.reportError(resContext.getString(R.string.err_biometric_host_unavailable))
                 }
             },
         )
@@ -103,17 +110,20 @@ fun AropassApp(viewModel: VaultViewModel) {
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
                 title = {
-                    val titleText = when (state.selectedTab) {
-                        AropassTab.VAULT -> "Vault"
-                        AropassTab.AUTHENTICATOR -> "Authenticator"
-                        AropassTab.SECURITY -> "Security"
-                        AropassTab.SETTINGS -> "Settings"
+                    val titleRes = when (state.selectedTab) {
+                        AropassTab.VAULT -> R.string.tab_vault_title
+                        AropassTab.AUTHENTICATOR -> R.string.tab_authenticator_title
+                        AropassTab.SECURITY -> R.string.tab_security_title
+                        AropassTab.SETTINGS -> R.string.tab_settings_title
                     }
-                    Text(titleText, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(titleRes), fontWeight = FontWeight.SemiBold)
                 },
                 actions = {
                     IconButton(onClick = { viewModel.lock() }) {
-                        Icon(Icons.Rounded.Lock, contentDescription = "Lock Vault")
+                        Icon(
+                            Icons.Rounded.Lock,
+                            contentDescription = stringResource(R.string.cd_lock_vault),
+                        )
                     }
                 },
             )
@@ -125,25 +135,25 @@ fun AropassApp(viewModel: VaultViewModel) {
                     selected = state.selectedTab == AropassTab.VAULT,
                     onClick = { viewModel.selectTab(AropassTab.VAULT) },
                     icon = { Icon(Icons.Rounded.Key, contentDescription = null) },
-                    label = { Text("Vault") },
+                    label = { Text(stringResource(R.string.nav_vault)) },
                 )
                 NavigationBarItem(
                     selected = state.selectedTab == AropassTab.AUTHENTICATOR,
                     onClick = { viewModel.selectTab(AropassTab.AUTHENTICATOR) },
                     icon = { Icon(Icons.Rounded.VerifiedUser, contentDescription = null) },
-                    label = { Text("2FA") },
+                    label = { Text(stringResource(R.string.nav_authenticator)) },
                 )
                 NavigationBarItem(
                     selected = state.selectedTab == AropassTab.SECURITY,
                     onClick = { viewModel.selectTab(AropassTab.SECURITY) },
                     icon = { Icon(Icons.Rounded.Security, contentDescription = null) },
-                    label = { Text("Security") },
+                    label = { Text(stringResource(R.string.nav_security)) },
                 )
                 NavigationBarItem(
                     selected = state.selectedTab == AropassTab.SETTINGS,
                     onClick = { viewModel.selectTab(AropassTab.SETTINGS) },
                     icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                    label = { Text("Settings") },
+                    label = { Text(stringResource(R.string.nav_settings)) },
                 )
             }
         },
@@ -157,12 +167,15 @@ fun AropassApp(viewModel: VaultViewModel) {
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = { viewModel.updateSearchQuery(it) },
-                    placeholder = { Text("Search logins, issuers, or accounts") },
+                    placeholder = { Text(stringResource(R.string.search_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                Icon(
+                                    Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                )
                             }
                         }
                     },
@@ -218,6 +231,8 @@ fun AropassApp(viewModel: VaultViewModel) {
                         biometricAvailable = state.biometricAvailable,
                         biometricEnrolled = state.biometricEnrolled,
                         dynamicColorEnabled = state.dynamicColorEnabled,
+                        selectedLanguage = state.appLanguage,
+                        onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
                         onToggleDynamicColor = { viewModel.setDynamicColorEnabled(it) },
                         onToggleCloudSync = { enabled ->
                             viewModel.setCloudSyncOptIn(
@@ -233,12 +248,16 @@ fun AropassApp(viewModel: VaultViewModel) {
                                         masterPassword = pw,
                                         onSuccess = {
                                             viewModel.refreshBiometricState()
-                                            viewModel.reportBanner("Biometric unlock enabled")
+                                            viewModel.reportBanner(
+                                                resContext.getString(R.string.banner_biometric_enabled),
+                                            )
                                         },
                                         onError = { err -> viewModel.reportError(err) },
                                     )
                                 } else {
-                                    viewModel.reportError("Biometric host activity unavailable")
+                                    viewModel.reportError(
+                                        resContext.getString(R.string.err_biometric_host_unavailable),
+                                    )
                                 }
                             }
                         },
@@ -256,8 +275,8 @@ fun AropassApp(viewModel: VaultViewModel) {
 
     if (showGoogleImportDialog) {
         TextImportDialog(
-            title = "Import Google Authenticator Migration",
-            label = "otpauth-migration://offline?data=...",
+            title = stringResource(R.string.dialog_import_google_title),
+            label = stringResource(R.string.dialog_import_google_label),
             onDismiss = { showGoogleImportDialog = false },
             onConfirm = {
                 viewModel.importGoogleMigration(it)
@@ -268,8 +287,8 @@ fun AropassApp(viewModel: VaultViewModel) {
 
     if (showMsCsvDialog) {
         TextImportDialog(
-            title = "Import Microsoft Authenticator CSV",
-            label = "Paste CSV content...",
+            title = stringResource(R.string.dialog_import_ms_csv_title),
+            label = stringResource(R.string.dialog_import_ms_csv_label),
             onDismiss = { showMsCsvDialog = false },
             onConfirm = {
                 viewModel.importMicrosoftCsv(it)
@@ -314,12 +333,12 @@ private fun TextImportDialog(
                 enabled = text.isNotBlank(),
                 onClick = { onConfirm(text.trim()) },
             ) {
-                Text("Import")
+                Text(stringResource(R.string.action_import))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

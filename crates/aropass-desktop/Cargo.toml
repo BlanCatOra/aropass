@@ -26,5 +26,6 @@ aropass-sync-cloud.workspace = true
 aropass-view-logic.workspace = true
 aropass-native-host = { path = "../aropass-native-host" }
 rand_core.workspace = true
+sys-locale = "0.3"
 tokio.workspace = true
 zeroize.workspace = true

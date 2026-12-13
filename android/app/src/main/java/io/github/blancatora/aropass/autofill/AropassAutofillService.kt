@@ -22,6 +22,8 @@ import androidx.annotation.RequiresApi
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import io.github.blancatora.aropass.MainActivity
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.state.AropassSessionHolder
 
 class AropassAutofillService : AutofillService() {
@@ -80,13 +82,14 @@ class AropassAutofillService : AutofillService() {
             0
         }
 
+        val resCtx = AppLocaleManager.localizedContext(this)
         if (capturedOtp != null && otpIds.isNotEmpty()) {
             val inlinePres = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 inlineIndex < maxInlineCount &&
                 inlineIndex < inlineSpecs.size
             ) {
                 buildInlinePresentation(
-                    title = "OTP ${capturedOtp.code}",
+                    title = resCtx.getString(R.string.autofill_otp_inline_title, capturedOtp.code),
                     subtitle = capturedOtp.sourceLabel,
                     spec = inlineSpecs[inlineIndex],
                     requestCode = 1000 + inlineIndex,
@@ -98,7 +101,11 @@ class AropassAutofillService : AutofillService() {
             val otpDataset = buildOtpDataset(
                 otpIds = otpIds,
                 code = capturedOtp.code,
-                menuTitle = "OTP ${capturedOtp.code} · ${capturedOtp.sourceLabel}",
+                menuTitle = resCtx.getString(
+                    R.string.autofill_otp_menu_title,
+                    capturedOtp.code,
+                    capturedOtp.sourceLabel,
+                ),
                 inlinePresentation = inlinePres,
             )
             if (otpDataset != null) {
@@ -109,7 +116,8 @@ class AropassAutofillService : AutofillService() {
 
         for (candidate in candidates) {
             val subtitle = candidate.username.ifEmpty {
-                candidate.currentTotp?.let { "2FA $it" } ?: "Aropass"
+                candidate.currentTotp?.let { resCtx.getString(R.string.autofill_2fa_label, it) }
+                    ?: resCtx.getString(R.string.app_name)
             }
             val menuTitle = buildString {
                 append(candidate.title)
@@ -117,7 +125,7 @@ class AropassAutofillService : AutofillService() {
                     append(" (").append(candidate.username).append(')')
                 }
                 if (!candidate.currentTotp.isNullOrEmpty() && otpIds.isNotEmpty()) {
-                    append(" · 2FA ").append(candidate.currentTotp)
+                    append(" · ").append(resCtx.getString(R.string.autofill_2fa_label, candidate.currentTotp))
                 }
             }
 

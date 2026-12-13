@@ -3,6 +3,10 @@ const NATIVE_HOST = "io.github.blancatora.aropass";
 let nativePort = null;
 let pending = [];
 
+function msgText(key, fallback) {
+  return (chrome.i18n && chrome.i18n.getMessage(key)) || fallback;
+}
+
 function ensurePort() {
   if (nativePort) {
     return nativePort;
@@ -15,7 +19,7 @@ function ensurePort() {
     }
   });
   port.onDisconnect.addListener(() => {
-    const err = chrome.runtime.lastError?.message || "Native host disconnected";
+    const err = chrome.runtime.lastError?.message || msgText("nativeDisconnected", "Native host disconnected");
     nativePort = null;
     while (pending.length > 0) {
       const next = pending.shift();
@@ -47,7 +51,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.action === "autofill") {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id || !tab.url) {
-        return { ok: false, error: "No active tab found" };
+        return { ok: false, error: msgText("noActiveTab", "No active tab found") };
       }
       const origin = new URL(tab.url).origin;
       const resp = await sendNative({
@@ -56,11 +60,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         unix_timestamp: Math.floor(Date.now() / 1000)
       });
       if (resp.type !== "matches") {
-        return { ok: false, error: resp.message || "Vault locked" };
+        return { ok: false, error: resp.message || msgText("vaultLocked", "Vault is locked") };
       }
       const selected = resp.credentials.find((c) => c.entry_id === msg.entryId);
       if (!selected) {
-        return { ok: false, error: "Matching credential no longer available" };
+        return { ok: false, error: msgText("credentialMissing", "Matching credential no longer available") };
       }
       await chrome.scripting.executeScript({
         target: { tabId: tab.id, allFrames: false },
@@ -74,7 +78,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       });
       return { ok: true };
     }
-    return { ok: false, error: "Unknown action" };
+    return { ok: false, error: msgText("unknownAction", "Unknown action") };
   })()
     .then(sendResponse)
     .catch((err) => sendResponse({ ok: false, error: err?.message || String(err) }));

@@ -27,10 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.BuildConfig
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLanguage
 import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiCloudIdentityStatus
 
@@ -41,6 +44,8 @@ fun SettingsScreen(
     biometricAvailable: Boolean,
     biometricEnrolled: Boolean,
     dynamicColorEnabled: Boolean,
+    selectedLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleCloudSync: (Boolean) -> Unit,
     onEnableBiometric: (String) -> Unit,
@@ -53,10 +58,15 @@ fun SettingsScreen(
     var showBiometricEnrollDialog by remember { mutableStateOf(false) }
 
     val editionLabel = when (BuildConfig.DISTRIBUTION_CHANNEL) {
-        "play" -> "Google Play Edition"
-        "fdroid" -> "F-Droid FOSS Edition"
-        "github" -> "GitHub Direct Edition"
+        "play" -> stringResource(R.string.edition_play)
+        "fdroid" -> stringResource(R.string.edition_fdroid)
+        "github" -> stringResource(R.string.edition_github)
         else -> BuildConfig.DISTRIBUTION_CHANNEL
+    }
+    val resolvedBackendLabel = syncBackendLabel.ifBlank {
+        stringResource(
+            if (cloudIdentity.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+        )
     }
 
     LazyColumn(
@@ -69,7 +79,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "Sync & Privacy",
+                    text = stringResource(R.string.settings_section_sync_privacy),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -86,7 +96,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Active Backend: $syncBackendLabel",
+                                text = stringResource(R.string.settings_active_backend, resolvedBackendLabel),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -102,16 +112,6 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (BuildConfig.ENABLE_EXTERNAL_PAYMENT_LINKS) {
-                                "Offline, WebDAV, and Bitwarden/Vaultwarden modes remain free with zero UUID or device binding."
-                            } else {
-                                "Offline, WebDAV, and Bitwarden/Vaultwarden modes operate locally with zero UUID or device binding."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
 
@@ -127,12 +127,12 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Aropass Cloud Sync (Opt-In)",
+                                    text = stringResource(R.string.settings_cloud_optin_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    text = "Default OFF. UUID and one-way device digest are created only when enabled.",
+                                    text = stringResource(R.string.settings_cloud_optin_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -146,7 +146,10 @@ fun SettingsScreen(
                         if (cloudIdentity.enabled) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Account UUID: ${cloudIdentity.accountUuid ?: "-"}",
+                                text = stringResource(
+                                    R.string.settings_account_uuid,
+                                    cloudIdentity.accountUuid ?: "-",
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -157,18 +160,45 @@ fun SettingsScreen(
         }
 
         item {
-            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 2 else 1
+            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 3 else 2
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "Appearance & Security",
+                    text = stringResource(R.string.settings_section_appearance_security),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                 )
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(0, securityRowCount),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.lang_section_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.lang_section_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LanguageSelectorPills(
+                            selectedLanguage = selectedLanguage,
+                            onSelectLanguage = onSelectLanguage,
+                        )
+                    }
+                }
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = segmentedGroupShape(0, securityRowCount),
+                        shape = segmentedGroupShape(1, securityRowCount),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -179,12 +209,12 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Material You Dynamic Color",
+                                    text = stringResource(R.string.settings_dynamic_color_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    text = "Match your system wallpaper palette on Android 12 and newer.",
+                                    text = stringResource(R.string.settings_dynamic_color_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -210,16 +240,18 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Biometric Unlock (Keystore)",
+                                text = stringResource(R.string.settings_biometric_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = if (biometricAvailable) {
-                                    "Opt-in only. Wraps your local master credential inside hardware-backed Android Keystore."
-                                } else {
-                                    "Strong biometric authentication is not enrolled or unavailable on this device."
-                                },
+                                text = stringResource(
+                                    if (biometricAvailable) {
+                                        R.string.settings_biometric_desc_available
+                                    } else {
+                                        R.string.settings_biometric_desc_unavailable
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -246,21 +278,21 @@ fun SettingsScreen(
                     onClick = onOpenAutofillSettings,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Autofill & Verification Codes")
+                    Text(stringResource(R.string.btn_autofill_and_otp_settings))
                 }
 
                 FilledTonalButton(
                     onClick = { showRekeyDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Rotate Master Password")
+                    Text(stringResource(R.string.btn_rotate_master_password))
                 }
 
                 Button(
                     onClick = onLockVault,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Lock Vault Now")
+                    Text(stringResource(R.string.btn_lock_vault_now))
                 }
             }
         }
@@ -296,18 +328,18 @@ private fun ConfirmBiometricPasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Enable Biometric Unlock") },
+        title = { Text(stringResource(R.string.dialog_enable_biometric_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Confirm your current Master Password to bind an opt-in Android Keystore biometric key.",
+                    text = stringResource(R.string.dialog_enable_biometric_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     value = masterPassword,
                     onValueChange = { masterPassword = it },
-                    label = { Text("Master Password") },
+                    label = { Text(stringResource(R.string.master_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
@@ -319,12 +351,12 @@ private fun ConfirmBiometricPasswordDialog(
                 enabled = masterPassword.isNotEmpty(),
                 onClick = { onConfirm(masterPassword) },
             ) {
-                Text("Continue")
+                Text(stringResource(R.string.action_continue))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )
@@ -341,13 +373,13 @@ private fun RotatePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rotate Master Password") },
+        title = { Text(stringResource(R.string.dialog_rotate_password_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = oldPassword,
                     onValueChange = { oldPassword = it },
-                    label = { Text("Current Master Password") },
+                    label = { Text(stringResource(R.string.field_current_master_password)) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
@@ -355,7 +387,7 @@ private fun RotatePasswordDialog(
                 OutlinedTextField(
                     value = newPassword,
                     onValueChange = { newPassword = it },
-                    label = { Text("New Master Password") },
+                    label = { Text(stringResource(R.string.field_new_master_password)) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
@@ -363,7 +395,7 @@ private fun RotatePasswordDialog(
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    label = { Text("Confirm New Password") },
+                    label = { Text(stringResource(R.string.field_confirm_new_password)) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
@@ -375,12 +407,12 @@ private fun RotatePasswordDialog(
                 enabled = oldPassword.isNotEmpty() && newPassword.length >= 8 && newPassword == confirmPassword,
                 onClick = { onConfirm(oldPassword, newPassword) },
             ) {
-                Text("Rotate")
+                Text(stringResource(R.string.btn_rotate_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

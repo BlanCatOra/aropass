@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 
 class AropassNotificationListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -39,12 +41,16 @@ class AropassNotificationListenerService : NotificationListenerService() {
             val info = packageManager.getApplicationInfo(pkg, 0)
             packageManager.getApplicationLabel(info).toString()
         }.getOrNull()
-        return appLabel?.ifBlank { null } ?: title?.take(24) ?: "Notification"
+        val defaultSource = AppLocaleManager.localizedContext(applicationContext)
+            .getString(R.string.notif_source_default)
+        return appLabel?.ifBlank { null } ?: title?.take(24) ?: defaultSource
     }
 
     private fun copyOtpSensitively(code: String) {
         val clipboard = getSystemService(ClipboardManager::class.java) ?: return
-        val clip = ClipData.newPlainText("Verification code", code)
+        val label = AppLocaleManager.localizedContext(applicationContext)
+            .getString(R.string.notif_clip_label)
+        val clip = ClipData.newPlainText(label, code)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             clip.description.extras = PersistableBundle().apply {
                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)

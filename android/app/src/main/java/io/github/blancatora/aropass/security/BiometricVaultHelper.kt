@@ -10,6 +10,8 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 import java.security.InvalidKeyException
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -92,12 +94,13 @@ object BiometricVaultHelper {
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
     ) {
+        val resCtx = AppLocaleManager.localizedContext(activity)
         if (masterPassword.isEmpty()) {
-            onError("Master password is required")
+            onError(resCtx.getString(R.string.err_biometric_master_required))
             return
         }
         if (!canUseBiometrics(activity)) {
-            onError("Strong biometric authentication is unavailable on this device")
+            onError(resCtx.getString(R.string.err_biometric_unavailable))
             return
         }
 
@@ -108,15 +111,15 @@ object BiometricVaultHelper {
             }
         }.getOrElse { err ->
             clearEnrollment(activity)
-            onError(err.message ?: "Failed to initialize Android Keystore biometric key")
+            onError(err.message ?: resCtx.getString(R.string.err_biometric_keystore_init))
             return
         }
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Enable Aropass Biometric Unlock")
-            .setSubtitle("Verify your fingerprint or biometric credential to wrap your local vault key")
+            .setTitle(resCtx.getString(R.string.biometric_enroll_title))
+            .setSubtitle(resCtx.getString(R.string.biometric_enroll_subtitle))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText("Cancel")
+            .setNegativeButtonText(resCtx.getString(R.string.action_cancel))
             .build()
 
         val prompt = BiometricPrompt(
@@ -132,7 +135,7 @@ object BiometricVaultHelper {
                     val authedCipher = result.cryptoObject?.cipher
                     if (authedCipher == null) {
                         clearEnrollment(activity)
-                        onError("Biometric Keystore cipher was not returned")
+                        onError(resCtx.getString(R.string.err_biometric_no_cipher))
                         return
                     }
                     val plainBytes = masterPassword.toByteArray(Charsets.UTF_8)
@@ -146,7 +149,7 @@ object BiometricVaultHelper {
                         onSuccess()
                     } catch (err: Exception) {
                         clearEnrollment(activity)
-                        onError(err.message ?: "Failed to encrypt vault credential")
+                        onError(err.message ?: resCtx.getString(R.string.err_biometric_encrypt_failed))
                     } finally {
                         plainBytes.fill(0)
                     }
@@ -162,12 +165,13 @@ object BiometricVaultHelper {
         onPasswordRecovered: (String) -> Unit,
         onError: (String) -> Unit,
     ) {
+        val resCtx = AppLocaleManager.localizedContext(activity)
         val sp = prefs(activity)
         val ctB64 = sp.getString(KEY_CT, null)
         val ivB64 = sp.getString(KEY_IV, null)
         if (ctB64.isNullOrBlank() || ivB64.isNullOrBlank()) {
             clearEnrollment(activity)
-            onError("Biometric unlock is not configured")
+            onError(resCtx.getString(R.string.err_biometric_not_configured))
             return
         }
 
@@ -176,7 +180,7 @@ object BiometricVaultHelper {
             val secretKey = ks.getKey(KEY_ALIAS, null) as? SecretKey
             if (secretKey == null) {
                 clearEnrollment(activity)
-                onError("Biometric Keystore entry missing. Unlock with your Master Password.")
+                onError(resCtx.getString(R.string.err_biometric_key_missing))
                 return
             }
             val iv = Base64.decode(ivB64, Base64.NO_WRAP)
@@ -185,23 +189,23 @@ object BiometricVaultHelper {
             }
         } catch (_: KeyPermanentlyInvalidatedException) {
             clearEnrollment(activity)
-            onError("Biometric enrollment changed on device. Unlock with your Master Password.")
+            onError(resCtx.getString(R.string.err_biometric_changed))
             return
         } catch (_: InvalidKeyException) {
             clearEnrollment(activity)
-            onError("Biometric key is no longer valid. Unlock with your Master Password.")
+            onError(resCtx.getString(R.string.err_biometric_invalid))
             return
         } catch (err: Exception) {
             clearEnrollment(activity)
-            onError(err.message ?: "Failed to prepare biometric decryption")
+            onError(err.message ?: resCtx.getString(R.string.err_biometric_decrypt_prep))
             return
         }
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Aropass Vault")
-            .setSubtitle("Authenticate to unwrap your encrypted local master credential")
+            .setTitle(resCtx.getString(R.string.biometric_unlock_title))
+            .setSubtitle(resCtx.getString(R.string.biometric_unlock_subtitle))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText("Use Master Password")
+            .setNegativeButtonText(resCtx.getString(R.string.biometric_use_master_password))
             .build()
 
         val prompt = BiometricPrompt(
@@ -215,7 +219,7 @@ object BiometricVaultHelper {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     val authedCipher = result.cryptoObject?.cipher
                     if (authedCipher == null) {
-                        onError("Biometric Keystore cipher was not returned")
+                        onError(resCtx.getString(R.string.err_biometric_no_cipher))
                         return
                     }
                     var plainBytes: ByteArray? = null
@@ -226,7 +230,7 @@ object BiometricVaultHelper {
                         onPasswordRecovered(recovered)
                     } catch (err: Exception) {
                         clearEnrollment(activity)
-                        onError(err.message ?: "Biometric decryption failed; please unlock with Master Password")
+                        onError(err.message ?: resCtx.getString(R.string.err_biometric_decrypt_failed))
                     } finally {
                         plainBytes?.fill(0)
                     }

@@ -34,9 +34,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiVaultEntry
 import uniffi.aropass_ffi.FfiVaultEntryInput
@@ -58,7 +60,10 @@ fun VaultScreen(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add Vault Item")
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.cd_add_vault_item),
+                )
             }
         },
     ) { innerPadding ->
@@ -72,12 +77,12 @@ fun VaultScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "Vault is empty",
+                    text = stringResource(R.string.vault_empty_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Tap + to add a login or 2FA authenticator secret.",
+                    text = stringResource(R.string.vault_empty_hint),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -113,7 +118,7 @@ fun VaultScreen(
                                     if (entry.favorite) {
                                         Icon(
                                             imageVector = Icons.Rounded.Star,
-                                            contentDescription = "Favorite",
+                                            contentDescription = stringResource(R.string.cd_favorite),
                                             tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.padding(start = 6.dp),
                                         )
@@ -140,11 +145,17 @@ fun VaultScreen(
                                         clipboard.setText(AnnotatedString(entry.password))
                                     },
                                 ) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy password")
+                                    Icon(
+                                        Icons.Rounded.ContentCopy,
+                                        contentDescription = stringResource(R.string.cd_copy_password),
+                                    )
                                 }
                             }
                             IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Delete item")
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = stringResource(R.string.cd_delete_item),
+                                )
                             }
                         }
                     }
@@ -177,41 +188,41 @@ private fun AddEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Vault Item") },
+        title = { Text(stringResource(R.string.dialog_new_entry_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title (e.g. GitHub)") },
+                    label = { Text(stringResource(R.string.field_title_example)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                 )
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("Username / Email") },
+                    label = { Text(stringResource(R.string.field_username_email)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.field_password)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                 )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Website URL") },
+                    label = { Text(stringResource(R.string.field_website_url)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                 )
                 OutlinedTextField(
                     value = otpUri,
                     onValueChange = { otpUri = it },
-                    label = { Text("otpauth:// URI (optional)") },
+                    label = { Text(stringResource(R.string.field_otp_uri_optional)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                 )
@@ -236,12 +247,12 @@ private fun AddEntryDialog(
                     )
                 },
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

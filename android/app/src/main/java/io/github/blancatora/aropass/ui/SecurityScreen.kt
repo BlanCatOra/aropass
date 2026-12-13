@@ -32,9 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.theme.SecretMonoTextStyle
 import io.github.blancatora.aropass.theme.TonalSectionCard
 import io.github.blancatora.aropass.theme.segmentedGroupShape
@@ -77,18 +79,21 @@ fun SecurityScreen(
             ) {
                 Column {
                     Text(
-                        text = "Watchtower",
+                        text = stringResource(R.string.watchtower_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Runs locally on your unlocked vault.",
+                        text = stringResource(R.string.watchtower_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = onRefreshWatchtower) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh Audit")
+                    Icon(
+                        Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.cd_refresh_audit),
+                    )
                 }
             }
         }
@@ -103,17 +108,17 @@ fun SecurityScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MetricTile("Weak", weakCount, Modifier.weight(1f))
-                MetricTile("Reused", reusedCount, Modifier.weight(1f))
-                MetricTile("No 2FA", no2faCount, Modifier.weight(1f))
-                MetricTile("Scanned", scanned, Modifier.weight(1f))
+                MetricTile(stringResource(R.string.metric_weak), weakCount, Modifier.weight(1f))
+                MetricTile(stringResource(R.string.metric_reused), reusedCount, Modifier.weight(1f))
+                MetricTile(stringResource(R.string.metric_no_2fa), no2faCount, Modifier.weight(1f))
+                MetricTile(stringResource(R.string.metric_scanned), scanned, Modifier.weight(1f))
             }
         }
 
         if (watchtower != null && watchtower.weakPasswords.isNotEmpty()) {
             item {
                 Text(
-                    text = "Weak Passwords",
+                    text = stringResource(R.string.section_weak_passwords),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -139,7 +144,7 @@ fun SecurityScreen(
         if (watchtower != null && watchtower.reusedPasswords.isNotEmpty()) {
             item {
                 Text(
-                    text = "Reused Passwords",
+                    text = stringResource(R.string.section_reused_passwords),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -152,7 +157,7 @@ fun SecurityScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = "${group.titles.size} entries share the same password",
+                            text = stringResource(R.string.reused_share_count, group.titles.size),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -169,7 +174,7 @@ fun SecurityScreen(
         if (watchtower != null && watchtower.missingTwoFactor.isNotEmpty()) {
             item {
                 Text(
-                    text = "Missing Two-Factor",
+                    text = stringResource(R.string.section_missing_2fa),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -189,7 +194,7 @@ fun SecurityScreen(
                     ) {
                         Text(finding.title, fontWeight = FontWeight.Medium)
                         Text(
-                            text = "No 2FA",
+                            text = stringResource(R.string.badge_no_2fa),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -201,7 +206,7 @@ fun SecurityScreen(
         item {
             TonalSectionCard {
                 Text(
-                    text = "Secret Generator",
+                    text = stringResource(R.string.generator_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -210,12 +215,12 @@ fun SecurityScreen(
                     FilterChip(
                         selected = !passphraseMode,
                         onClick = { passphraseMode = false },
-                        label = { Text("Password") },
+                        label = { Text(stringResource(R.string.gen_mode_password)) },
                     )
                     FilterChip(
                         selected = passphraseMode,
                         onClick = { passphraseMode = true },
-                        label = { Text("Passphrase") },
+                        label = { Text(stringResource(R.string.gen_mode_passphrase)) },
                     )
                 }
 
@@ -225,7 +230,7 @@ fun SecurityScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Length: $length")
+                        Text(stringResource(R.string.gen_length_value, length))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalButton(onClick = { length = (length - 2).coerceAtLeast(8) }) {
                                 Text("-")
@@ -235,18 +240,20 @@ fun SecurityScreen(
                             }
                         }
                     }
-                    GeneratorToggle("Uppercase (A-Z)", upper) { upper = it }
-                    GeneratorToggle("Lowercase (a-z)", lower) { lower = it }
-                    GeneratorToggle("Digits (0-9)", digits) { digits = it }
-                    GeneratorToggle("Symbols (!@#...)", symbols) { symbols = it }
-                    GeneratorToggle("Exclude look-alikes", excludeAmbiguous) { excludeAmbiguous = it }
+                    GeneratorToggle(stringResource(R.string.gen_uppercase), upper) { upper = it }
+                    GeneratorToggle(stringResource(R.string.gen_lowercase), lower) { lower = it }
+                    GeneratorToggle(stringResource(R.string.gen_digits), digits) { digits = it }
+                    GeneratorToggle(stringResource(R.string.gen_symbols), symbols) { symbols = it }
+                    GeneratorToggle(stringResource(R.string.gen_exclude_ambiguous), excludeAmbiguous) {
+                        excludeAmbiguous = it
+                    }
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Words: $wordCount")
+                        Text(stringResource(R.string.gen_words_value, wordCount))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalButton(onClick = { wordCount = (wordCount - 1).coerceAtLeast(3) }) {
                                 Text("-")
@@ -256,8 +263,12 @@ fun SecurityScreen(
                             }
                         }
                     }
-                    GeneratorToggle("Capitalize words", capitalize) { capitalize = it }
-                    GeneratorToggle("Include number", includeNumber) { includeNumber = it }
+                    GeneratorToggle(stringResource(R.string.gen_capitalize_words), capitalize) {
+                        capitalize = it
+                    }
+                    GeneratorToggle(stringResource(R.string.gen_include_number), includeNumber) {
+                        includeNumber = it
+                    }
                 }
 
                 Button(
@@ -270,7 +281,11 @@ fun SecurityScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (passphraseMode) "Generate Passphrase" else "Generate Password")
+                    Text(
+                        stringResource(
+                            if (passphraseMode) R.string.btn_generate_passphrase else R.string.btn_generate_password,
+                        ),
+                    )
                 }
 
                 if (generatedSecret != null) {
@@ -293,7 +308,10 @@ fun SecurityScreen(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "Estimated entropy: ${generatedSecret.entropyBits.roundToInt()} bits",
+                                    text = stringResource(
+                                        R.string.gen_entropy_bits,
+                                        generatedSecret.entropyBits.roundToInt(),
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -303,7 +321,10 @@ fun SecurityScreen(
                                     clipboard.setText(AnnotatedString(generatedSecret.value))
                                 },
                             ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy generated secret")
+                                Icon(
+                                    Icons.Rounded.ContentCopy,
+                                    contentDescription = stringResource(R.string.cd_copy_generated_secret),
+                                )
                             }
                         }
                     }

@@ -1,0 +1,132 @@
+{
+  "extName": {
+    "message": "Aropass 浏览器伴侣"
+  },
+  "extDescription": {
+    "message": "基于本地 Aropass Native Messaging 的零知识密码与验证码自动填充扩展。"
+  },
+  "extTitle": {
+    "message": "Aropass"
+  },
+  "locked": {
+    "message": "已锁定"
+  },
+  "lockBtn": {
+    "message": "锁定"
+  },
+  "unlockHint": {
+    "message": "通过本地 Native Messaging 解锁您的 .aropass 密码库。"
+  },
+  "vaultFileLabel": {
+    "message": "密码库文件"
+  },
+  "vaultPathPlaceholder": {
+    "message": ".aropass 密码库文件路径"
+  },
+  "masterPasswordLabel": {
+    "message": "主密码"
+  },
+  "masterPasswordPlaceholder": {
+    "message": "请输入主密码"
+  },
+  "unlockBtn": {
+    "message": "解锁密码库"
+  },
+  "itemsCount": {
+    "message": "$COUNT$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "originPrefix": {
+    "message": "当前站点：$ORIGIN$",
+    "placeholders": {
+      "origin": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMatches": {
+    "message": "当前站点暂无匹配条目。"
+  },
+  "noUsername": {
+    "message": "（无用户名）"
+  },
+  "totpLine": {
+    "message": "动态口令：$CODE$（$SECS$秒）",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      },
+      "secs": {
+        "content": "$2"
+      }
+    }
+  },
+  "fillBtn": {
+    "message": "填充"
+  },
+  "filledStatus": {
+    "message": "已填充 $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "填充失败"
+  },
+  "quickPassword": {
+    "message": "快速生成密码"
+  },
+  "generateBtn": {
+    "message": "生成 20 位"
+  },
+  "entropyBits": {
+    "message": "$VALUE$（$BITS$ 位熵）",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "已生成密码并复制到剪贴板。"
+  },
+  "nativeFailed": {
+    "message": "本地主机通信失败"
+  },
+  "nativeDisconnected": {
+    "message": "本地主机连接已断开"
+  },
+  "noActiveTab": {
+    "message": "未找到当前活动标签页"
+  },
+  "vaultLocked": {
+    "message": "密码库已锁定"
+  },
+  "credentialMissing": {
+    "message": "所选凭据已不可用"
+  },
+  "unknownAction": {
+    "message": "未知操作"
+  },
+  "langLabel": {
+    "message": "界面语言"
+  },
+  "langAuto": {
+    "message": "跟随系统"
+  },
+  "langZhCn": {
+    "message": "简体中文"
+  },
+  "langEn": {
+    "message": "English"
+  }
+}

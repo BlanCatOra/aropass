@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,12 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.autofill.AccessibilityFillBridge
 import io.github.blancatora.aropass.autofill.CachedOtpSnapshot
 import io.github.blancatora.aropass.autofill.OtpCaptureBridge
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.theme.SecretMonoTextStyle
 import io.github.blancatora.aropass.theme.TonalSectionCard
 import io.github.blancatora.aropass.theme.segmentedGroupShape
@@ -56,6 +58,7 @@ fun OtpAutofillSettingsScreen(
     onBanner: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resContext = AppLocaleManager.localizedContext(context)
     val clipboard = LocalClipboardManager.current
 
     fun checkAutofillEnabled(): Boolean {
@@ -100,17 +103,20 @@ fun OtpAutofillSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                    )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 Column {
                     Text(
-                        text = "Autofill & Verification Codes",
+                        text = stringResource(R.string.otp_settings_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "TOTP inline suggestions and local OTP tools",
+                        text = stringResource(R.string.otp_settings_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -126,17 +132,19 @@ fun OtpAutofillSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "System Autofill Service",
+                        text = stringResource(R.string.otp_autofill_card_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     StatusPill(
-                        label = if (autofillEnabled) "Active" else "Not Default",
+                        label = stringResource(
+                            if (autofillEnabled) R.string.pill_active else R.string.pill_not_default,
+                        ),
                         active = autofillEnabled,
                     )
                 }
                 Text(
-                    text = "Fills usernames, passwords, live 2FA codes, and Chinese/multi-box OTP inputs using Android Autofill and keyboard inline suggestions.",
+                    text = stringResource(R.string.otp_autofill_card_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -153,7 +161,7 @@ fun OtpAutofillSettingsScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Open Autofill Settings")
+                    Text(stringResource(R.string.btn_open_autofill_settings))
                 }
             }
         }
@@ -162,7 +170,7 @@ fun OtpAutofillSettingsScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = "Local Notification OTP (Opt-In)",
+                        text = stringResource(R.string.otp_notif_section),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -182,12 +190,12 @@ fun OtpAutofillSettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Extract Codes from Notifications",
+                                        text = stringResource(R.string.otp_notif_extract_title),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     Text(
-                                        text = "Strictly RAM-only (120s TTL). Never stored on disk or uploaded.",
+                                        text = stringResource(R.string.otp_notif_extract_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -207,12 +215,14 @@ fun OtpAutofillSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Notification Access Permission",
+                                    text = stringResource(R.string.otp_notif_permission_label),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 StatusPill(
-                                    label = if (notifAccessGranted) "Granted" else "Off",
+                                    label = stringResource(
+                                        if (notifAccessGranted) R.string.pill_granted else R.string.pill_off,
+                                    ),
                                     active = notifAccessGranted,
                                 )
                             }
@@ -224,7 +234,7 @@ fun OtpAutofillSettingsScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("Open Notification Access")
+                                Text(stringResource(R.string.btn_open_notif_access))
                             }
                         }
                     }
@@ -242,12 +252,12 @@ fun OtpAutofillSettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Auto-Copy Extracted Code",
+                                    text = stringResource(R.string.otp_auto_copy_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    text = "Marks clipboard items sensitive on Android 13+.",
+                                    text = stringResource(R.string.otp_auto_copy_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -278,12 +288,14 @@ fun OtpAutofillSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "In-Memory OTP Buffer",
+                                    text = stringResource(R.string.otp_buffer_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    text = cachedOtp?.let { "${it.code} · ${it.remainingSeconds}s" } ?: "Empty",
+                                    text = cachedOtp?.let {
+                                        stringResource(R.string.otp_buffer_value, it.code, it.remainingSeconds)
+                                    } ?: stringResource(R.string.otp_buffer_empty),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (cachedOtp != null) {
                                         MaterialTheme.colorScheme.primary
@@ -294,7 +306,10 @@ fun OtpAutofillSettingsScreen(
                             }
                             if (cachedOtp != null) {
                                 Text(
-                                    text = "Source: ${cachedOtp?.sourceLabel ?: ""}",
+                                    text = stringResource(
+                                        R.string.otp_buffer_source,
+                                        cachedOtp?.sourceLabel ?: "",
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -305,11 +320,11 @@ fun OtpAutofillSettingsScreen(
                                     OtpCaptureBridge.clearCache()
                                     cachedOtp = null
                                     redactedRecently = false
-                                    onBanner("Cleared in-memory OTP buffer")
+                                    onBanner(resContext.getString(R.string.banner_otp_buffer_cleared))
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("Clear Memory Cache")
+                                Text(stringResource(R.string.btn_clear_memory_cache))
                             }
                         }
                     }
@@ -319,13 +334,13 @@ fun OtpAutofillSettingsScreen(
             item {
                 TonalSectionCard {
                     Text(
-                        text = "Android 13+ & Android 15+ Notes",
+                        text = stringResource(R.string.otp_android_notes_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         Text(
-                            text = "If Android disables Notification or Accessibility toggles for sideloaded builds: open App Info -> menu (top right) -> Allow restricted settings.",
+                            text = stringResource(R.string.otp_restricted_settings_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -339,7 +354,7 @@ fun OtpAutofillSettingsScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Open App Info")
+                            Text(stringResource(R.string.btn_open_app_info))
                         }
                     }
 
@@ -350,7 +365,7 @@ fun OtpAutofillSettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                text = "System masked an incoming sensitive OTP notification.",
+                                text = stringResource(R.string.otp_masked_sensitive_warning),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.padding(10.dp),
@@ -359,7 +374,7 @@ fun OtpAutofillSettingsScreen(
                     }
 
                     Text(
-                        text = "Android 15+ hides sensitive SMS OTP notifications from third-party listeners (email and app notifications continue to work). Power users can grant sensitive notification access via ADB:",
+                        text = stringResource(R.string.otp_android15_adb_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -382,10 +397,13 @@ fun OtpAutofillSettingsScreen(
                             IconButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(ADB_SENSITIVE_NOTIF_CMD))
-                                    onBanner("Copied ADB command")
+                                    onBanner(resContext.getString(R.string.banner_copied_adb_cmd))
                                 },
                             ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy ADB command")
+                                Icon(
+                                    Icons.Rounded.ContentCopy,
+                                    contentDescription = stringResource(R.string.cd_copy_adb_cmd),
+                                )
                             }
                         }
                     }
@@ -402,17 +420,19 @@ fun OtpAutofillSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Accessibility OTP Fallback (Opt-In)",
+                            text = stringResource(R.string.otp_a11y_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         StatusPill(
-                            label = if (a11ySystemEnabled) "Enabled" else "Off",
+                            label = stringResource(
+                                if (a11ySystemEnabled) R.string.pill_enabled else R.string.pill_off,
+                            ),
                             active = a11ySystemEnabled,
                         )
                     }
                     Text(
-                        text = "Only active when an unconsumed code is waiting in RAM and a verification-code input receives focus. Fills once and immediately clears the buffer.",
+                        text = stringResource(R.string.otp_a11y_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -422,7 +442,7 @@ fun OtpAutofillSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Allow one-shot OTP fallback",
+                            text = stringResource(R.string.otp_a11y_allow_label),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Switch(
@@ -441,7 +461,7 @@ fun OtpAutofillSettingsScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Open Accessibility Settings")
+                        Text(stringResource(R.string.btn_open_a11y_settings))
                     }
                 }
             }

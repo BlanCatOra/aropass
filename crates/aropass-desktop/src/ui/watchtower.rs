@@ -9,6 +9,7 @@ use gpui_kit::{
 use aropass_view_logic::{ReusedPasswordGroup, WatchtowerReport, WeakPasswordFinding, analyze_watchtower};
 
 use crate::app::AropassApp;
+use crate::i18n::Locale;
 
 use super::palette::Palette;
 use super::widgets::{self, Tone};
@@ -18,6 +19,7 @@ fn finding_row(
     entry_id: &str,
     title: &str,
     detail: impl IntoElement,
+    open_label: &'static str,
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
@@ -50,27 +52,34 @@ fn finding_row(
                         )
                         .child(detail),
                 )
-                .child(widgets::caption("Open →", p)),
+                .child(widgets::caption(open_label, p)),
         )
         .into_any_element()
 }
 
 fn weak_section(
     findings: &[WeakPasswordFinding],
+    locale: Locale,
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
+    let s = locale.s();
     let mut rows: Vec<AnyElement> = Vec::new();
     for (index, finding) in findings.iter().enumerate() {
         let mut reasons = h_flex().gap_1();
         for reason in &finding.reasons {
-            reasons = reasons.child(widgets::chip(reason.label(), p.warning, p.muted));
+            reasons = reasons.child(widgets::chip(
+                locale.weakness_label(*reason),
+                p.warning,
+                p.muted,
+            ));
         }
         rows.push(finding_row(
             index,
             &finding.entry_id,
             &finding.title,
             reasons.into_any_element(),
+            s.open_arrow,
             p,
             cx,
         ));
@@ -79,7 +88,7 @@ fn weak_section(
         h_flex()
             .justify_between()
             .items_center()
-            .child(widgets::field_label("WEAK PASSWORDS", p))
+            .child(widgets::field_label(s.weak_passwords_heading, p))
             .child(widgets::count_badge(findings.len(), p)),
     );
     for row in rows {
@@ -90,15 +99,17 @@ fn weak_section(
 
 fn reused_section(
     groups: &[ReusedPasswordGroup],
+    locale: Locale,
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
+    let s = locale.s();
     let mut rows: Vec<AnyElement> = Vec::new();
     for (index, group) in groups.iter().enumerate() {
         let first_id = group.entry_ids.first().cloned().unwrap_or_default();
         let titles = group.titles.join(" · ");
         let count_chip = widgets::chip(
-            format!("{} entries", group.len()),
+            locale.entries_count(group.len()),
             p.danger,
             p.muted,
         );
@@ -107,6 +118,7 @@ fn reused_section(
             &first_id,
             &titles,
             count_chip.into_any_element(),
+            s.open_arrow,
             p,
             cx,
         ));
@@ -115,7 +127,7 @@ fn reused_section(
         h_flex()
             .justify_between()
             .items_center()
-            .child(widgets::field_label("REUSED PASSWORDS", p))
+            .child(widgets::field_label(s.reused_passwords_heading, p))
             .child(widgets::count_badge(groups.len(), p)),
     );
     for row in rows {
@@ -126,16 +138,19 @@ fn reused_section(
 
 fn missing_2fa_section(
     report: &WatchtowerReport,
+    locale: Locale,
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
+    let s = locale.s();
     let mut rows: Vec<AnyElement> = Vec::new();
     for (index, finding) in report.missing_two_factor.iter().enumerate() {
         rows.push(finding_row(
             index,
             &finding.entry_id,
             &finding.title,
-            widgets::chip("no 2FA", p.muted_fg, p.muted).into_any_element(),
+            widgets::chip(s.badge_no_2fa, p.muted_fg, p.muted).into_any_element(),
+            s.open_arrow,
             p,
             cx,
         ));
@@ -144,7 +159,7 @@ fn missing_2fa_section(
         h_flex()
             .justify_between()
             .items_center()
-            .child(widgets::field_label("MISSING TWO-FACTOR", p))
+            .child(widgets::field_label(s.missing_2fa_heading, p))
             .child(widgets::count_badge(report.missing_two_factor.len(), p)),
     );
     for row in rows {
@@ -155,6 +170,8 @@ fn missing_2fa_section(
 
 /// Render the audit dashboard.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let locale = app.locale;
+    let s = locale.s();
     let report = app
         .snapshot()
         .map(analyze_watchtower)
@@ -166,25 +183,25 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
             .gap_3()
             .child(widgets::stat_tile(
                 report.weak_count(),
-                "weak passwords",
+                s.stat_weak,
                 p.warning,
                 p,
             ))
             .child(widgets::stat_tile(
                 report.reused_entry_count(),
-                "reused credentials",
+                s.stat_reused,
                 p.danger,
                 p,
             ))
             .child(widgets::stat_tile(
                 report.missing_two_factor_count(),
-                "missing 2FA",
+                s.stat_missing_2fa,
                 p.info,
                 p,
             ))
             .child(widgets::stat_tile(
                 report.scanned_entries,
-                "entries scanned",
+                s.stat_scanned,
                 p.success,
                 p,
             )),
@@ -195,28 +212,25 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
             widgets::card(p)
                 .gap_1()
                 .child(
-                    widgets::txt("All clear")
+                    widgets::txt(s.all_clear_title)
                         .text_size(px(15.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.success),
                 )
-                .child(widgets::caption(
-                    "Every entry uses a unique, long password and has a second factor attached.",
-                    p,
-                )),
+                .child(widgets::caption(s.all_clear_hint, p)),
         );
     } else {
         if !report.weak_passwords.is_empty() {
-            body = body.child(weak_section(&report.weak_passwords, p, cx));
+            body = body.child(weak_section(&report.weak_passwords, locale, p, cx));
         }
         if !report.reused_passwords.is_empty() {
-            body = body.child(reused_section(&report.reused_passwords, p, cx));
+            body = body.child(reused_section(&report.reused_passwords, locale, p, cx));
         }
         if !report.missing_two_factor.is_empty() {
-            body = body.child(missing_2fa_section(&report, p, cx));
+            body = body.child(missing_2fa_section(&report, locale, p, cx));
         }
         body = body.child(widgets::banner(
-            "Runs entirely offline against the decrypted snapshot. Click any row to open the entry.",
+            s.watchtower_offline_banner,
             Tone::Neutral,
             p,
         ));
@@ -236,7 +250,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .items_center()
                 .child(super::workspace::page_header(app, p))
                 .child(widgets::chip(
-                    format!("{} flagged", report.flagged_entry_count()),
+                    locale.flagged_count(report.flagged_entry_count()),
                     p.primary_fg,
                     p.primary,
                 )),

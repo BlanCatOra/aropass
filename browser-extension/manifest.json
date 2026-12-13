@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Aropass Browser Companion",
-  "version": "0.6.0",
-  "description": "Zero-knowledge autofill & TOTP companion backed by local Aropass Native Messaging.",
+  "name": "__MSG_extName__",
+  "version": "0.7.0",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "nativeMessaging",
     "activeTab",
@@ -12,7 +13,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Aropass",
+    "default_title": "__MSG_extTitle__",
     "default_popup": "popup.html"
   }
 }

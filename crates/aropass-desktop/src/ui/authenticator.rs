@@ -15,19 +15,23 @@ use crate::app::{AropassApp, ImportStatus};
 use super::palette::Palette;
 use super::widgets::{self, Tone};
 
-fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+fn card_row(
+    index: usize,
+    card: &AuthenticatorCard,
+    app: &AropassApp,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let locale = app.locale;
     let entry_id = card.entry_id.clone();
     let code = card.current_code.clone();
     let remaining = card
         .remaining_seconds
-        .map_or_else(|| String::from("counter"), |left| format!("{left}s"));
+        .map_or_else(|| String::from(locale.s().otp_counter_label), |left| locale.seconds_short(left));
     let ratio = card
         .remaining_seconds
         .map_or(0.0, |left| (left as f32 / 30.0).clamp(0.0, 1.0));
-    let next = card
-        .next_code
-        .clone()
-        .unwrap_or_else(|| String::from("—"));
+    let next = card.next_code.as_deref();
 
     div()
         .id(("otp-card", index))
@@ -77,7 +81,7 @@ fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context
                 )
                 .child(
                     v_flex()
-                        .w(px(96.0))
+                        .w(px(108.0))
                         .gap_1()
                         .items_end()
                         .child(
@@ -100,7 +104,7 @@ fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context
                                 ),
                         )
                         .child(
-                            widgets::caption(format!("next {next}"), p)
+                            widgets::caption(locale.next_code(next), p)
                                 .text_size(px(10.0)),
                         ),
                 ),
@@ -110,6 +114,7 @@ fn card_row(index: usize, card: &AuthenticatorCard, p: Palette, cx: &mut Context
 
 /// Render the authenticator screen.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
     let cards = app
         .snapshot()
         .map(|snapshot| build_authenticator_cards(snapshot, app.now, ""))
@@ -117,22 +122,19 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
 
     let mut rows: Vec<AnyElement> = Vec::new();
     for (index, card) in cards.iter().enumerate() {
-        rows.push(card_row(index, card, p, cx));
+        rows.push(card_row(index, card, app, p, cx));
     }
     if rows.is_empty() {
         rows.push(
             widgets::card(p)
                 .gap_1()
                 .child(
-                    widgets::txt("No authenticators yet")
+                    widgets::txt(s.no_authenticators_title)
                         .text_size(px(14.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg),
                 )
-                .child(widgets::caption(
-                    "Import a Google Authenticator migration, an otpauth:// URI, or a Microsoft Authenticator CSV below.",
-                    p,
-                ))
+                .child(widgets::caption(s.no_authenticators_hint, p))
                 .into_any_element(),
         );
     }
@@ -148,7 +150,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         h_flex()
             .justify_between()
             .items_center()
-            .child(widgets::field_label("IMPORT AUTHENTICATORS", p))
+            .child(widgets::field_label(s.import_auth_heading, p))
             .child(widgets::caption("otpauth · migration · CSV", p)),
     );
     import_card = import_card
@@ -160,15 +162,12 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                     Button::new("otp-import-run")
                         .primary()
                         .xsmall()
-                        .label("Import")
+                        .label(s.btn_import)
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.import_otp(window, cx);
                         })),
                 )
-                .child(widgets::caption(
-                    "Supports otpauth://totp/…, otpauth-migration://offline?data=…, and Microsoft Authenticator CSV exports.",
-                    p,
-                )),
+                .child(widgets::caption(s.import_auth_caption, p)),
         );
     if let Some(body) = import_body {
         import_card = import_card.child(body);
@@ -188,7 +187,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .items_center()
                 .child(super::workspace::page_header(app, p))
                 .child(widgets::chip(
-                    format!("{} codes", cards.len()),
+                    app.locale.codes_count(cards.len()),
                     p.primary_fg,
                     p.primary,
                 )),

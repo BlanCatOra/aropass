@@ -6,6 +6,7 @@
 
 use aropass_core::CloudIdentityState;
 use aropass_crypto::compute_opt_in_device_fingerprint;
+#[cfg(test)]
 use aropass_sync_bw::BitwardenKdf;
 use aropass_view_logic::{
     PasswordGenOptions, WeaknessReason, evaluate_password, password_entropy_bits,
@@ -42,6 +43,7 @@ pub enum PasswordStrength {
     VeryStrong,
 }
 
+#[cfg(test)]
 impl PasswordStrength {
     /// Badge text.
     #[must_use]
@@ -248,6 +250,7 @@ impl ThemeSeed {
     }
 
     /// Button label drawn in the Appearance card.
+    #[cfg(test)]
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -276,16 +279,6 @@ impl SyncTab {
     /// Every tab, in display order (WebDAV first, matching the default).
     pub const ALL: [Self; 3] = [Self::WebDav, Self::Bitwarden, Self::Cloud];
 
-    /// Label drawn inside the tab button.
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::WebDav => "WebDAV",
-            Self::Bitwarden => "Bitwarden / Vaultwarden",
-            Self::Cloud => "Aropass Cloud",
-        }
-    }
-
     /// Stable element id used by GPUI state.
     #[must_use]
     pub const fn id(self) -> &'static str {
@@ -293,22 +286,6 @@ impl SyncTab {
             Self::WebDav => "sync-tab-webdav",
             Self::Bitwarden => "sync-tab-bitwarden",
             Self::Cloud => "sync-tab-cloud",
-        }
-    }
-
-    /// Short one-line explainer shown under the tab bar.
-    #[must_use]
-    pub const fn blurb(self) -> &'static str {
-        match self {
-            Self::WebDav => {
-                "Seal the vault with XChaCha20-Poly1305 and store only ciphertext on a WebDAV server you own."
-            }
-            Self::Bitwarden => {
-                "Log in with the master password your Vaultwarden or Bitwarden account already uses; every cipher is decrypted on this machine."
-            }
-            Self::Cloud => {
-                "Off by default. Opting in derives a local account UUID and a one-way device digest before any cloud request is allowed."
-            }
         }
     }
 }
@@ -336,17 +313,6 @@ impl AutoLockTimeout {
         Self::ThirtyMinutes,
     ];
 
-    /// Button label.
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::FiveMinutes => "5 min",
-            Self::FifteenMinutes => "15 min",
-            Self::ThirtyMinutes => "30 min",
-        }
-    }
-
     /// Stable element id used by GPUI state.
     #[must_use]
     pub const fn id(self) -> &'static str {
@@ -366,17 +332,6 @@ impl AutoLockTimeout {
             Self::FiveMinutes => Some(300),
             Self::FifteenMinutes => Some(900),
             Self::ThirtyMinutes => Some(1_800),
-        }
-    }
-
-    /// Human caption for the current selection.
-    #[must_use]
-    pub const fn caption(self) -> &'static str {
-        match self {
-            Self::Off => "The vault stays unlocked until you press “Lock vault”.",
-            Self::FiveMinutes => "Locks itself after 5 minutes without input.",
-            Self::FifteenMinutes => "Locks itself after 15 minutes without input.",
-            Self::ThirtyMinutes => "Locks itself after 30 minutes without input.",
         }
     }
 }
@@ -465,16 +420,10 @@ impl ClipboardGuard {
             false
         }
     }
-
-    /// Status-strip sentence for the active countdown.
-    #[must_use]
-    pub fn countdown_label(&self, now_ms: u64) -> Option<String> {
-        self.remaining_secs(now_ms)
-            .map(|left| format!("Clipboard clears in {left}s."))
-    }
 }
 
 /// Render validated KDF parameters returned by `prelogin`.
+#[cfg(test)]
 #[must_use]
 pub fn format_kdf_summary(kdf: BitwardenKdf) -> String {
     match kdf {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -42,6 +43,8 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLocaleManager
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -50,7 +53,10 @@ sealed interface ScannedOtpPayload {
     data class SingleOtp(val uri: String, val title: String, val username: String) : ScannedOtpPayload
 }
 
-fun parseScannedOtpPayload(rawValue: String): ScannedOtpPayload? {
+fun parseScannedOtpPayload(
+    rawValue: String,
+    fallbackTitle: String = "Scanned 2FA",
+): ScannedOtpPayload? {
     val trimmed = rawValue.trim()
     if (trimmed.isEmpty()) return null
     val lower = trimmed.lowercase()
@@ -64,7 +70,7 @@ fun parseScannedOtpPayload(rawValue: String): ScannedOtpPayload? {
         val labelIssuer = if (hasColon) label.substringBefore(':').trim() else ""
         val account = if (hasColon) label.substringAfter(':').trim() else label
         val queryIssuer = runCatching { parsed.getQueryParameter("issuer") }.getOrNull()?.trim().orEmpty()
-        val title = queryIssuer.ifBlank { labelIssuer }.ifBlank { account }.ifBlank { "Scanned 2FA" }
+        val title = queryIssuer.ifBlank { labelIssuer }.ifBlank { account }.ifBlank { fallbackTitle }
         return ScannedOtpPayload.SingleOtp(
             uri = trimmed,
             title = title,
@@ -150,6 +156,7 @@ fun QrScannerDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resContext = AppLocaleManager.localizedContext(context)
     val lifecycleOwner = LocalLifecycleOwner.current
     val mainExecutor = remember(context) { ContextCompat.getMainExecutor(context) }
 
@@ -175,11 +182,11 @@ fun QrScannerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Scan Authenticator QR") },
+        title = { Text(stringResource(R.string.qr_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Offline QR scanner supporting otpauth:// and otpauth-migration:// exports.",
+                    text = stringResource(R.string.qr_dialog_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -238,7 +245,7 @@ fun QrScannerDialog(
                                         imageAnalysis,
                                     )
                                 }.onFailure { err ->
-                                    cameraError = err.message ?: "Unable to start camera preview"
+                                    cameraError = err.message ?: resContext.getString(R.string.err_camera_preview)
                                 }
                             },
                             mainExecutor,
@@ -259,14 +266,14 @@ fun QrScannerDialog(
                     )
                 } else {
                     Text(
-                        text = "Camera permission is required to scan 2FA QR codes offline.",
+                        text = stringResource(R.string.qr_permission_hint),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(
                         onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Grant Camera Permission")
+                        Text(stringResource(R.string.btn_grant_camera))
                     }
                 }
 
@@ -282,7 +289,7 @@ fun QrScannerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

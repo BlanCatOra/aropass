@@ -11,6 +11,7 @@ use gpui_kit::{
 };
 
 use crate::app::{AropassApp, SyncStatus};
+use crate::i18n::Locale;
 use crate::logic::{SyncTab, truncate_digest};
 
 use super::palette::Palette;
@@ -43,14 +44,15 @@ fn emphasis(value: impl Into<gpui_kit::SharedString>, color: gpui_kit::Hsla) -> 
         .into_any_element()
 }
 
-fn status_banner(status: &SyncStatus, p: Palette) -> Option<AnyElement> {
+fn status_banner(status: &SyncStatus, locale: Locale, p: Palette) -> Option<AnyElement> {
+    let s = locale.s();
     match status {
         SyncStatus::Idle => None,
         SyncStatus::Testing => {
-            Some(widgets::banner("Contacting the server…", Tone::Info, p).into_any_element())
+            Some(widgets::banner(s.sync_testing, Tone::Info, p).into_any_element())
         }
         SyncStatus::Syncing => {
-            Some(widgets::banner("Working on a background runtime…", Tone::Info, p).into_any_element())
+            Some(widgets::banner(s.sync_working, Tone::Info, p).into_any_element())
         }
         SyncStatus::Success(message) => {
             Some(widgets::banner(message.clone(), Tone::Success, p).into_any_element())
@@ -61,8 +63,13 @@ fn status_banner(status: &SyncStatus, p: Palette) -> Option<AnyElement> {
     }
 }
 
-fn tab_button(tab: SyncTab, active: bool, cx: &mut Context<AropassApp>) -> AnyElement {
-    let mut button = Button::new(tab.id()).xsmall().label(tab.label());
+fn tab_button(
+    tab: SyncTab,
+    active: bool,
+    locale: Locale,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let mut button = Button::new(tab.id()).xsmall().label(locale.sync_tab_label(tab));
     if active {
         button = button.primary();
     }
@@ -76,7 +83,7 @@ fn tab_button(tab: SyncTab, active: bool, cx: &mut Context<AropassApp>) -> AnyEl
 fn tab_bar(app: &AropassApp, cx: &mut Context<AropassApp>) -> AnyElement {
     let mut bar = h_flex().w_full().min_w_0().gap_1().flex_wrap();
     for tab in SyncTab::ALL {
-        bar = bar.child(tab_button(tab, app.sync.tab == tab, cx));
+        bar = bar.child(tab_button(tab, app.sync.tab == tab, app.locale, cx));
     }
     bar.into_any_element()
 }
@@ -84,32 +91,54 @@ fn tab_bar(app: &AropassApp, cx: &mut Context<AropassApp>) -> AnyElement {
 // ------------------------------------------------------------------- WebDAV
 
 fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let locale = app.locale;
+    let s = locale.s();
     let panel = &app.sync.webdav;
     let busy = app.sync_busy();
     let mut form = widgets::card(p).w_full().min_w_0().gap_3();
 
     form = form
-        .child(field("SERVER URL", p, Input::new(&panel.url).id("sync-url")))
+        .child(field(
+            s.label_server_url,
+            p,
+            Input::new(&panel.url).id("sync-url"),
+        ))
         .child(
             h_flex()
                 .w_full()
                 .min_w_0()
                 .gap_3()
-                .child(field("USERNAME", p, Input::new(&panel.username).id("sync-user")))
-                .child(field("APP PASSWORD", p, Input::new(&panel.password).id("sync-pass")),)
+                .child(field(
+                    s.label_username,
+                    p,
+                    Input::new(&panel.username).id("sync-user"),
+                ))
+                .child(field(
+                    s.label_app_password,
+                    p,
+                    Input::new(&panel.password).id("sync-pass"),
+                )),
         )
         .child(
             h_flex()
                 .w_full()
                 .min_w_0()
                 .gap_3()
-                .child(field("APP FOLDER", p, Input::new(&panel.app_dir).id("sync-dir")))
-                .child(field("VAULT FILE", p, Input::new(&panel.filename).id("sync-file")),)
+                .child(field(
+                    s.label_app_folder,
+                    p,
+                    Input::new(&panel.app_dir).id("sync-dir"),
+                ))
+                .child(field(
+                    s.label_vault_file,
+                    p,
+                    Input::new(&panel.filename).id("sync-file"),
+                )),
         )
         .child(
             Switch::new("sync-insecure")
                 .checked(panel.allow_insecure)
-                .label("Allow plain HTTP (only for a LAN server you control)")
+                .label(s.switch_allow_http)
                 .on_change(cx.listener(|this, value: &bool, _window, cx| {
                     this.set_allow_insecure(*value, cx);
                 })),
@@ -123,7 +152,7 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                 .child(
                     Button::new("sync-test")
                         .xsmall()
-                        .label("Test Connection")
+                        .label(s.btn_test_connection)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.test_connection(cx);
                         })),
@@ -133,33 +162,25 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                         .primary()
                         .xsmall()
                         .disabled(busy)
-                        .label("Sync Now")
+                        .label(s.btn_sync_now)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.sync_now(cx);
                         })),
                 ),
         )
-        .child(note(
-            "Runs on a dedicated Tokio runtime; the UI thread never blocks on I/O or Argon2id.",
-            p,
-        ));
+        .child(note(s.webdav_runtime_note, p));
 
     if panel.allow_insecure {
         form = form.child(
-            widgets::banner(
-                "Plain HTTP is enabled: the WebDAV password travels unencrypted on the wire.",
-                Tone::Warning,
-                p,
-            )
-            .into_any_element(),
+            widgets::banner(s.webdav_plain_http_warning, Tone::Warning, p).into_any_element(),
         );
     }
-    if let Some(banner) = status_banner(&panel.status, p) {
+    if let Some(banner) = status_banner(&panel.status, locale, p) {
         form = form.child(banner);
     }
     if let Some(last) = panel.last_result.clone() {
         form = form.child(emphasis(
-            format!("Last WebDAV result: {last}"),
+            format!("{}{last}", s.last_webdav_prefix),
             p.muted_fg,
         ));
     }
@@ -168,12 +189,9 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
         .w_full()
         .min_w_0()
         .gap_1()
-        .child(widgets::field_label("PRIVACY", p))
-        .child(emphasis("Cloud identity stays Disabled", p.success))
-        .child(note(
-            "No account UUID, no device fingerprint, and no hardware digest is generated for WebDAV sync. The envelope is sealed with XChaCha20-Poly1305 before it leaves this machine, so the server only ever stores ciphertext.",
-            p,
-        ));
+        .child(widgets::field_label(s.privacy_heading, p))
+        .child(emphasis(s.cloud_identity_disabled_title, p.success))
+        .child(note(s.cloud_identity_disabled_note, p));
 
     v_flex()
         .w_full()
@@ -187,24 +205,22 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
 // ------------------------------------------------------- Bitwarden / Vaultwarden
 
 fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let locale = app.locale;
+    let s = locale.s();
     let panel = &app.sync.bitwarden;
     let busy = panel.status.is_busy();
     let mut form = widgets::card(p).w_full().min_w_0().gap_3();
 
     form = form
         .child(field(
-            "SERVER URL",
+            s.label_server_url,
             p,
             Input::new(&panel.server_url).id("bw-url"),
         ))
-        .child(note(
-            "Official cloud: https://vault.bitwarden.com or https://vault.bitwarden.eu. \
-             Self-hosted: https://bw.example.org with /identity and /api underneath.",
-            p,
-        ))
-        .child(field("EMAIL", p, Input::new(&panel.email).id("bw-email")))
+        .child(note(s.bw_url_note, p))
+        .child(field(s.label_email, p, Input::new(&panel.email).id("bw-email")))
         .child(field(
-            "MASTER PASSWORD",
+            s.label_master_password,
             p,
             Input::new(&panel.master_password).id("bw-password"),
         ))
@@ -214,12 +230,12 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
                 .min_w_0()
                 .gap_3()
                 .child(field(
-                    "2FA PROVIDER",
+                    s.label_2fa_provider,
                     p,
                     Input::new(&panel.two_factor_provider).id("bw-2fa-provider"),
                 ))
                 .child(field(
-                    "2FA TOKEN",
+                    s.label_2fa_token,
                     p,
                     Input::new(&panel.two_factor_token).id("bw-2fa-token"),
                 )),
@@ -227,7 +243,7 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
         .child(
             Switch::new("bw-loopback")
                 .checked(panel.allow_http_loopback)
-                .label("Allow plain HTTP on 127.0.0.1 / localhost (local Vaultwarden tests only)")
+                .label(s.switch_bw_loopback)
                 .on_change(cx.listener(|this, value: &bool, _window, cx| {
                     this.set_bw_allow_loopback(*value, cx);
                 })),
@@ -241,7 +257,7 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
                 .child(
                     Button::new("bw-kdf")
                         .xsmall()
-                        .label("Check KDF")
+                        .label(s.btn_check_kdf)
                         .disabled(busy)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.bitwarden_check_kdf(cx);
@@ -251,17 +267,14 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
                     Button::new("bw-sync")
                         .primary()
                         .xsmall()
-                        .label("Sync Bitwarden")
+                        .label(s.btn_sync_bitwarden)
                         .disabled(busy)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.bitwarden_sync(cx);
                         })),
                 ),
         )
-        .child(note(
-            "Prelogin validates the server KDF floor, then login, key unwrap, and GET /api/sync all run off the UI thread. Nothing is written back to Bitwarden.",
-            p,
-        ));
+        .child(note(s.bw_sync_note, p));
 
     if let Some(kdf) = panel.kdf_summary.clone() {
         form = form.child(emphasis(kdf, p.success));
@@ -269,12 +282,12 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
     if let Some(prompt) = panel.two_factor_prompt.clone() {
         form = form.child(widgets::banner(prompt, Tone::Warning, p).into_any_element());
     }
-    if let Some(banner) = status_banner(&panel.status, p) {
+    if let Some(banner) = status_banner(&panel.status, locale, p) {
         form = form.child(banner);
     }
     if let Some(last) = panel.last_result.clone() {
         form = form.child(emphasis(
-            format!("Last Bitwarden sync: {last}"),
+            format!("{}{last}", s.last_bw_prefix),
             p.muted_fg,
         ));
     }
@@ -283,12 +296,9 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
         .w_full()
         .min_w_0()
         .gap_1()
-        .child(widgets::field_label("WHAT THIS DOES", p))
-        .child(emphasis("Client-side decryption only", p.success))
-        .child(note(
-            "The master password and the unwrapped vault key never leave this process; only the derived master password hash is sent to /identity/connect/token.",
-            p,
-        ));
+        .child(widgets::field_label(s.bw_safety_heading, p))
+        .child(emphasis(s.bw_safety_title, p.success))
+        .child(note(s.bw_safety_note, p));
 
     v_flex()
         .w_full()
@@ -302,16 +312,14 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
 // ------------------------------------------------------------- opt-in cloud
 
 fn identity_summary(app: &AropassApp, p: Palette) -> AnyElement {
+    let s = app.locale.s();
     match &app.sync.cloud.identity {
         CloudIdentityState::Disabled => v_flex()
             .w_full()
             .min_w_0()
             .gap_1()
-            .child(emphasis("Disabled — no UUID, no digest", p.muted_fg))
-            .child(note(
-                "Until you flip the switch above, every cloud button refuses locally and no request is issued.",
-                p,
-            ))
+            .child(emphasis(s.cloud_identity_disabled_short, p.muted_fg))
+            .child(note(s.cloud_identity_disabled_desc, p))
             .into_any_element(),
         CloudIdentityState::Enabled {
             account_uuid,
@@ -320,9 +328,9 @@ fn identity_summary(app: &AropassApp, p: Palette) -> AnyElement {
             .w_full()
             .min_w_0()
             .gap_1()
-            .child(emphasis(format!("Account UUID {account_uuid}"), p.success))
+            .child(emphasis(format!("{}{account_uuid}", s.cloud_uuid_prefix), p.success))
             .child(note(
-                format!("Opt-in device digest {}", truncate_digest(opt_in_device_digest_hex)),
+                format!("{}{}", s.cloud_digest_prefix, truncate_digest(opt_in_device_digest_hex)),
                 p,
             ))
             .into_any_element(),
@@ -330,6 +338,8 @@ fn identity_summary(app: &AropassApp, p: Palette) -> AnyElement {
 }
 
 fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let locale = app.locale;
+    let s = locale.s();
     let panel = &app.sync.cloud;
     let enabled = panel.identity.is_enabled();
     let busy = panel.status.is_busy();
@@ -344,9 +354,9 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .min_w_0()
                 .justify_between()
                 .items_center()
-                .child(widgets::field_label("OPT-IN", p))
+                .child(widgets::field_label(s.cloud_optin_heading, p))
                 .child(widgets::chip(
-                    if enabled { "ENABLED" } else { "DISABLED" },
+                    if enabled { s.chip_enabled } else { s.chip_disabled },
                     if enabled { p.success } else { p.muted_fg },
                     p.muted,
                 )),
@@ -354,24 +364,21 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .child(
             Switch::new("cloud-optin")
                 .checked(enabled)
-                .label("Enable Aropass Cloud Sync (Opt-In)")
+                .label(s.switch_cloud_optin)
                 .on_change(cx.listener(|this, value: &bool, _window, cx| {
                     this.set_cloud_enabled(*value, cx);
                 })),
         )
         .child(identity_summary(app, p))
-        .child(note(
-            "Opting in derives a deterministic account UUID plus a one-way BLAKE3 device digest. Switching it off drops both immediately.",
-            p,
-        ));
+        .child(note(s.cloud_optin_note, p));
 
     let pricing = widgets::card(p)
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label("PRICING", p))
+        .child(widgets::field_label(s.cloud_pricing_heading, p))
         .child(field(
-            "CLOUD BASE URL",
+            s.label_cloud_base_url,
             p,
             Input::new(&panel.base_url).id("cloud-url"),
         ))
@@ -384,16 +391,13 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(
                     Button::new("cloud-pricing")
                         .xsmall()
-                        .label("Check Geo Pricing")
+                        .label(s.btn_check_geo_pricing)
                         .disabled(busy)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.cloud_check_pricing(cx);
                         })),
                 )
-                .child(note(
-                    "Public quote: zero PII, works before opting in ($1.99/mo or ¥5.99/mo equivalents).",
-                    p,
-                )),
+                .child(note(s.cloud_pricing_note, p)),
         );
     let mut pricing = pricing;
     if let Some(quote) = panel.plan_quote.clone() {
@@ -404,9 +408,9 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label("ENTITLEMENT", p))
+        .child(widgets::field_label(s.cloud_entitlement_heading, p))
         .child(field(
-            "INVITATION / REFERRAL CODE",
+            s.label_invite_code,
             p,
             Input::new(&panel.invite_code).id("cloud-invite"),
         ))
@@ -419,7 +423,7 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(
                     Button::new("cloud-activate")
                         .xsmall()
-                        .label("Activate Trial")
+                        .label(s.btn_activate_trial)
                         .disabled(busy || !enabled)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.cloud_activate(cx);
@@ -428,17 +432,14 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(
                     Button::new("cloud-status")
                         .xsmall()
-                        .label("Check Status")
+                        .label(s.btn_check_status)
                         .disabled(busy || !enabled)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.cloud_status(cx);
                         })),
                 ),
         )
-        .child(note(
-            "Activation needs the opt-in switch; the invitation code is attached only when you press Activate Trial.",
-            p,
-        ));
+        .child(note(s.cloud_entitlement_note, p));
     let mut entitlement = entitlement;
     if let Some(text) = panel.entitlement.clone() {
         entitlement = entitlement.child(emphasis(text, p.success));
@@ -448,9 +449,9 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label("REDEEM", p))
+        .child(widgets::field_label(s.cloud_redeem_heading, p))
         .child(field(
-            "REDEMPTION / PROMO CODE",
+            s.label_redeem_code,
             p,
             Input::new(&panel.redeem_code).id("cloud-redeem"),
         ))
@@ -463,23 +464,20 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(
                     Button::new("cloud-redeem-run")
                         .xsmall()
-                        .label("Redeem Code")
+                        .label(s.btn_redeem_code)
                         .disabled(busy || !enabled)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.cloud_redeem(cx);
                         })),
                 )
-                .child(note(
-                    "Crockford-base32 codes from Afdian and X promo codes both land here.",
-                    p,
-                )),
+                .child(note(s.cloud_redeem_note, p)),
         );
 
     let transfer = widgets::card(p)
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label("VAULT TRANSFER", p))
+        .child(widgets::field_label(s.cloud_transfer_heading, p))
         .child(
             h_flex()
                 .w_full()
@@ -489,7 +487,7 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(
                     Button::new("cloud-pull")
                         .xsmall()
-                        .label("Pull Cloud")
+                        .label(s.btn_pull_cloud)
                         .disabled(busy || !enabled)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.cloud_pull(cx);
@@ -499,20 +497,17 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                     Button::new("cloud-push")
                         .primary()
                         .xsmall()
-                        .label("Push Sync Now")
+                        .label(s.btn_push_sync_now)
                         .disabled(busy || !enabled)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.cloud_push(cx);
                         })),
                 ),
         )
-        .child(note(
-            "Pull decrypts the AROP envelope locally and LWW-merges it; Push seals locally, retries 412 with a remote merge, and keeps the local vault authoritative on conflicts.",
-            p,
-        ));
+        .child(note(s.cloud_transfer_note, p));
     let mut transfer = transfer;
     if let Some(etag) = panel.etag.clone() {
-        transfer = transfer.child(emphasis(format!("Last known remote etag {etag}"), p.muted_fg));
+        transfer = transfer.child(emphasis(format!("{}{etag}", s.last_etag_prefix), p.muted_fg));
     }
 
     let mut body = v_flex()
@@ -528,7 +523,7 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
     if let Some(notice) = panel.expiry_notice.clone() {
         body = body.child(widgets::banner(notice, Tone::Warning, p).into_any_element());
     }
-    if let Some(banner) = status_banner(&panel.status, p) {
+    if let Some(banner) = status_banner(&panel.status, locale, p) {
         body = body.child(banner);
     }
     body.into_any_element()
@@ -536,6 +531,8 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
 
 /// Render the multi-backend Sync Center.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let locale = app.locale;
+    let s = locale.s();
     let body = match app.sync.tab {
         SyncTab::WebDav => webdav_body(app, p, cx),
         SyncTab::Bitwarden => bitwarden_body(app, p, cx),
@@ -558,14 +555,18 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .gap_3()
                 .child(super::workspace::page_header(app, p))
                 .child(widgets::chip(
-                    if cloud_enabled { "CLOUD OPT-IN" } else { "E2EE · LOCAL" },
+                    if cloud_enabled {
+                        s.sync_chip_cloud_optin
+                    } else {
+                        s.sync_chip_e2ee_local
+                    },
                     p.primary_fg,
                     p.primary,
                 )),
         )
         .child(widgets::divider(p))
         .child(tab_bar(app, cx))
-        .child(note(app.sync.tab.blurb(), p))
+        .child(note(locale.sync_tab_blurb(app.sync.tab), p))
         .child(
             div()
                 .id("sync-scroll")

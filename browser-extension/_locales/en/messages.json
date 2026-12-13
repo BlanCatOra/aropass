@@ -1,0 +1,132 @@
+{
+  "extName": {
+    "message": "Aropass Browser Companion"
+  },
+  "extDescription": {
+    "message": "Zero-knowledge autofill & TOTP companion backed by local Aropass Native Messaging."
+  },
+  "extTitle": {
+    "message": "Aropass"
+  },
+  "locked": {
+    "message": "Locked"
+  },
+  "lockBtn": {
+    "message": "Lock"
+  },
+  "unlockHint": {
+    "message": "Unlock your local .aropass vault over Native Messaging."
+  },
+  "vaultFileLabel": {
+    "message": "Vault file"
+  },
+  "vaultPathPlaceholder": {
+    "message": "Path to your .aropass vault file"
+  },
+  "masterPasswordLabel": {
+    "message": "Master password"
+  },
+  "masterPasswordPlaceholder": {
+    "message": "Master password"
+  },
+  "unlockBtn": {
+    "message": "Unlock vault"
+  },
+  "itemsCount": {
+    "message": "$COUNT$ items",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "originPrefix": {
+    "message": "Origin: $ORIGIN$",
+    "placeholders": {
+      "origin": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMatches": {
+    "message": "No matching entries for this origin."
+  },
+  "noUsername": {
+    "message": "(no username)"
+  },
+  "totpLine": {
+    "message": "2FA: $CODE$ ($SECS$s)",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      },
+      "secs": {
+        "content": "$2"
+      }
+    }
+  },
+  "fillBtn": {
+    "message": "Fill"
+  },
+  "filledStatus": {
+    "message": "Filled $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "Fill failed"
+  },
+  "quickPassword": {
+    "message": "Quick password"
+  },
+  "generateBtn": {
+    "message": "Generate 20c"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ ($BITS$ bits)",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "Generated password copied to clipboard."
+  },
+  "nativeFailed": {
+    "message": "Native messaging failed"
+  },
+  "nativeDisconnected": {
+    "message": "Native host disconnected"
+  },
+  "noActiveTab": {
+    "message": "No active tab found"
+  },
+  "vaultLocked": {
+    "message": "Vault is locked"
+  },
+  "credentialMissing": {
+    "message": "Matching credential no longer available"
+  },
+  "unknownAction": {
+    "message": "Unknown action"
+  },
+  "langLabel": {
+    "message": "Language"
+  },
+  "langAuto": {
+    "message": "Auto"
+  },
+  "langZhCn": {
+    "message": "简体中文"
+  },
+  "langEn": {
+    "message": "English"
+  }
+}

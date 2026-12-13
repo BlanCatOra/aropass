@@ -1,6 +1,9 @@
+const { t, applyI18n, getLangPreference, setLangPreference } = window.AropassI18n;
+
 const unlockView = document.getElementById("unlock-view");
 const vaultView = document.getElementById("vault-view");
 const badge = document.getElementById("badge");
+const langSelect = document.getElementById("lang-select");
 const lockBtn = document.getElementById("lock-btn");
 const unlockBtn = document.getElementById("unlock-btn");
 const unlockErr = document.getElementById("unlock-err");
@@ -14,7 +17,7 @@ function rpc(payload) {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({ action: "rpc", payload }, (res) => {
       if (!res?.ok) {
-        reject(new Error(res?.error || "Native messaging failed"));
+        reject(new Error(res?.error || t("nativeFailed")));
         return;
       }
       resolve(res.data);
@@ -29,13 +32,13 @@ async function refreshView() {
       unlockView.hidden = true;
       vaultView.hidden = false;
       lockBtn.hidden = false;
-      badge.textContent = `${st.active_entries} items`;
+      badge.textContent = t("itemsCount", st.active_entries);
       await loadMatches();
     } else {
       unlockView.hidden = false;
       vaultView.hidden = true;
       lockBtn.hidden = true;
-      badge.textContent = "Locked";
+      badge.textContent = t("locked");
     }
   } catch (err) {
     unlockView.hidden = false;
@@ -49,7 +52,7 @@ async function loadMatches() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.url) return;
   const origin = new URL(tab.url).origin;
-  originLine.textContent = `Origin: ${origin}`;
+  originLine.textContent = t("originPrefix", origin);
   const resp = await rpc({
     type: "match_credentials",
     origin,
@@ -59,7 +62,7 @@ async function loadMatches() {
   if (resp.type !== "matches" || resp.credentials.length === 0) {
     const empty = document.createElement("p");
     empty.className = "hint";
-    empty.textContent = "No matching entries for this origin.";
+    empty.textContent = t("noMatches");
     matchesEl.appendChild(empty);
     return;
   }
@@ -74,22 +77,22 @@ async function loadMatches() {
     title.textContent = cred.title;
     const sub = document.createElement("div");
     sub.className = "card-sub";
-    sub.textContent = cred.username || "(no username)";
+    sub.textContent = cred.username || t("noUsername");
     meta.append(title, sub);
 
     if (cred.totp_code) {
       const otp = document.createElement("div");
       otp.className = "card-otp";
-      otp.textContent = `2FA: ${cred.totp_code} (${cred.remaining_seconds ?? 30}s)`;
+      otp.textContent = t("totpLine", cred.totp_code, cred.remaining_seconds ?? 30);
       meta.appendChild(otp);
     }
 
     const fillBtn = document.createElement("button");
     fillBtn.className = "btn-ghost";
-    fillBtn.textContent = "Fill";
+    fillBtn.textContent = t("fillBtn");
     fillBtn.addEventListener("click", () => {
       chrome.runtime.sendMessage({ action: "autofill", entryId: cred.entry_id }, (res) => {
-        statusEl.textContent = res?.ok ? `Filled ${cred.title}` : res?.error || "Fill failed";
+        statusEl.textContent = res?.ok ? t("filledStatus", cred.title) : res?.error || t("fillFailed");
       });
     });
 
@@ -138,10 +141,18 @@ genBtn.addEventListener("click", async () => {
   });
   if (resp.type === "generated_password") {
     genOut.hidden = false;
-    genOut.textContent = `${resp.value} (${Math.round(resp.entropy_bits)} bits)`;
+    genOut.textContent = t("entropyBits", resp.value, Math.round(resp.entropy_bits));
     await navigator.clipboard.writeText(resp.value);
-    statusEl.textContent = "Generated password copied to clipboard.";
+    statusEl.textContent = t("copiedStatus");
   }
 });
 
+langSelect.value = getLangPreference();
+langSelect.addEventListener("change", () => {
+  setLangPreference(langSelect.value);
+  applyI18n();
+  refreshView();
+});
+
+applyI18n();
 refreshView();

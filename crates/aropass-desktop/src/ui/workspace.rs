@@ -10,6 +10,7 @@ use gpui_kit::{
 };
 
 use crate::app::{AropassApp, View};
+use crate::i18n::LanguagePreference;
 
 use super::palette::Palette;
 use super::{authenticator, detail, list, settings, sync_panel, watchtower, widgets};
@@ -22,10 +23,41 @@ const NAV_VIEWS: [View; 5] = [
     View::Settings,
 ];
 
+/// Compact segmented language switcher reused on Unlock and Vault & Tools screens.
+pub fn language_switcher(
+    prefix: &'static str,
+    app: &AropassApp,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let mut row = h_flex().gap_1().flex_wrap();
+    for pref in LanguagePreference::ALL {
+        let active = app.lang_pref == pref;
+        let id: &'static str = match (prefix, pref) {
+            ("unlock", LanguagePreference::System) => "unlock-lang-system",
+            ("unlock", LanguagePreference::ZhCn) => "unlock-lang-zh",
+            ("unlock", LanguagePreference::En) => "unlock-lang-en",
+            (_, LanguagePreference::System) => "settings-lang-system",
+            (_, LanguagePreference::ZhCn) => "settings-lang-zh",
+            (_, LanguagePreference::En) => "settings-lang-en",
+        };
+        let mut button = Button::new(id).xsmall().label(pref.label(app.locale));
+        if active {
+            button = button.primary();
+        }
+        row = row.child(button.on_click(cx.listener(
+            move |this, _: &ClickEvent, window, cx| {
+                this.set_language(pref, window, cx);
+            },
+        )));
+    }
+    row.into_any_element()
+}
+
 fn nav_row(
     index: usize,
     view: View,
     active: bool,
+    app: &AropassApp,
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
@@ -54,7 +86,7 @@ fn nav_row(
         )
         .child(widgets::txt(glyph).text_size(px(13.0)).text_color(fg))
         .child(
-            widgets::txt(view.label())
+            widgets::txt(app.locale.view_label(view))
                 .flex_1()
                 .min_w_0()
                 .text_size(px(13.0))
@@ -75,24 +107,24 @@ fn nav_row(
 }
 
 fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
     let mut nav = v_flex().w_full().gap_1();
     for (index, view) in NAV_VIEWS.iter().enumerate() {
-        nav = nav.child(nav_row(index, *view, app.view == *view, p, cx));
+        nav = nav.child(nav_row(index, *view, app.view == *view, app, p, cx));
     }
 
     let vault_line = match app.session.as_ref() {
         Some(session) => match session.path.as_ref() {
             Some(path) => path.display().to_string(),
-            None => String::from("Demo vault · memory only"),
+            None => String::from(s.demo_vault_memory_only),
         },
-        None => String::from("Locked"),
+        None => String::from(s.locked),
     };
 
-    let entry_badge = app
+    let entry_count = app
         .session
         .as_ref()
-        .map(|session| session.active_entry_count().to_string())
-        .unwrap_or_else(|| String::from("0"));
+        .map_or(0, |session| session.active_entry_count());
 
     v_flex()
         .h_full()
@@ -109,13 +141,13 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                 .px_2()
                 .child(div().w(px(9.0)).h(px(9.0)).rounded_full().bg(p.primary))
                 .child(
-                    widgets::txt("Aropass")
+                    widgets::txt(s.app_name)
                         .text_size(px(15.0))
                         .font_weight(gpui_kit::FontWeight::BOLD)
                         .text_color(p.sidebar_fg),
                 )
                 .child(widgets::chip(
-                    format!("{entry_badge} items"),
+                    app.locale.items_count(entry_count),
                     p.on_primary_container,
                     p.primary_container,
                 )),
@@ -131,10 +163,10 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
         .child(
             v_flex()
                 .gap_1()
-                .child(widgets::field_label("KEYBOARD", p))
-                .child(widgets::caption("Ctrl+L lock · Ctrl+F search", p).text_size(px(10.0)))
-                .child(widgets::caption("Ctrl+N new · Ctrl+1–5 views", p).text_size(px(10.0)))
-                .child(widgets::caption("Esc cancels an open editor", p).text_size(px(10.0))),
+                .child(widgets::field_label(s.keyboard_heading, p))
+                .child(widgets::caption(s.shortcut_lock_search, p).text_size(px(10.0)))
+                .child(widgets::caption(s.shortcut_new_views, p).text_size(px(10.0)))
+                .child(widgets::caption(s.shortcut_esc, p).text_size(px(10.0))),
         )
         .child(widgets::divider(p))
         .child(
@@ -143,7 +175,7 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                 .child(
                     Switch::new("theme-toggle")
                         .checked(app.dark)
-                        .label("Dark mode")
+                        .label(s.dark_mode)
                         .on_change(cx.listener(|this, checked: &bool, _window, cx| {
                             this.set_dark(*checked, cx);
                         })),
@@ -151,16 +183,13 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                 .child(
                     Button::new("lock-vault")
                         .danger()
-                        .label("Lock vault")
+                        .label(s.lock_vault)
                         .w_full()
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.lock(window, cx);
                         })),
                 )
-                .child(widgets::caption(
-                    "Locking wipes the decrypted snapshot and drops the master password.",
-                    p,
-                )),
+                .child(widgets::caption(s.lock_vault_caption, p)),
         )
         .into_any_element()
 }
@@ -210,13 +239,14 @@ pub fn page_header(app: &AropassApp, p: Palette) -> impl IntoElement {
         .flex_1()
         .min_w_0()
         .gap_1()
-        .child(widgets::heading(app.view.label(), p))
-        .child(widgets::caption(app.view.subtitle(), p).min_w_0())
+        .child(widgets::heading(app.locale.view_label(app.view), p))
+        .child(widgets::caption(app.locale.view_subtitle(app.view), p).min_w_0())
 }
 
 /// Status strip shown at the bottom of every screen, with an inline
 /// "Clear now" control while the clipboard auto-clear countdown runs.
 pub fn status_strip(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
     let message = app.status.clone();
     let countdown = app.clipboard.remaining_secs(app.now_millis());
     if message.is_none() && countdown.is_none() {
@@ -248,7 +278,7 @@ pub fn status_strip(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) 
         strip = strip.child(
             Button::new("clipboard-clear-now")
                 .xsmall()
-                .label("Clear now")
+                .label(s.clear_now)
                 .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                     this.clear_clipboard_now(cx);
                 })),

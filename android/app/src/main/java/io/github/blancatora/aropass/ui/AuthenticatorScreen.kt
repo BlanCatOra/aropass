@@ -26,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.theme.OtpCodeTextStyle
 import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiOtpCodeView
@@ -59,19 +61,19 @@ fun AuthenticatorScreen(
             ) {
                 Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Scan QR")
+                Text(stringResource(R.string.btn_scan_qr), maxLines = 1)
             }
             FilledTonalButton(
                 onClick = onImportGoogleClick,
                 modifier = Modifier.weight(0.9f),
             ) {
-                Text("Google")
+                Text(stringResource(R.string.btn_import_google_short), maxLines = 1)
             }
             FilledTonalButton(
                 onClick = onImportMsCsvClick,
                 modifier = Modifier.weight(0.9f),
             ) {
-                Text("MS CSV")
+                Text(stringResource(R.string.btn_import_ms_csv_short), maxLines = 1)
             }
         }
 
@@ -83,10 +85,13 @@ fun AuthenticatorScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text("No authenticator accounts", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.auth_empty_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Scan a QR code or import from Google or Microsoft Authenticator.",
+                    text = stringResource(R.string.auth_empty_hint),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -136,7 +141,11 @@ fun AuthenticatorScreen(
                                 )
                                 card.nextCode?.let { next ->
                                     Text(
-                                        text = "Next: $next · ${card.remainingSeconds}s",
+                                        text = stringResource(
+                                            R.string.auth_next_countdown,
+                                            next,
+                                            card.remainingSeconds.toInt(),
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -147,7 +156,10 @@ fun AuthenticatorScreen(
                                     clipboard.setText(AnnotatedString(card.code))
                                 },
                             ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy OTP code")
+                                Icon(
+                                    Icons.Rounded.ContentCopy,
+                                    contentDescription = stringResource(R.string.cd_copy_otp_code),
+                                )
                             }
                         }
                     }

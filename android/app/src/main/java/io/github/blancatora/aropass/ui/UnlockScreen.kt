@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -29,9 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.i18n.AppLanguage
 
 @Composable
 fun UnlockScreen(
@@ -39,6 +43,8 @@ fun UnlockScreen(
     busy: Boolean,
     biometricReady: Boolean,
     errorMessage: String?,
+    selectedLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onCreateVault: (String) -> Unit,
     onUnlock: (String) -> Unit,
     onBiometricUnlock: () -> Unit,
@@ -50,120 +56,137 @@ fun UnlockScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Box(
+        Box(modifier = Modifier.fillMaxSize()) {
+            LanguageSelectorPills(
+                selectedLanguage = selectedLanguage,
+                onSelectLanguage = onSelectLanguage,
                 modifier = Modifier
-                    .size(56.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = "Aropass",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (vaultExists) "Unlock your local encrypted vault" else "Create a zero-knowledge local vault",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Master Password") },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.small,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(
+                        if (vaultExists) R.string.unlock_subtitle_existing else R.string.unlock_subtitle_new,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
-                    if (!vaultExists) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
                         OutlinedTextField(
-                            value = confirmPassword,
-                            onValueChange = { confirmPassword = it },
-                            label = { Text("Confirm Master Password") },
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text(stringResource(R.string.master_password_label)) },
                             singleLine = true,
                             shape = MaterialTheme.shapes.small,
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth(),
                         )
-                    }
 
-                    if (!errorMessage.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = errorMessage,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        if (!vaultExists) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = confirmPassword,
+                                onValueChange = { confirmPassword = it },
+                                label = { Text(stringResource(R.string.confirm_master_password_label)) },
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.small,
+                                visualTransformation = PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                        if (!errorMessage.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = errorMessage,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                )
+                            }
+                        }
 
-                    Button(
-                        enabled = !busy && password.isNotEmpty() && (vaultExists || password == confirmPassword),
-                        onClick = {
-                            val pw = password
-                            password = ""
-                            confirmPassword = ""
-                            if (vaultExists) onUnlock(pw) else onCreateVault(pw)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                    ) {
-                        Text(if (vaultExists) "Unlock Vault" else "Create Local Vault")
-                    }
+                        Spacer(modifier = Modifier.height(18.dp))
 
-                    if (vaultExists && biometricReady) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        FilledTonalButton(
-                            enabled = !busy,
-                            onClick = onBiometricUnlock,
+                        Button(
+                            enabled = !busy && password.isNotEmpty() && (vaultExists || password == confirmPassword),
+                            onClick = {
+                                val pw = password
+                                password = ""
+                                confirmPassword = ""
+                                if (vaultExists) onUnlock(pw) else onCreateVault(pw)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Fingerprint,
-                                contentDescription = null,
+                            Text(
+                                stringResource(
+                                    if (vaultExists) R.string.btn_unlock_vault else R.string.btn_create_vault,
+                                ),
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Unlock with Biometrics")
+                        }
+
+                        if (vaultExists && biometricReady) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            FilledTonalButton(
+                                enabled = !busy,
+                                onClick = onBiometricUnlock,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Fingerprint,
+                                    contentDescription = null,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.btn_unlock_biometric))
+                            }
                         }
                     }
                 }
