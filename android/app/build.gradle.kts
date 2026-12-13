@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.blancatora.aropass"
         minSdk = 26
         targetSdk = 35
-        versionCode = 700
-        versionName = "0.7.0"
+        versionCode = 701
+        versionName = "0.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
