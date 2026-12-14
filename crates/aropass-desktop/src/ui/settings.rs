@@ -4,6 +4,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Disableable, Sizable, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
@@ -26,7 +27,10 @@ fn field(label: &'static str, p: Palette, input: impl IntoElement) -> AnyElement
 }
 
 fn note(text: impl Into<gpui_kit::SharedString>, p: Palette) -> AnyElement {
-    widgets::caption(text, p).w_full().min_w_0().into_any_element()
+    widgets::caption(text, p)
+        .w_full()
+        .min_w_0()
+        .into_any_element()
 }
 
 fn status_banner(status: &ImportStatus, p: Palette) -> Option<AnyElement> {
@@ -118,7 +122,6 @@ fn appearance_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
                     p.primary_container,
                 )),
         )
-        .child(widgets::caption(s.appearance_caption, p))
         .child(seeds)
         .child(
             h_flex()
@@ -168,8 +171,30 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
                 .justify_between()
                 .items_center()
                 .child(widgets::field_label(s.import_export_heading, p))
-                .child(widgets::chip("JSON · CSV", p.primary_fg, p.primary)),
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(widgets::chip("JSON · CSV", p.primary_fg, p.primary))
+                        .child(widgets::help_icon_button(
+                            "import-export-help",
+                            "import-export",
+                            app.active_help_topic == Some("import-export"),
+                            p,
+                            cx,
+                        )),
+                ),
         )
+        .when(app.active_help_topic == Some("import-export"), |this| {
+            this.child(widgets::help_popover_box(
+                &[
+                    s.import_bw_note.into(),
+                    s.import_csv_note.into(),
+                    s.export_note.into(),
+                ],
+                p,
+            ))
+        })
         .child(widgets::divider(p))
         .child(field(
             s.label_bw_json_file,
@@ -182,22 +207,16 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
             Input::new(&tools.import_json_text).id("tools-json-text"),
         ))
         .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                    Button::new("tools-import-json")
-                        .primary()
-                        .xsmall()
-                        .label(s.btn_import_bw_json)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.import_bitwarden(cx);
-                        })),
-                )
-                .child(note(s.import_bw_note, p)),
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-json")
+                    .primary()
+                    .xsmall()
+                    .label(s.btn_import_bw_json)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_bitwarden(cx);
+                    })),
+            ),
         )
         .child(widgets::divider(p))
         .child(field(
@@ -211,21 +230,15 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
             Input::new(&tools.import_csv_text).id("tools-csv-text"),
         ))
         .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                    Button::new("tools-import-csv")
-                        .xsmall()
-                        .label(s.btn_import_browser_csv)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.import_browser_csv(cx);
-                        })),
-                )
-                .child(note(s.import_csv_note, p)),
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-csv")
+                    .xsmall()
+                    .label(s.btn_import_browser_csv)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_browser_csv(cx);
+                    })),
+            ),
         )
         .child(widgets::divider(p))
         .child(field(
@@ -234,21 +247,15 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
             Input::new(&tools.export_path).id("tools-export-path"),
         ))
         .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                    Button::new("tools-export")
-                        .xsmall()
-                        .label(s.btn_export_bw_json)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.export_bitwarden(cx);
-                        })),
-                )
-                .child(note(s.export_note, p)),
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-export")
+                    .xsmall()
+                    .label(s.btn_export_bw_json)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.export_bitwarden(cx);
+                    })),
+            ),
         );
 
     if let Some(banner) = status_banner(&tools.import_status, p) {
@@ -264,7 +271,10 @@ fn rotate_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
     let s = app.locale.s();
     let tools = &app.tools;
     let busy = matches!(tools.rotate_status, ImportStatus::Working(_));
-    let persistent = app.session.as_ref().is_some_and(|session| session.is_persistent());
+    let persistent = app
+        .session
+        .as_ref()
+        .is_some_and(|session| session.is_persistent());
 
     let mut card = widgets::card(p)
         .w_full()
@@ -277,12 +287,31 @@ fn rotate_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                 .justify_between()
                 .items_center()
                 .child(widgets::field_label(s.rotate_heading, p))
-                .child(widgets::chip(
-                    if persistent { s.chip_file_backed } else { s.chip_demo_memory },
-                    p.muted_fg,
-                    p.muted,
-                )),
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(widgets::chip(
+                            if persistent {
+                                s.chip_file_backed
+                            } else {
+                                s.chip_demo_memory
+                            },
+                            p.muted_fg,
+                            p.muted,
+                        ))
+                        .child(widgets::help_icon_button(
+                            "rotate-help",
+                            "rotate",
+                            app.active_help_topic == Some("rotate"),
+                            p,
+                            cx,
+                        )),
+                ),
         )
+        .when(app.active_help_topic == Some("rotate"), |this| {
+            this.child(widgets::help_popover_box(&[s.help_rotate_body.into()], p))
+        })
         .child(widgets::divider(p))
         .child(field(
             s.label_current_master_pw,
@@ -306,24 +335,17 @@ fn rotate_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                 )),
         )
         .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                    Button::new("tools-rotate")
-                        .primary()
-                        .xsmall()
-                        .label(s.btn_rotate_pw)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.rotate_master_password(window, cx);
-                        })),
-                )
-                .child(note(s.rotate_salt_note, p)),
-        )
-        .child(note(s.rotate_verify_note, p));
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-rotate")
+                    .primary()
+                    .xsmall()
+                    .label(s.btn_rotate_pw)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.rotate_master_password(window, cx);
+                    })),
+            ),
+        );
 
     if let Some(banner) = status_banner(&tools.rotate_status, p) {
         card = card.child(banner);
@@ -362,16 +384,35 @@ fn security_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> 
                 .justify_between()
                 .items_center()
                 .child(widgets::field_label(s.session_sec_heading, p))
-                .child(widgets::chip(
-                    if app.clipboard.enabled {
-                        s.chip_clipboard_armed
-                    } else {
-                        s.chip_clipboard_off
-                    },
-                    if app.clipboard.enabled { p.success } else { p.muted_fg },
-                    p.muted,
-                )),
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(widgets::chip(
+                            if app.clipboard.enabled {
+                                s.chip_clipboard_armed
+                            } else {
+                                s.chip_clipboard_off
+                            },
+                            if app.clipboard.enabled {
+                                p.success
+                            } else {
+                                p.muted_fg
+                            },
+                            p.muted,
+                        ))
+                        .child(widgets::help_icon_button(
+                            "session-help",
+                            "session",
+                            app.active_help_topic == Some("session"),
+                            p,
+                            cx,
+                        )),
+                ),
         )
+        .when(app.active_help_topic == Some("session"), |this| {
+            this.child(widgets::help_popover_box(&[s.help_session_body.into()], p))
+        })
         .child(widgets::divider(p))
         .child(widgets::field_label(s.autolock_heading, p))
         .child(lock_row)
@@ -384,23 +425,21 @@ fn security_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> 
                 .on_change(cx.listener(|this, value: &bool, _window, cx| {
                     this.set_clipboard_clear(*value, cx);
                 })),
-        )
-        .child(note(
-            locale.clipboard_armed_note(app.clipboard.clear_after_secs, countdown),
-            p,
-        ))
-        .child(note(s.timers_note, p));
+        );
 
     if let Some(left) = countdown {
         card = card.child(
-            widgets::banner(locale.clipboard_clears_in(left), Tone::Warning, p)
-                .into_any_element(),
+            widgets::banner(locale.clipboard_clears_in(left), Tone::Warning, p).into_any_element(),
         );
     }
     card.into_any_element()
 }
 
-fn browser_extension_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+fn browser_extension_card(
+    app: &AropassApp,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
     let locale = app.locale;
     let s = locale.s();
     let tools = &app.tools;
@@ -440,8 +479,31 @@ fn browser_extension_card(app: &AropassApp, p: Palette, cx: &mut Context<Aropass
                 .justify_between()
                 .items_center()
                 .child(widgets::field_label(s.browser_companion_heading, p))
-                .child(widgets::chip(s.chip_native_messaging, p.info, p.muted)),
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(widgets::chip(s.chip_native_messaging, p.info, p.muted))
+                        .child(widgets::help_icon_button(
+                            "native-host-help",
+                            "native-host",
+                            app.active_help_topic == Some("native-host"),
+                            p,
+                            cx,
+                        )),
+                ),
         )
+        .when(app.active_help_topic == Some("native-host"), |this| {
+            this.child(widgets::help_popover_box(
+                &[
+                    s.help_native_host_body.into(),
+                    locale
+                        .host_privacy_note(aropass_native_host::NATIVE_HOST_NAME)
+                        .into(),
+                ],
+                p,
+            ))
+        })
         .child(widgets::divider(p))
         .child(field(
             s.label_ext_id,
@@ -464,7 +526,11 @@ fn browser_extension_card(app: &AropassApp, p: Palette, cx: &mut Context<Aropass
                         .justify_between()
                         .items_center()
                         .child(widgets::caption(
-                            format!("{}{}", s.live_preview_prefix, locale.host_target_label(target)),
+                            format!(
+                                "{}{}",
+                                s.live_preview_prefix,
+                                locale.host_target_label(target)
+                            ),
                             p,
                         ))
                         .child(widgets::caption(s.preview_readonly_local, p)),
@@ -476,15 +542,13 @@ fn browser_extension_card(app: &AropassApp, p: Palette, cx: &mut Context<Aropass
                         .p_2()
                         .rounded(px(10.0))
                         .bg(p.surface_container_high)
-                        .child(
-                            widgets::txt(preview)
-                                .text_size(px(10.5))
-                                .text_color(if extension_id.trim().is_empty() {
-                                    p.warning
-                                } else {
-                                    p.fg
-                                }),
-                        ),
+                        .child(widgets::txt(preview).text_size(px(10.5)).text_color(
+                            if extension_id.trim().is_empty() {
+                                p.warning
+                            } else {
+                                p.fg
+                            },
+                        )),
                 ),
         )
         .child(
@@ -510,12 +574,7 @@ fn browser_extension_card(app: &AropassApp, p: Palette, cx: &mut Context<Aropass
                             this.copy_native_host_manifest(BrowserHostTarget::Firefox, cx);
                         })),
                 ),
-        )
-        .child(note(
-            locale.host_privacy_note(aropass_native_host::NATIVE_HOST_NAME),
-            p,
-        ))
-        .child(note(s.host_install_note, p));
+        );
 
     if let Some(banner) = status_banner(&tools.manifest_status, p) {
         card = card.child(banner);

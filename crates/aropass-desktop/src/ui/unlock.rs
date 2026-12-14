@@ -3,15 +3,16 @@
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex};
-use gpui_kit::{
-    AnyElement, ClickEvent, Context, IntoElement, ParentElement, Styled, div, px,
-};
+use gpui_kit::prelude::FluentBuilder;
+use gpui_kit::{AnyElement, ClickEvent, Context, IntoElement, ParentElement, Styled, div, px};
 
 use crate::app::AropassApp;
 use crate::logic::{UNLOCK_CARD_PAD, UNLOCK_CARD_W, UNLOCK_PRIMARY_MIN_W, unlock_content_w};
 
 use super::palette::Palette;
-use super::widgets::{Tone, banner, caption, chip, field_label, heading};
+use super::widgets::{
+    Tone, banner, chip, field_label, heading, help_icon_button, help_popover_box,
+};
 
 /// Render the first-run / locked screen.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
@@ -42,8 +43,31 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .child(super::workspace::language_switcher("unlock", app, cx)),
         )
         .child(div().h(px(2.0)))
-        .child(heading(s.unlock_heading, p))
-        .child(caption(s.unlock_desc, p))
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .child(heading(s.unlock_heading, p))
+                .child(help_icon_button(
+                    "unlock-help",
+                    "unlock",
+                    app.active_help_topic == Some("unlock"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("unlock"), |this| {
+            this.child(help_popover_box(
+                &[
+                    s.unlock_desc.into(),
+                    s.unlock_path_caption.into(),
+                    s.unlock_envelope_caption.into(),
+                ],
+                p,
+            ))
+        })
         .child(div().h(px(4.0)))
         .child(field_label(s.label_vault_file, p))
         .child(Input::new(&app.unlock_path).id("unlock-path"))
@@ -57,36 +81,30 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         card_body = card_body.child(banner(busy, Tone::Info, p));
     }
 
-    card_body = card_body
-        .child(div().h(px(4.0)))
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .child(
-                    Button::new("unlock-submit")
-                        .primary()
-                        .label(s.btn_unlock_or_create)
-                        .flex_1()
-                        .min_w(px(UNLOCK_PRIMARY_MIN_W))
-                        .on_click(
-                            cx.listener(|this, _: &ClickEvent, _window, cx| {
-                                this.unlock_clicked(cx);
-                            }),
-                        ),
-                )
-                .child(
-                    Button::new("unlock-demo")
-                        .label(s.btn_open_demo)
-                        .outline()
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.open_demo(window, cx);
-                        })),
-                ),
-        )
-        .child(caption(s.unlock_path_caption, p))
-        .child(caption(s.unlock_envelope_caption, p));
+    card_body = card_body.child(div().h(px(4.0))).child(
+        h_flex()
+            .w_full()
+            .min_w_0()
+            .gap_2()
+            .child(
+                Button::new("unlock-submit")
+                    .primary()
+                    .label(s.btn_unlock_or_create)
+                    .flex_1()
+                    .min_w(px(UNLOCK_PRIMARY_MIN_W))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.unlock_clicked(cx);
+                    })),
+            )
+            .child(
+                Button::new("unlock-demo")
+                    .label(s.btn_open_demo)
+                    .outline()
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.open_demo(window, cx);
+                    })),
+            ),
+    );
 
     v_flex()
         .size_full()

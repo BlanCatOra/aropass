@@ -55,28 +55,6 @@ impl Locale {
     }
 
     #[must_use]
-    pub const fn view_subtitle(self, view: View) -> &'static str {
-        match (self, view) {
-            (Self::En, View::Passwords) => "Logins, notes, and one-time codes",
-            (Self::En, View::Authenticator) => "Live codes for your accounts",
-            (Self::En, View::Watchtower) => "Weak, reused, and single-factor logins",
-            (Self::En, View::Sync) => {
-                "WebDAV, Bitwarden, and Aropass Cloud"
-            }
-            (Self::En, View::Settings) => {
-                "Import, export, appearance, and security"
-            }
-            (Self::ZhCn, View::Passwords) => "账号、备注和验证码",
-            (Self::ZhCn, View::Authenticator) => "账号的实时验证码",
-            (Self::ZhCn, View::Watchtower) => "弱密码、重复密码和没开双因素的账号",
-            (Self::ZhCn, View::Sync) => {
-                "WebDAV、Bitwarden 和 Aropass 云同步"
-            }
-            (Self::ZhCn, View::Settings) => "导入导出、外观和安全设置",
-        }
-    }
-
-    #[must_use]
     pub const fn theme_seed_label(self, seed: ThemeSeed) -> &'static str {
         match (self, seed) {
             (Self::En, ThemeSeed::AropassBlue) => "Aropass Blue",
@@ -145,18 +123,10 @@ impl Locale {
     #[must_use]
     pub const fn auto_lock_caption(self, timeout: AutoLockTimeout) -> &'static str {
         match (self, timeout) {
-            (Self::En, AutoLockTimeout::Off) => {
-                "Stays unlocked until you lock it."
-            }
-            (Self::En, AutoLockTimeout::FiveMinutes) => {
-                "Locks after 5 minutes without input."
-            }
-            (Self::En, AutoLockTimeout::FifteenMinutes) => {
-                "Locks after 15 minutes without input."
-            }
-            (Self::En, AutoLockTimeout::ThirtyMinutes) => {
-                "Locks after 30 minutes without input."
-            }
+            (Self::En, AutoLockTimeout::Off) => "Stays unlocked until you lock it.",
+            (Self::En, AutoLockTimeout::FiveMinutes) => "Locks after 5 minutes without input.",
+            (Self::En, AutoLockTimeout::FifteenMinutes) => "Locks after 15 minutes without input.",
+            (Self::En, AutoLockTimeout::ThirtyMinutes) => "Locks after 30 minutes without input.",
             (Self::ZhCn, AutoLockTimeout::Off) => "不会自动锁定，直到你手动锁定。",
             (Self::ZhCn, AutoLockTimeout::FiveMinutes) => "5 分钟没有操作就锁定。",
             (Self::ZhCn, AutoLockTimeout::FifteenMinutes) => "15 分钟没有操作就锁定。",
@@ -313,24 +283,6 @@ impl Locale {
                 format!("Clipboard clears {secs}s after copying.")
             }
             Self::ZhCn => format!("复制后 {secs} 秒自动清空剪贴板。"),
-        }
-    }
-
-    #[must_use]
-    pub fn clipboard_armed_note(self, total: u64, left: Option<u64>) -> String {
-        match (self, left) {
-            (Self::En, Some(l)) => {
-                format!("This copy clears in {l}s (limit {total}s).")
-            }
-            (Self::En, None) => {
-                format!("Copied passwords and codes are cleared after {total}s.")
-            }
-            (Self::ZhCn, Some(l)) => {
-                format!("这次复制会在 {l} 秒后清空（上限 {total} 秒）。")
-            }
-            (Self::ZhCn, None) => {
-                format!("复制的密码和验证码会在 {total} 秒后清空。")
-            }
         }
     }
 
@@ -500,9 +452,7 @@ impl Locale {
 
     pub fn cloud_enabled_status(self, account_uuid: &str, digest_short: &str) -> String {
         match self {
-            Self::En => format!(
-                "Cloud on · account {account_uuid} · device {digest_short}"
-            ),
+            Self::En => format!("Cloud on · account {account_uuid} · device {digest_short}"),
             Self::ZhCn => {
                 format!("云同步已开启 · 账号 {account_uuid} · 设备 {digest_short}")
             }
@@ -532,10 +482,14 @@ impl Locale {
     ) -> String {
         match self {
             Self::En => {
-                format!("Trial {days}d (+{bonus_days}d referral) · ends {expires_at} · code {referral_code}")
+                format!(
+                    "Trial {days}d (+{bonus_days}d referral) · ends {expires_at} · code {referral_code}"
+                )
             }
             Self::ZhCn => {
-                format!("试用 {days} 天（推荐加 {bonus_days} 天）· {expires_at} 到期 · 推荐码 {referral_code}")
+                format!(
+                    "试用 {days} 天（推荐加 {bonus_days} 天）· {expires_at} 到期 · 推荐码 {referral_code}"
+                )
             }
         }
     }
@@ -570,7 +524,12 @@ impl Locale {
         }
     }
 
-    pub fn cloud_redeemed_summary(self, outcome: &str, added_days: u32, paid_until: &str) -> String {
+    pub fn cloud_redeemed_summary(
+        self,
+        outcome: &str,
+        added_days: u32,
+        paid_until: &str,
+    ) -> String {
         match self {
             Self::En => format!("{outcome} · +{added_days} days · paid until {paid_until}"),
             Self::ZhCn => format!("{outcome} · 增加 {added_days} 天 · 付费至 {paid_until}"),
@@ -588,9 +547,9 @@ impl Locale {
             (Self::ZhCn, true) => {
                 format!("已合并 {remote_count} 个云端条目 · 套餐生效中")
             }
-            (Self::ZhCn, false) => format!(
-                "已合并 {remote_count} 个云端条目 · 套餐已过期，仍可下载"
-            ),
+            (Self::ZhCn, false) => {
+                format!("已合并 {remote_count} 个云端条目 · 套餐已过期，仍可下载")
+            }
         }
     }
 
@@ -605,7 +564,9 @@ impl Locale {
 
     pub fn cloud_expired_notice(self) -> &'static str {
         match self {
-            Self::En => "Your subscription expired. Cloud writes are paused, but unlocking, exporting, and pulling still work. Nothing was deleted.",
+            Self::En => {
+                "Your subscription expired. Cloud writes are paused, but unlocking, exporting, and pulling still work. Nothing was deleted."
+            }
             Self::ZhCn => "订阅已到期。云端写入暂停，但解锁、导出和拉取都还能用，数据没有删除。",
         }
     }
@@ -741,8 +702,7 @@ impl LanguagePreference {
 fn prefs_path() -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
-        let base = std::env::var_os("APPDATA")
-            .or_else(|| std::env::var_os("USERPROFILE"))?;
+        let base = std::env::var_os("APPDATA").or_else(|| std::env::var_os("USERPROFILE"))?;
         Some(PathBuf::from(base).join("Aropass").join("ui_prefs.json"))
     }
     #[cfg(not(target_os = "windows"))]
@@ -799,10 +759,6 @@ pub struct Strings {
     pub lang_label: &'static str,
     pub demo_vault_memory_only: &'static str,
     pub locked: &'static str,
-    pub keyboard_heading: &'static str,
-    pub shortcut_lock_search: &'static str,
-    pub shortcut_new_views: &'static str,
-    pub shortcut_esc: &'static str,
     pub dark_mode: &'static str,
     pub lock_vault: &'static str,
     pub lock_vault_caption: &'static str,
@@ -854,8 +810,6 @@ pub struct Strings {
     pub gen_heading: &'static str,
     pub gen_tab_password: &'static str,
     pub gen_tab_passphrase: &'static str,
-    pub gen_est_password: &'static str,
-    pub gen_est_passphrase: &'static str,
     pub gen_length: &'static str,
     pub gen_words: &'static str,
     pub gen_symbols: &'static str,
@@ -866,7 +820,6 @@ pub struct Strings {
     pub btn_use: &'static str,
     pub editor_new_title: &'static str,
     pub editor_edit_title: &'static str,
-    pub saved_encrypted_vault: &'static str,
     pub label_title: &'static str,
     pub label_authenticator: &'static str,
     pub editor_otp_hint: &'static str,
@@ -966,7 +919,6 @@ pub struct Strings {
     pub ph_cloud_redeem: &'static str,
 
     pub appearance_heading: &'static str,
-    pub appearance_caption: &'static str,
     pub chip_active: &'static str,
     pub chip_select: &'static str,
     pub light_dark_mode: &'static str,
@@ -990,14 +942,11 @@ pub struct Strings {
     pub label_new_master_pw: &'static str,
     pub label_confirm_new_pw: &'static str,
     pub btn_rotate_pw: &'static str,
-    pub rotate_salt_note: &'static str,
-    pub rotate_verify_note: &'static str,
     pub session_sec_heading: &'static str,
     pub chip_clipboard_armed: &'static str,
     pub chip_clipboard_off: &'static str,
     pub autolock_heading: &'static str,
     pub switch_clipboard_clear: &'static str,
-    pub timers_note: &'static str,
     pub browser_companion_heading: &'static str,
     pub chip_native_messaging: &'static str,
     pub label_ext_id: &'static str,
@@ -1006,7 +955,6 @@ pub struct Strings {
     pub preview_readonly_local: &'static str,
     pub btn_copy_chrome_manifest: &'static str,
     pub btn_copy_firefox_manifest: &'static str,
-    pub host_install_note: &'static str,
     pub ph_bw_json_inline: &'static str,
     pub ph_csv_inline: &'static str,
     pub ph_current_pw: &'static str,
@@ -1084,10 +1032,6 @@ pub const EN: Strings = Strings {
     lang_label: "Language",
     demo_vault_memory_only: "Demo · not saved",
     locked: "Locked",
-    keyboard_heading: "Keyboard shortcuts",
-    shortcut_lock_search: "Ctrl+L lock · Ctrl+F search",
-    shortcut_new_views: "Ctrl+N new · Ctrl+1–5 views",
-    shortcut_esc: "Esc closes the editor",
     dark_mode: "Dark mode",
     lock_vault: "Lock vault",
     lock_vault_caption: "Locking clears the decrypted copy and your master password from memory.",
@@ -1139,8 +1083,6 @@ pub const EN: Strings = Strings {
     gen_heading: "Generator",
     gen_tab_password: "Password",
     gen_tab_passphrase: "Passphrase",
-    gen_est_password: "based on length and character sets",
-    gen_est_passphrase: "based on word count and options",
     gen_length: "Length",
     gen_words: "Words",
     gen_symbols: "Symbols",
@@ -1151,7 +1093,6 @@ pub const EN: Strings = Strings {
     btn_use: "Use",
     editor_new_title: "New entry",
     editor_edit_title: "Edit entry",
-    saved_encrypted_vault: "Saved to the encrypted vault.",
     label_title: "Title",
     label_authenticator: "Authenticator key",
     editor_otp_hint: "Paste an otpauth:// link or a Base32 key.",
@@ -1251,7 +1192,6 @@ pub const EN: Strings = Strings {
     ph_cloud_redeem: "Redemption or promo code",
 
     appearance_heading: "Appearance",
-    appearance_caption: "Pick a color, then choose light or dark.",
     chip_active: "Active",
     chip_select: "Select",
     light_dark_mode: "Light / dark",
@@ -1275,14 +1215,11 @@ pub const EN: Strings = Strings {
     label_new_master_pw: "New password",
     label_confirm_new_pw: "Confirm new password",
     btn_rotate_pw: "Change password",
-    rotate_salt_note: "Re-encrypts the vault with a fresh salt and keeps an encrypted backup of the old file.",
-    rotate_verify_note: "Your current password is checked before anything is rewritten, so a typo can't damage the vault.",
     session_sec_heading: "Session security",
     chip_clipboard_armed: "Auto-clear on",
     chip_clipboard_off: "Auto-clear off",
     autolock_heading: "Auto-lock",
     switch_clipboard_clear: "Clear the clipboard after copying",
-    timers_note: "Both timers tick every second. Locking clears the decrypted copy and your master password.",
     browser_companion_heading: "Browser extension",
     chip_native_messaging: "Local connection",
     label_ext_id: "Extension ID",
@@ -1291,7 +1228,6 @@ pub const EN: Strings = Strings {
     preview_readonly_local: "Read-only · local",
     btn_copy_chrome_manifest: "Copy Chrome config",
     btn_copy_firefox_manifest: "Copy Firefox config",
-    host_install_note: "Put the copied JSON in the browser's NativeMessagingHosts folder. The host app sits next to aropass-desktop.exe.",
     ph_bw_json_inline: "…or paste the Bitwarden JSON here",
     ph_csv_inline: "…or paste Chrome / Edge / Firefox CSV here",
     ph_current_pw: "Current master password",
@@ -1369,10 +1305,6 @@ pub const ZH_CN: Strings = Strings {
     lang_label: "语言",
     demo_vault_memory_only: "演示库 · 不保存",
     locked: "已锁定",
-    keyboard_heading: "快捷键",
-    shortcut_lock_search: "Ctrl+L 锁定 · Ctrl+F 搜索",
-    shortcut_new_views: "Ctrl+N 新建 · Ctrl+1–5 切页",
-    shortcut_esc: "Esc 取消编辑",
     dark_mode: "深色模式",
     lock_vault: "锁定密码库",
     lock_vault_caption: "锁定会清掉内存里的解密内容和主密码。",
@@ -1424,8 +1356,6 @@ pub const ZH_CN: Strings = Strings {
     gen_heading: "密码生成器",
     gen_tab_password: "随机密码",
     gen_tab_passphrase: "密码短语",
-    gen_est_password: "按当前长度和字符类型估算",
-    gen_est_passphrase: "按当前词数和选项估算",
     gen_length: "长度",
     gen_words: "词数",
     gen_symbols: "符号",
@@ -1436,7 +1366,6 @@ pub const ZH_CN: Strings = Strings {
     btn_use: "使用",
     editor_new_title: "新建条目",
     editor_edit_title: "编辑条目",
-    saved_encrypted_vault: "已保存到加密密码库。",
     label_title: "标题",
     label_authenticator: "验证器密钥",
     editor_otp_hint: "粘贴 otpauth:// 链接或 Base32 密钥。",
@@ -1536,7 +1465,6 @@ pub const ZH_CN: Strings = Strings {
     ph_cloud_redeem: "兑换码或活动码",
 
     appearance_heading: "外观与语言",
-    appearance_caption: "先选主题色，再选深浅。",
     chip_active: "当前",
     chip_select: "选择",
     light_dark_mode: "深浅色",
@@ -1560,14 +1488,11 @@ pub const ZH_CN: Strings = Strings {
     label_new_master_pw: "新主密码",
     label_confirm_new_pw: "确认新主密码",
     btn_rotate_pw: "确认修改",
-    rotate_salt_note: "会用新的随机盐值重新加密，并保留一份加密的旧文件备份。",
-    rotate_verify_note: "改写文件前会先核对当前密码，输错也不会弄坏密码库。",
     session_sec_heading: "会话安全",
     chip_clipboard_armed: "自动清空已开启",
     chip_clipboard_off: "自动清空已关闭",
     autolock_heading: "自动锁定",
     switch_clipboard_clear: "复制后自动清空剪贴板",
-    timers_note: "两个倒计时都按秒计时，锁定时会清掉解密内容和主密码。",
     browser_companion_heading: "浏览器扩展",
     chip_native_messaging: "本地连接",
     label_ext_id: "扩展 ID",
@@ -1576,7 +1501,6 @@ pub const ZH_CN: Strings = Strings {
     preview_readonly_local: "只读 · 本机生成",
     btn_copy_chrome_manifest: "复制 Chrome 配置",
     btn_copy_firefox_manifest: "复制 Firefox 配置",
-    host_install_note: "把复制的 JSON 放进浏览器的 NativeMessagingHosts 文件夹。主程序和 aropass-desktop.exe 在同一目录。",
     ph_bw_json_inline: "…或把 Bitwarden JSON 粘贴到这里",
     ph_csv_inline: "…或把 Chrome / Edge / Firefox 的 CSV 粘贴到这里",
     ph_current_pw: "当前主密码",
@@ -1660,10 +1584,19 @@ mod tests {
         assert_eq!(Locale::from_tag("en-US"), Locale::En);
         assert_eq!(Locale::from_tag(""), Locale::En);
 
-        assert_eq!(LanguagePreference::System.resolve(Some("zh-CN")), Locale::ZhCn);
-        assert_eq!(LanguagePreference::System.resolve(Some("en-GB")), Locale::En);
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("zh-CN")),
+            Locale::ZhCn
+        );
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("en-GB")),
+            Locale::En
+        );
         assert_eq!(LanguagePreference::En.resolve(Some("zh-CN")), Locale::En);
-        assert_eq!(LanguagePreference::ZhCn.resolve(Some("en-US")), Locale::ZhCn);
+        assert_eq!(
+            LanguagePreference::ZhCn.resolve(Some("en-US")),
+            Locale::ZhCn
+        );
     }
 
     #[test]

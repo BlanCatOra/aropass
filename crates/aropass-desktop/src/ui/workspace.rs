@@ -44,11 +44,11 @@ pub fn language_switcher(
         if active {
             button = button.primary();
         }
-        row = row.child(button.on_click(cx.listener(
-            move |this, _: &ClickEvent, window, cx| {
+        row = row.child(
+            button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.set_language(pref, window, cx);
-            },
-        )));
+            })),
+        );
     }
     row.into_any_element()
 }
@@ -61,7 +61,11 @@ fn nav_row(
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
-    let fg = if active { p.sidebar_active_fg } else { p.sidebar_fg };
+    let fg = if active {
+        p.sidebar_active_fg
+    } else {
+        p.sidebar_fg
+    };
     let glyph = match view {
         View::Passwords => "◈",
         View::Authenticator => "◷",
@@ -81,9 +85,7 @@ fn nav_row(
         .when(active, |this| this.bg(p.sidebar_active))
         .when(!active, |this| this.hover(move |style| style.bg(p.hover)))
         .cursor_pointer()
-        .on_click(
-            cx.listener(move |this, _: &ClickEvent, _window, cx| this.navigate(view, cx)),
-        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| this.navigate(view, cx)))
         .child(widgets::txt(glyph).text_size(px(13.0)).text_color(fg))
         .child(
             widgets::txt(app.locale.view_label(view))
@@ -167,21 +169,31 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                     p.primary_container,
                 )),
         )
-        .child(
-            widgets::caption(vault_line, p)
-                .px_2()
-                .text_size(px(10.5)),
-        )
+        .child(widgets::caption(vault_line, p).px_2().text_size(px(10.5)))
         .child(widgets::divider(p))
         .child(nav)
         .child(div().flex_1())
         .child(
             v_flex()
                 .gap_1()
-                .child(widgets::field_label(s.keyboard_heading, p))
-                .child(widgets::caption(s.shortcut_lock_search, p).text_size(px(10.0)))
-                .child(widgets::caption(s.shortcut_new_views, p).text_size(px(10.0)))
-                .child(widgets::caption(s.shortcut_esc, p).text_size(px(10.0))),
+                .child(
+                    h_flex()
+                        .w_full()
+                        .justify_end()
+                        .child(widgets::help_icon_button(
+                            "shortcuts-help",
+                            "shortcuts",
+                            app.active_help_topic == Some("shortcuts"),
+                            p,
+                            cx,
+                        )),
+                )
+                .when(app.active_help_topic == Some("shortcuts"), |this| {
+                    this.child(widgets::help_popover_box(
+                        &[s.help_shortcuts_title.into(), s.help_shortcuts_body.into()],
+                        p,
+                    ))
+                }),
         )
         .child(widgets::divider(p))
         .child(
@@ -253,9 +265,7 @@ pub fn page_header(app: &AropassApp, p: Palette) -> impl IntoElement {
     v_flex()
         .flex_1()
         .min_w_0()
-        .gap_1()
         .child(widgets::heading(app.locale.view_label(app.view), p))
-        .child(widgets::caption(app.locale.view_subtitle(app.view), p).min_w_0())
 }
 
 /// Status strip shown at the bottom of every screen, with an inline

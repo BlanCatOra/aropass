@@ -2,7 +2,12 @@
 
 use gpui_kit::component::label::Label;
 use gpui_kit::component::v_flex;
-use gpui_kit::{Div, FontWeight, Hsla, ParentElement, SharedString, Styled, div, px};
+use gpui_kit::{
+    AnyElement, ClickEvent, Context, Div, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px,
+};
+
+use crate::app::AropassApp;
 
 use super::palette::Palette;
 
@@ -13,7 +18,6 @@ pub enum Tone {
     Success,
     Warning,
     Danger,
-    Neutral,
 }
 
 impl Tone {
@@ -24,7 +28,6 @@ impl Tone {
             Self::Success => (p.success.opacity(0.14), p.success),
             Self::Warning => (p.warning.opacity(0.14), p.warning),
             Self::Danger => (p.danger.opacity(0.14), p.danger),
-            Self::Neutral => (p.surface_container_high, p.muted_fg),
         }
     }
 }
@@ -48,6 +51,70 @@ pub fn caption(value: impl Into<SharedString>, p: Palette) -> Div {
     txt(value).text_size(px(12.0)).text_color(p.muted_fg)
 }
 
+/// Compact question-mark button that toggles one in-context help topic.
+pub fn help_icon_button(
+    id: &'static str,
+    topic: &'static str,
+    is_open: bool,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    div()
+        .id(id)
+        .w(px(22.0))
+        .h(px(22.0))
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded_full()
+        .bg(if is_open {
+            p.primary_container
+        } else {
+            p.muted
+        })
+        .text_color(if is_open {
+            p.on_primary_container
+        } else {
+            p.muted_fg
+        })
+        .cursor_pointer()
+        .hover(move |style| style.bg(p.hover))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+            this.toggle_help_topic(topic, cx);
+        }))
+        .child(
+            txt("?")
+                .text_size(px(12.0))
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+        .into_any_element()
+}
+
+/// Lightweight help card shown directly below its owning heading.
+pub fn help_popover_box(lines: &[SharedString], p: Palette) -> Div {
+    let mut popover = v_flex()
+        .w_full()
+        .min_w_0()
+        .gap_1()
+        .px_3()
+        .py_2()
+        .rounded(px(10.0))
+        .bg(p.primary_container.opacity(0.72));
+    for (index, line) in lines.iter().enumerate() {
+        let mut text = txt(line.clone())
+            .w_full()
+            .min_w_0()
+            .text_size(px(11.5))
+            .text_color(p.on_primary_container);
+        if index == 0 && lines.len() > 1 {
+            text = text.font_weight(FontWeight::SEMIBOLD);
+        }
+        popover = popover.child(text);
+    }
+    popover
+}
+
 /// Uppercase field label.
 pub fn field_label(value: impl Into<SharedString>, p: Palette) -> Div {
     txt(value)
@@ -58,12 +125,12 @@ pub fn field_label(value: impl Into<SharedString>, p: Palette) -> Div {
 
 /// Rounded status pill.
 pub fn chip(value: impl Into<SharedString>, fg: Hsla, bg: Hsla) -> Div {
-    div()
-        .px_2()
-        .py_1()
-        .rounded_full()
-        .bg(bg)
-        .child(txt(value).text_size(px(10.5)).font_weight(FontWeight::MEDIUM).text_color(fg))
+    div().px_2().py_1().rounded_full().bg(bg).child(
+        txt(value)
+            .text_size(px(10.5))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(fg),
+    )
 }
 
 /// One-pixel tonal hairline, subtle enough to group without boxing in.
@@ -73,7 +140,10 @@ pub fn divider(p: Palette) -> Div {
 
 /// Card container: one tonal step above the page, soft corners, no hard border.
 pub fn card(p: Palette) -> Div {
-    v_flex().bg(p.surface_container_low).rounded(p.card_radius()).p_4()
+    v_flex()
+        .bg(p.surface_container_low)
+        .rounded(p.card_radius())
+        .p_4()
 }
 
 /// Grouped container whose rows sit on their own lighter surface.

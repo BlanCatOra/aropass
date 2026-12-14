@@ -27,17 +27,15 @@ use aropass_sync_webdav::{DavClient, DavConfig, DavCredentials};
 use aropass_view_logic::{
     PassphraseOptions, PasswordGenOptions, generate_passphrase, generate_password,
 };
+use gpui_kit::component::Theme;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::theme::ThemeMode;
-use gpui_kit::component::Theme;
 use gpui_kit::*;
 use rand_core::{OsRng, RngCore};
 use zeroize::Zeroizing;
 
 use crate::demo;
-use crate::i18n::{
-    LanguagePreference, Locale, load_language_preference, save_language_preference,
-};
+use crate::i18n::{LanguagePreference, Locale, load_language_preference, save_language_preference};
 use crate::logic::{
     AutoLockTimeout, BrowserHostTarget, ClipboardGuard, SyncTab, ThemeSeed, format_unix_utc,
     native_host_manifest_preview, opt_in_identity, should_auto_lock, to_hex, truncate_digest,
@@ -116,7 +114,8 @@ pub enum GenFlag {
 }
 
 /// Password / passphrase generator panel state.
-pub struct GeneratorPanel {    pub mode: GenMode,
+pub struct GeneratorPanel {
+    pub mode: GenMode,
     pub length: usize,
     pub uppercase: bool,
     pub lowercase: bool,
@@ -229,11 +228,12 @@ impl EntryEditor {
                 .masked(true)
                 .default_value(entry.map(|e| e.password.clone()).unwrap_or_default())
         });
-        let password_subscription = cx.subscribe(&password, |_app, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        });
+        let password_subscription =
+            cx.subscribe(&password, |_app, _input, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            });
         let url = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("https://example.com")
@@ -247,12 +247,22 @@ impl EntryEditor {
         let otp_secret = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(s.ph_otp_secret)
-                .default_value(entry.and_then(|e| e.otp.as_ref()).map(|o| o.secret_base32()).unwrap_or_default())
+                .default_value(
+                    entry
+                        .and_then(|e| e.otp.as_ref())
+                        .map(|o| o.secret_base32())
+                        .unwrap_or_default(),
+                )
         });
         let otp_issuer = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(s.ph_otp_issuer)
-                .default_value(entry.and_then(|e| e.otp.as_ref()).map(|o| o.issuer.clone()).unwrap_or_default())
+                .default_value(
+                    entry
+                        .and_then(|e| e.otp.as_ref())
+                        .map(|o| o.issuer.clone())
+                        .unwrap_or_default(),
+                )
         });
 
         Self {
@@ -274,16 +284,23 @@ impl EntryEditor {
         let s = locale.s();
         self.title = rebuild_input(&self.title, Some(s.ph_service_name), false, window, cx);
         self.username = rebuild_input(&self.username, Some(s.ph_account_email), false, window, cx);
-        self.password = rebuild_input(&self.password, Some(s.ph_password), !self.reveal, window, cx);
+        self.password = rebuild_input(
+            &self.password,
+            Some(s.ph_password),
+            !self.reveal,
+            window,
+            cx,
+        );
         self.url = rebuild_input(&self.url, Some("https://example.com"), false, window, cx);
         self.notes = rebuild_input(&self.notes, Some(s.ph_notes), false, window, cx);
         self.otp_secret = rebuild_input(&self.otp_secret, Some(s.ph_otp_secret), false, window, cx);
         self.otp_issuer = rebuild_input(&self.otp_issuer, Some(s.ph_otp_issuer), false, window, cx);
-        self._password_subscription = cx.subscribe(&self.password, |_app, _input, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        });
+        self._password_subscription =
+            cx.subscribe(&self.password, |_app, _input, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            });
     }
 }
 
@@ -328,9 +345,15 @@ impl WebDavPanel {
     fn new(window: &mut Window, cx: &mut Context<AropassApp>, locale: Locale) -> Self {
         let s = locale.s();
         Self {
-            url: cx.new(|cx| InputState::new(window, cx).placeholder("https://dav.example.com/remote.php/dav")),
+            url: cx.new(|cx| {
+                InputState::new(window, cx).placeholder("https://dav.example.com/remote.php/dav")
+            }),
             username: cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_webdav_user)),
-            password: cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_webdav_pass).masked(true)),
+            password: cx.new(|cx| {
+                InputState::new(window, cx)
+                    .placeholder(s.ph_webdav_pass)
+                    .masked(true)
+            }),
             app_dir: cx.new(|cx| InputState::new(window, cx).default_value("Aropass")),
             filename: cx.new(|cx| InputState::new(window, cx).default_value("vault.aropass")),
             allow_insecure: false,
@@ -365,7 +388,8 @@ impl BitwardenPanel {
         let s = locale.s();
         Self {
             server_url: cx.new(|cx| {
-                InputState::new(window, cx).placeholder("https://vault.bitwarden.com or https://bw.example.org")
+                InputState::new(window, cx)
+                    .placeholder("https://vault.bitwarden.com or https://bw.example.org")
             }),
             email: cx.new(|cx| InputState::new(window, cx).placeholder("you@example.com")),
             master_password: cx.new(|cx| {
@@ -393,8 +417,13 @@ impl BitwardenPanel {
 
     fn rebind_locale(&mut self, locale: Locale, window: &mut Window, cx: &mut Context<AropassApp>) {
         let s = locale.s();
-        self.master_password =
-            rebuild_input(&self.master_password, Some(s.ph_master_password), true, window, cx);
+        self.master_password = rebuild_input(
+            &self.master_password,
+            Some(s.ph_master_password),
+            true,
+            window,
+            cx,
+        );
         self.two_factor_provider = rebuild_input(
             &self.two_factor_provider,
             Some(s.ph_bw_2fa_provider),
@@ -402,8 +431,13 @@ impl BitwardenPanel {
             window,
             cx,
         );
-        self.two_factor_token =
-            rebuild_input(&self.two_factor_token, Some(s.ph_bw_2fa_token), true, window, cx);
+        self.two_factor_token = rebuild_input(
+            &self.two_factor_token,
+            Some(s.ph_bw_2fa_token),
+            true,
+            window,
+            cx,
+        );
     }
 }
 
@@ -440,8 +474,20 @@ impl CloudPanel {
 
     fn rebind_locale(&mut self, locale: Locale, window: &mut Window, cx: &mut Context<AropassApp>) {
         let s = locale.s();
-        self.invite_code = rebuild_input(&self.invite_code, Some(s.ph_cloud_invite), false, window, cx);
-        self.redeem_code = rebuild_input(&self.redeem_code, Some(s.ph_cloud_redeem), false, window, cx);
+        self.invite_code = rebuild_input(
+            &self.invite_code,
+            Some(s.ph_cloud_invite),
+            false,
+            window,
+            cx,
+        );
+        self.redeem_code = rebuild_input(
+            &self.redeem_code,
+            Some(s.ph_cloud_redeem),
+            false,
+            window,
+            cx,
+        );
     }
 }
 
@@ -508,15 +554,12 @@ impl ToolsPanel {
             import_json_path: cx.new(|cx| {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\bitwarden_export.json")
             }),
-            import_json_text: cx.new(|cx| {
-                InputState::new(window, cx).placeholder(s.ph_bw_json_inline)
-            }),
+            import_json_text: cx
+                .new(|cx| InputState::new(window, cx).placeholder(s.ph_bw_json_inline)),
             import_csv_path: cx.new(|cx| {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\browser_passwords.csv")
             }),
-            import_csv_text: cx.new(|cx| {
-                InputState::new(window, cx).placeholder(s.ph_csv_inline)
-            }),
+            import_csv_text: cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_csv_inline)),
             export_path: cx.new(|cx| {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\aropass_export.json")
             }),
@@ -555,18 +598,36 @@ impl ToolsPanel {
 
     fn rebind_locale(&mut self, locale: Locale, window: &mut Window, cx: &mut Context<AropassApp>) {
         let s = locale.s();
-        self.import_json_text =
-            rebuild_input(&self.import_json_text, Some(s.ph_bw_json_inline), false, window, cx);
-        self.import_csv_text =
-            rebuild_input(&self.import_csv_text, Some(s.ph_csv_inline), false, window, cx);
-        self.current_password =
-            rebuild_input(&self.current_password, Some(s.ph_current_pw), true, window, cx);
-        self.new_password =
-            rebuild_input(&self.new_password, Some(s.ph_new_pw), true, window, cx);
-        self.confirm_password =
-            rebuild_input(&self.confirm_password, Some(s.ph_confirm_new_pw), true, window, cx);
-        self.extension_id =
-            rebuild_input(&self.extension_id, Some(s.ph_ext_id), false, window, cx);
+        self.import_json_text = rebuild_input(
+            &self.import_json_text,
+            Some(s.ph_bw_json_inline),
+            false,
+            window,
+            cx,
+        );
+        self.import_csv_text = rebuild_input(
+            &self.import_csv_text,
+            Some(s.ph_csv_inline),
+            false,
+            window,
+            cx,
+        );
+        self.current_password = rebuild_input(
+            &self.current_password,
+            Some(s.ph_current_pw),
+            true,
+            window,
+            cx,
+        );
+        self.new_password = rebuild_input(&self.new_password, Some(s.ph_new_pw), true, window, cx);
+        self.confirm_password = rebuild_input(
+            &self.confirm_password,
+            Some(s.ph_confirm_new_pw),
+            true,
+            window,
+            cx,
+        );
+        self.extension_id = rebuild_input(&self.extension_id, Some(s.ph_ext_id), false, window, cx);
     }
 }
 
@@ -576,6 +637,7 @@ pub struct AropassApp {
     pub unlock_password: Entity<InputState>,
     pub unlock_error: Option<SharedString>,
     pub busy: Option<SharedString>,
+    pub active_help_topic: Option<&'static str>,
 
     pub session: Option<VaultSession>,
     pub view: View,
@@ -668,8 +730,7 @@ fn build_otp(
             .map(Some)
             .map_err(|err| locale.invalid_otpauth(err));
     }
-    let secret =
-        decode_base32_secret(trimmed).map_err(|err| locale.invalid_base32(err))?;
+    let secret = decode_base32_secret(trimmed).map_err(|err| locale.invalid_base32(err))?;
     Ok(Some(OtpAccount {
         issuer: issuer.to_owned(),
         account_name: account.to_owned(),
@@ -729,6 +790,7 @@ impl AropassApp {
             unlock_password,
             unlock_error: None,
             busy: None,
+            active_help_topic: None,
             session: None,
             view: View::Passwords,
             query,
@@ -767,11 +829,18 @@ impl AropassApp {
         save_language_preference(pref);
 
         let s = self.locale.s();
-        self.unlock_path = rebuild_input(&self.unlock_path, Some(s.ph_vault_file), false, window, cx);
-        self.unlock_password =
-            rebuild_input(&self.unlock_password, Some(s.ph_master_password), true, window, cx);
+        self.unlock_path =
+            rebuild_input(&self.unlock_path, Some(s.ph_vault_file), false, window, cx);
+        self.unlock_password = rebuild_input(
+            &self.unlock_password,
+            Some(s.ph_master_password),
+            true,
+            window,
+            cx,
+        );
         self.query = rebuild_input(&self.query, Some(s.ph_search), false, window, cx);
-        self.import_text = rebuild_input(&self.import_text, Some(s.ph_import_otp), false, window, cx);
+        self.import_text =
+            rebuild_input(&self.import_text, Some(s.ph_import_otp), false, window, cx);
         self._subscriptions = Self::build_subscriptions(&self.query, &self.unlock_password, cx);
 
         self.sync.rebind_locale(self.locale, window, cx);
@@ -804,9 +873,7 @@ impl AropassApp {
         }
         let task = cx.spawn(async move |this, cx| {
             loop {
-                cx.background_executor()
-                    .timer(Duration::from_secs(1))
-                    .await;
+                cx.background_executor().timer(Duration::from_secs(1)).await;
                 let updated = this.update_in(cx, |app, window, cx| app.tick(window, cx));
                 if updated.is_ok() {
                     continue;
@@ -955,6 +1022,7 @@ impl AropassApp {
                 self.selected = None;
                 self.editor = None;
                 self.view = View::Passwords;
+                self.active_help_topic = None;
                 self.mark_activity();
                 self.status = Some(
                     self.locale
@@ -980,6 +1048,7 @@ impl AropassApp {
         self.selected = None;
         self.editor = None;
         self.view = View::Passwords;
+        self.active_help_topic = None;
         self.unlock_error = None;
         self.mark_activity();
         self.status = Some(self.locale.s().status_demo_loaded.into());
@@ -989,6 +1058,7 @@ impl AropassApp {
     /// Lock the vault: drop the decrypted snapshot and the master password.
     pub fn lock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.session = None;
+        self.active_help_topic = None;
         self.editor = None;
         self.selected = None;
         self.view = View::Passwords;
@@ -1016,9 +1086,21 @@ impl AropassApp {
 
     // ------------------------------------------------------------- navigation
 
+    /// Toggle one compact, in-context help topic.
+    pub fn toggle_help_topic(&mut self, topic: &'static str, cx: &mut Context<Self>) {
+        self.active_help_topic = if self.active_help_topic == Some(topic) {
+            None
+        } else {
+            Some(topic)
+        };
+        self.mark_activity();
+        cx.notify();
+    }
+
     /// Switch the main workspace destination.
     pub fn navigate(&mut self, view: View, cx: &mut Context<Self>) {
         self.view = view;
+        self.active_help_topic = None;
         self.editor = None;
         self.mark_activity();
         cx.notify();
@@ -1086,6 +1168,7 @@ impl AropassApp {
     /// Select an entry and jump to the password list.
     pub fn focus_entry(&mut self, entry_id: &str, cx: &mut Context<Self>) {
         self.view = View::Passwords;
+        self.active_help_topic = None;
         self.editor = None;
         self.selected = Some(entry_id.to_owned());
         self.mark_activity();
@@ -1230,7 +1313,7 @@ impl AropassApp {
             self.status = Some(self.locale.s().status_entry_deleted.into());
             self.persist(cx);
         }
-            cx.notify();
+        cx.notify();
     }
 
     /// Flip the favourite flag of an entry.
@@ -1371,7 +1454,9 @@ impl AropassApp {
         };
         if let Some(editor) = self.editor.as_ref() {
             let target = editor.password.clone();
-            target.update(cx, |state, cx| state.set_value(value.to_string(), window, cx));
+            target.update(cx, |state, cx| {
+                state.set_value(value.to_string(), window, cx)
+            });
             self.status = Some(s.status_secret_applied.into());
         } else {
             cx.write_to_clipboard(ClipboardItem::new_string(value.to_string()));
@@ -1403,8 +1488,7 @@ impl AropassApp {
         let accounts = match parsed {
             Ok(accounts) => accounts,
             Err(err) => {
-                self.import_status =
-                    ImportStatus::Failure(self.locale.import_failed(err).into());
+                self.import_status = ImportStatus::Failure(self.locale.import_failed(err).into());
                 cx.notify();
                 return;
             }
@@ -1455,6 +1539,7 @@ impl AropassApp {
     /// Switch the Sync Center tab.
     pub fn set_sync_tab(&mut self, tab: SyncTab, cx: &mut Context<Self>) {
         self.sync.tab = tab;
+        self.active_help_topic = None;
         self.mark_activity();
         cx.notify();
     }
@@ -1496,7 +1581,9 @@ impl AropassApp {
                 .enable_all()
                 .build()
                 .map_err(|err| err.to_string())?;
-            runtime.block_on(async { client.ping().await }).map_err(|err| err.to_string())
+            runtime
+                .block_on(async { client.ping().await })
+                .map_err(|err| err.to_string())
         });
         cx.spawn(async move |this, cx| {
             let result = handle.await;
@@ -1551,13 +1638,18 @@ impl AropassApp {
                 .build()
                 .map_err(|err| err.to_string())?;
             runtime
-                .block_on(async { client.sync_vault_snapshot(&snapshot, &key, &salt, params).await })
+                .block_on(async {
+                    client
+                        .sync_vault_snapshot(&snapshot, &key, &salt, params)
+                        .await
+                })
                 .map_err(|err| err.to_string())
         });
 
         cx.spawn(async move |this, cx| {
             let result = handle.await;
-            this.update(cx, |app, cx| app.on_sync_result(result, cx)).ok();
+            this.update(cx, |app, cx| app.on_sync_result(result, cx))
+                .ok();
         })
         .detach();
     }
@@ -1607,7 +1699,14 @@ impl AropassApp {
 
     fn bitwarden_client(&self, cx: &App) -> Result<(BitwardenClient, BitwardenInputs), String> {
         let s = self.locale.s();
-        let raw_url = self.sync.bitwarden.server_url.read(cx).value().trim().to_owned();
+        let raw_url = self
+            .sync
+            .bitwarden
+            .server_url
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         if raw_url.is_empty() {
             return Err(s.err_bw_url_required.to_owned());
         }
@@ -1622,7 +1721,13 @@ impl AropassApp {
         if email.is_empty() {
             return Err(s.err_bw_email_required.to_owned());
         }
-        let password = self.sync.bitwarden.master_password.read(cx).value().to_string();
+        let password = self
+            .sync
+            .bitwarden
+            .master_password
+            .read(cx)
+            .value()
+            .to_string();
         if password.is_empty() {
             return Err(s.err_bw_pw_required.to_owned());
         }
@@ -1757,16 +1862,13 @@ impl AropassApp {
 
         cx.spawn(async move |this, cx| {
             let result = handle.await;
-            this.update(cx, |app, cx| app.on_bitwarden_sync(result, cx)).ok();
+            this.update(cx, |app, cx| app.on_bitwarden_sync(result, cx))
+                .ok();
         })
         .detach();
     }
 
-    fn on_bitwarden_sync(
-        &mut self,
-        result: Result<BitwardenSync, String>,
-        cx: &mut Context<Self>,
-    ) {
+    fn on_bitwarden_sync(&mut self, result: Result<BitwardenSync, String>, cx: &mut Context<Self>) {
         match result {
             Ok(BitwardenSync::NeedsTwoFactor { providers }) => {
                 let list = providers
@@ -1809,11 +1911,18 @@ impl AropassApp {
     /// Local signals mixed into the opt-in digest. Only read after explicit opt-in.
     fn opt_in_signals(&self) -> Vec<String> {
         let mut signals = Vec::new();
-        match self.session.as_ref().and_then(|session| session.path.as_ref()) {
+        match self
+            .session
+            .as_ref()
+            .and_then(|session| session.path.as_ref())
+        {
             Some(path) => signals.push(path.display().to_string()),
             None => signals.push(String::from("demo-vault")),
         }
-        let salt = self.session.as_ref().map_or([0_u8; 32], |session| session.salt);
+        let salt = self
+            .session
+            .as_ref()
+            .map_or([0_u8; 32], |session| session.salt);
         signals.push(to_hex(&salt));
         signals
     }
@@ -1831,10 +1940,9 @@ impl AropassApp {
                 CloudIdentityState::Enabled {
                     account_uuid,
                     opt_in_device_digest_hex,
-                } => self.locale.cloud_enabled_status(
-                    account_uuid,
-                    &truncate_digest(opt_in_device_digest_hex),
-                ),
+                } => self
+                    .locale
+                    .cloud_enabled_status(account_uuid, &truncate_digest(opt_in_device_digest_hex)),
             };
             self.status = Some(summary.into());
         } else {
@@ -1882,7 +1990,11 @@ impl AropassApp {
                 .build()
                 .map_err(|err| err.to_string())?;
             runtime
-                .block_on(async { client.fetch_pricing_quote(&PricingQuoteRequest::default()).await })
+                .block_on(async {
+                    client
+                        .fetch_pricing_quote(&PricingQuoteRequest::default())
+                        .await
+                })
                 .map_err(|err| err.to_string())
         });
 
@@ -1927,8 +2039,7 @@ impl AropassApp {
         if self.sync.cloud.identity.is_enabled() {
             return Some(self.sync.cloud.identity.clone());
         }
-        self.sync.cloud.status =
-            SyncStatus::Failure(self.locale.s().err_enable_cloud_first.into());
+        self.sync.cloud.status = SyncStatus::Failure(self.locale.s().err_enable_cloud_first.into());
         cx.notify();
         None
     }
@@ -1962,14 +2073,25 @@ impl AropassApp {
         let Some((_, digest)) = self.cloud_identity_and_digest() else {
             return;
         };
-        let referral = self.sync.cloud.invite_code.read(cx).value().trim().to_owned();
+        let referral = self
+            .sync
+            .cloud
+            .invite_code
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         let request = ActivateCloudRequest {
             opt_in_device_fp_hex: digest,
             account_uuid: match &identity {
                 CloudIdentityState::Disabled => None,
                 CloudIdentityState::Enabled { account_uuid, .. } => Some(account_uuid.clone()),
             },
-            referral_code: if referral.is_empty() { None } else { Some(referral) },
+            referral_code: if referral.is_empty() {
+                None
+            } else {
+                Some(referral)
+            },
         };
         self.sync.cloud.status = SyncStatus::Syncing;
         self.mark_activity();
@@ -2092,7 +2214,14 @@ impl AropassApp {
         let Some(identity) = self.require_cloud_identity(cx) else {
             return;
         };
-        let code = self.sync.cloud.redeem_code.read(cx).value().trim().to_owned();
+        let code = self
+            .sync
+            .cloud
+            .redeem_code
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         if code.is_empty() {
             self.sync.cloud.status =
                 SyncStatus::Failure(self.locale.s().err_redeem_required.into());
@@ -2330,7 +2459,13 @@ impl AropassApp {
             cx.notify();
             return;
         }
-        let path = self.tools.import_json_path.read(cx).value().trim().to_owned();
+        let path = self
+            .tools
+            .import_json_path
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         let inline = self.tools.import_json_text.read(cx).value().to_string();
         let source = match PayloadSource::from_inputs(&path, &inline, "Bitwarden JSON", locale) {
             Ok(source) => source,
@@ -2382,7 +2517,13 @@ impl AropassApp {
             cx.notify();
             return;
         }
-        let path = self.tools.import_csv_path.read(cx).value().trim().to_owned();
+        let path = self
+            .tools
+            .import_csv_path
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         let inline = self.tools.import_csv_text.read(cx).value().to_string();
         let kind = if matches!(locale, Locale::ZhCn) {
             "浏览器 CSV"
@@ -2548,7 +2689,11 @@ impl AropassApp {
             cx.notify();
             return;
         }
-        let Some(path) = self.session.as_ref().and_then(|session| session.path.clone()) else {
+        let Some(path) = self
+            .session
+            .as_ref()
+            .and_then(|session| session.path.clone())
+        else {
             self.tools.rotate_status = ImportStatus::Failure(s.err_rotate_demo.into());
             cx.notify();
             return;
@@ -2630,9 +2775,9 @@ impl AropassApp {
         let password = session.password.clone();
         let salt = session.salt;
         let params = vault_kdf_params();
-        let handle = cx.background_executor().spawn(async move {
-            persist_vault(&path, &password, &salt, &snapshot, params)
-        });
+        let handle = cx
+            .background_executor()
+            .spawn(async move { persist_vault(&path, &password, &salt, &snapshot, params) });
         cx.spawn(async move |this, cx| {
             let result = handle.await;
             this.update(cx, |app, cx| {
@@ -2687,7 +2832,9 @@ struct BitwardenInputs {
 
 /// Result of a Bitwarden sync pass, including the 2FA handshake.
 enum BitwardenSync {
-    NeedsTwoFactor { providers: Vec<u32> },
+    NeedsTwoFactor {
+        providers: Vec<u32>,
+    },
     Synced {
         entries: Vec<VaultEntry>,
         folders: usize,
@@ -2748,8 +2895,8 @@ async fn run_bitwarden_sync(
         .protected_symmetric_key
         .clone()
         .ok_or_else(|| locale.s().err_bw_no_key.to_owned())?;
-    let vault_key =
-        unwrap_protected_symmetric_key(&stretched, &protected_key).map_err(|err| err.to_string())?;
+    let vault_key = unwrap_protected_symmetric_key(&stretched, &protected_key)
+        .map_err(|err| err.to_string())?;
     let synced = client
         .sync_vault(&session.access_token, &vault_key)
         .await

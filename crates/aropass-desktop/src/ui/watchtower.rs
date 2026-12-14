@@ -1,18 +1,21 @@
 //! Watchtower screen: weak, reused, and single-factor credentials.
 
 use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
 
-use aropass_view_logic::{ReusedPasswordGroup, WatchtowerReport, WeakPasswordFinding, analyze_watchtower};
+use aropass_view_logic::{
+    ReusedPasswordGroup, WatchtowerReport, WeakPasswordFinding, analyze_watchtower,
+};
 
 use crate::app::AropassApp;
 use crate::i18n::Locale;
 
 use super::palette::Palette;
-use super::widgets::{self, Tone};
+use super::widgets;
 
 fn finding_row(
     index: usize,
@@ -108,11 +111,7 @@ fn reused_section(
     for (index, group) in groups.iter().enumerate() {
         let first_id = group.entry_ids.first().cloned().unwrap_or_default();
         let titles = group.titles.join(" · ");
-        let count_chip = widgets::chip(
-            locale.entries_count(group.len()),
-            p.danger,
-            p.muted,
-        );
+        let count_chip = widgets::chip(locale.entries_count(group.len()), p.danger, p.muted);
         rows.push(finding_row(
             index,
             &first_id,
@@ -172,10 +171,7 @@ fn missing_2fa_section(
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
     let locale = app.locale;
     let s = locale.s();
-    let report = app
-        .snapshot()
-        .map(analyze_watchtower)
-        .unwrap_or_default();
+    let report = app.snapshot().map(analyze_watchtower).unwrap_or_default();
 
     let mut body = v_flex().gap_3().w_full();
     body = body.child(
@@ -229,11 +225,6 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         if !report.missing_two_factor.is_empty() {
             body = body.child(missing_2fa_section(&report, locale, p, cx));
         }
-        body = body.child(widgets::banner(
-            s.watchtower_offline_banner,
-            Tone::Neutral,
-            p,
-        ));
     }
 
     v_flex()
@@ -248,13 +239,33 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .min_w_0()
                 .justify_between()
                 .items_center()
-                .child(super::workspace::page_header(app, p))
+                .child(
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .items_center()
+                        .gap_2()
+                        .child(super::workspace::page_header(app, p))
+                        .child(widgets::help_icon_button(
+                            "watchtower-help",
+                            "watchtower",
+                            app.active_help_topic == Some("watchtower"),
+                            p,
+                            cx,
+                        )),
+                )
                 .child(widgets::chip(
                     locale.flagged_count(report.flagged_entry_count()),
                     p.primary_fg,
                     p.primary,
                 )),
         )
+        .when(app.active_help_topic == Some("watchtower"), |this| {
+            this.child(widgets::help_popover_box(
+                &[s.watchtower_offline_banner.into()],
+                p,
+            ))
+        })
         .child(widgets::divider(p))
         .child(
             div()

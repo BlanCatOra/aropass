@@ -5,6 +5,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Sizable, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px, relative,
@@ -96,7 +97,12 @@ fn empty_state(locale: Locale, p: Palette) -> AnyElement {
         .into_any_element()
 }
 
-fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+fn entry_detail(
+    entry: &VaultEntry,
+    app: &AropassApp,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
     let locale = app.locale;
     let s = locale.s();
     let entry_id = entry.id.clone();
@@ -197,9 +203,13 @@ fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Conte
                 .text_size(px(12.5))
                 .text_color(p.info),
             p,
-            vec![action_button("copy-url", s.btn_copy, p, cx, move |this, _window, cx| {
-                this.copy_text(&url, web_field_label, cx)
-            })],
+            vec![action_button(
+                "copy-url",
+                s.btn_copy,
+                p,
+                cx,
+                move |this, _window, cx| this.copy_text(&url, web_field_label, cx),
+            )],
         ));
     }
 
@@ -216,7 +226,10 @@ fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Conte
 
     let otp_card: AnyElement = match entry.otp.as_ref() {
         Some(otp) => {
-            let code = otp.generate_at(app.now).ok().unwrap_or_else(|| String::from("------"));
+            let code = otp
+                .generate_at(app.now)
+                .ok()
+                .unwrap_or_else(|| String::from("------"));
             let next = otp.next_code_at(app.now).ok().flatten();
             let remaining = otp.remaining_seconds(app.now);
             let period = period_of(otp);
@@ -281,14 +294,15 @@ fn entry_detail(entry: &VaultEntry, app: &AropassApp, p: Palette, cx: &mut Conte
                             },
                             p,
                         ))
-                        .child(widgets::caption(
-                            locale.next_code(next.as_deref()),
-                            p,
-                        ))
+                        .child(widgets::caption(locale.next_code(next.as_deref()), p))
                         .child(div().flex_1())
-                        .child(action_button("copy-otp", s.btn_copy_code, p, cx, move |this, _w, cx| {
-                            this.copy_text(&code, otp_field_label, cx)
-                        })),
+                        .child(action_button(
+                            "copy-otp",
+                            s.btn_copy_code,
+                            p,
+                            cx,
+                            move |this, _w, cx| this.copy_text(&code, otp_field_label, cx),
+                        )),
                 );
             card.into_any_element()
         }
@@ -344,16 +358,10 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
     let panel = &app.generator;
     let mut card = widgets::card(p).gap_3();
 
-    let (bits, estimate_note) = if panel.mode == GenMode::Password {
-        (
-            password_entropy_bits(&panel.password_options()),
-            s.gen_est_password,
-        )
+    let bits = if panel.mode == GenMode::Password {
+        password_entropy_bits(&panel.password_options())
     } else {
-        (
-            passphrase_entropy_bits(&panel.passphrase_options()),
-            s.gen_est_passphrase,
-        )
+        passphrase_entropy_bits(&panel.passphrase_options())
     };
     let rating = PasswordRating {
         strength: strength_from_entropy(bits),
@@ -363,7 +371,11 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
     let mut tabs = h_flex().gap_1();
     for (mode, label, id) in [
         (GenMode::Password, s.gen_tab_password, "gen-tab-password"),
-        (GenMode::Passphrase, s.gen_tab_passphrase, "gen-tab-passphrase"),
+        (
+            GenMode::Passphrase,
+            s.gen_tab_passphrase,
+            "gen-tab-passphrase",
+        ),
     ] {
         let mut button = Button::new(id).xsmall().label(label);
         button = if panel.mode == mode {
@@ -371,26 +383,26 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
         } else {
             button
         };
-        tabs = tabs.child(button.on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
-            this.set_gen_mode(mode, cx);
-        })));
+        tabs = tabs.child(
+            button.on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
+                this.set_gen_mode(mode, cx);
+            })),
+        );
     }
 
-    card = card
-        .child(
-            h_flex()
-                .justify_between()
-                .items_center()
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(widgets::field_label(s.gen_heading, p))
-                        .child(strength_chip(rating, locale, p)),
-                )
-                .child(tabs),
-        )
-        .child(widgets::caption(estimate_note, p));
+    card = card.child(
+        h_flex()
+            .justify_between()
+            .items_center()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(widgets::field_label(s.gen_heading, p))
+                    .child(strength_chip(rating, locale, p)),
+            )
+            .child(tabs),
+    );
 
     if panel.mode == GenMode::Password {
         card = card
@@ -417,10 +429,34 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
                             })),
                     ),
             )
-            .child(flag_switch("gen-upper", "A-Z", panel.uppercase, GenFlag::Uppercase, cx))
-            .child(flag_switch("gen-lower", "a-z", panel.lowercase, GenFlag::Lowercase, cx))
-            .child(flag_switch("gen-digits", "0-9", panel.digits, GenFlag::Digits, cx))
-            .child(flag_switch("gen-symbols", s.gen_symbols, panel.symbols, GenFlag::Symbols, cx))
+            .child(flag_switch(
+                "gen-upper",
+                "A-Z",
+                panel.uppercase,
+                GenFlag::Uppercase,
+                cx,
+            ))
+            .child(flag_switch(
+                "gen-lower",
+                "a-z",
+                panel.lowercase,
+                GenFlag::Lowercase,
+                cx,
+            ))
+            .child(flag_switch(
+                "gen-digits",
+                "0-9",
+                panel.digits,
+                GenFlag::Digits,
+                cx,
+            ))
+            .child(flag_switch(
+                "gen-symbols",
+                s.gen_symbols,
+                panel.symbols,
+                GenFlag::Symbols,
+                cx,
+            ))
             .child(flag_switch(
                 "gen-ambiguous",
                 s.gen_exclude_ambiguous,
@@ -435,25 +471,25 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
                     .gap_2()
                     .items_center()
                     .child(widgets::caption(s.gen_words, p))
-                    .child(
-                        Button::new("gen-words-minus")
-                            .xsmall()
-                            .label("−")
-                            .on_click(cx.listener(|this, _: &ClickEvent, _w, cx| {
-                                this.adjust_words(-1, cx);
-                            })),
-                    )
+                    .child(Button::new("gen-words-minus").xsmall().label("−").on_click(
+                        cx.listener(|this, _: &ClickEvent, _w, cx| {
+                            this.adjust_words(-1, cx);
+                        }),
+                    ))
                     .child(widgets::code(panel.word_count.to_string(), 13.0, p.fg))
-                    .child(
-                        Button::new("gen-words-plus")
-                            .xsmall()
-                            .label("+")
-                            .on_click(cx.listener(|this, _: &ClickEvent, _w, cx| {
-                                this.adjust_words(1, cx);
-                            })),
-                    ),
+                    .child(Button::new("gen-words-plus").xsmall().label("+").on_click(
+                        cx.listener(|this, _: &ClickEvent, _w, cx| {
+                            this.adjust_words(1, cx);
+                        }),
+                    )),
             )
-            .child(flag_switch("gen-cap", s.gen_capitalize, panel.capitalize, GenFlag::Capitalize, cx))
+            .child(flag_switch(
+                "gen-cap",
+                s.gen_capitalize,
+                panel.capitalize,
+                GenFlag::Capitalize,
+                cx,
+            ))
             .child(flag_switch(
                 "gen-number",
                 s.gen_include_number,
@@ -524,7 +560,11 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
     };
     let reveal = editor.reveal;
     let favorite = editor.favorite;
-    let masking_hint = if reveal { s.hide_password } else { s.show_password };
+    let masking_hint = if reveal {
+        s.hide_password
+    } else {
+        s.show_password
+    };
     let is_new = editor.entry_id.is_none();
     let password_value = editor.password.read(cx).value().to_string();
 
@@ -541,17 +581,19 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                 .justify_between()
                 .items_center()
                 .child(widgets::heading(
-                    if is_new { s.editor_new_title } else { s.editor_edit_title },
-                    p,
-                ))
-                .child(widgets::caption(
-                    if app.session.as_ref().is_some_and(|sess| sess.is_persistent()) {
-                        s.saved_encrypted_vault
+                    if is_new {
+                        s.editor_new_title
                     } else {
-                        s.demo_vault_memory_only
+                        s.editor_edit_title
                     },
                     p,
-                )),
+                ))
+                .when(
+                    app.session
+                        .as_ref()
+                        .is_some_and(|sess| !sess.is_persistent()),
+                    |this| this.child(widgets::caption(s.demo_vault_memory_only, p)),
+                ),
         )
         .child(widgets::divider(p))
         .child(
@@ -587,16 +629,22 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                                         .gap_2()
                                         .items_center()
                                         .child(widgets::field_label(s.label_password, p))
-                                        .child(strength_chip(rate_password(&password_value), locale, p)),
+                                        .child(strength_chip(
+                                            rate_password(&password_value),
+                                            locale,
+                                            p,
+                                        )),
                                 )
                                 .child(Input::new(&editor.password).id("editor-password"))
                                 .child(
                                     Switch::new("editor-reveal")
                                         .checked(reveal)
                                         .label(masking_hint)
-                                        .on_change(cx.listener(|this, _value: &bool, window, cx| {
-                                            this.toggle_editor_reveal(window, cx);
-                                        })),
+                                        .on_change(cx.listener(
+                                            |this, _value: &bool, window, cx| {
+                                                this.toggle_editor_reveal(window, cx);
+                                            },
+                                        )),
                                 ),
                         )
                         .child(
@@ -615,9 +663,27 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                         .child(
                             v_flex()
                                 .gap_1()
-                                .child(widgets::field_label(s.label_authenticator, p))
+                                .child(
+                                    h_flex()
+                                        .w_full()
+                                        .items_center()
+                                        .justify_between()
+                                        .child(widgets::field_label(s.label_authenticator, p))
+                                        .child(widgets::help_icon_button(
+                                            "editor-otp-help",
+                                            "editor-otp",
+                                            app.active_help_topic == Some("editor-otp"),
+                                            p,
+                                            cx,
+                                        )),
+                                )
+                                .when(app.active_help_topic == Some("editor-otp"), |this| {
+                                    this.child(widgets::help_popover_box(
+                                        &[s.editor_otp_hint.into()],
+                                        p,
+                                    ))
+                                })
                                 .child(Input::new(&editor.otp_secret).id("editor-otp-secret"))
-                                .child(widgets::caption(s.editor_otp_hint, p))
                                 .child(Input::new(&editor.otp_issuer).id("editor-otp-issuer")),
                         )
                         .child(

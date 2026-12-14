@@ -5,6 +5,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Disableable, Sizable, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
@@ -30,7 +31,10 @@ fn field(label: &'static str, p: Palette, input: impl IntoElement) -> AnyElement
 
 /// Long explanatory paragraph that wraps inside the padded viewport.
 fn note(text: impl Into<gpui_kit::SharedString>, p: Palette) -> AnyElement {
-    widgets::caption(text, p).w_full().min_w_0().into_any_element()
+    widgets::caption(text, p)
+        .w_full()
+        .min_w_0()
+        .into_any_element()
 }
 
 /// Highlighted KDF / result line.
@@ -69,7 +73,9 @@ fn tab_button(
     locale: Locale,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
-    let mut button = Button::new(tab.id()).xsmall().label(locale.sync_tab_label(tab));
+    let mut button = Button::new(tab.id())
+        .xsmall()
+        .label(locale.sync_tab_label(tab));
     if active {
         button = button.primary();
     }
@@ -98,6 +104,35 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
     let mut form = widgets::card(p).w_full().min_w_0().gap_3();
 
     form = form
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .child(widgets::field_label(
+                    locale.sync_tab_label(SyncTab::WebDav),
+                    p,
+                ))
+                .child(widgets::help_icon_button(
+                    "webdav-help",
+                    "webdav",
+                    app.active_help_topic == Some("webdav"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("webdav"), |this| {
+            this.child(widgets::help_popover_box(
+                &[
+                    locale.sync_tab_blurb(SyncTab::WebDav).into(),
+                    s.help_webdav_body.into(),
+                    s.webdav_runtime_note.into(),
+                    s.cloud_identity_disabled_note.into(),
+                ],
+                p,
+            ))
+        })
+        .child(widgets::divider(p))
         .child(field(
             s.label_server_url,
             p,
@@ -167,8 +202,7 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                             this.sync_now(cx);
                         })),
                 ),
-        )
-        .child(note(s.webdav_runtime_note, p));
+        );
 
     if panel.allow_insecure {
         form = form.child(
@@ -190,8 +224,7 @@ fn webdav_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
         .min_w_0()
         .gap_1()
         .child(widgets::field_label(s.privacy_heading, p))
-        .child(emphasis(s.cloud_identity_disabled_title, p.success))
-        .child(note(s.cloud_identity_disabled_note, p));
+        .child(emphasis(s.cloud_identity_disabled_title, p.success));
 
     v_flex()
         .w_full()
@@ -212,13 +245,46 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
     let mut form = widgets::card(p).w_full().min_w_0().gap_3();
 
     form = form
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .child(widgets::field_label(
+                    locale.sync_tab_label(SyncTab::Bitwarden),
+                    p,
+                ))
+                .child(widgets::help_icon_button(
+                    "bitwarden-help",
+                    "bitwarden",
+                    app.active_help_topic == Some("bitwarden"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("bitwarden"), |this| {
+            this.child(widgets::help_popover_box(
+                &[
+                    locale.sync_tab_blurb(SyncTab::Bitwarden).into(),
+                    s.help_bitwarden_body.into(),
+                    s.bw_url_note.into(),
+                    s.bw_sync_note.into(),
+                    s.bw_safety_note.into(),
+                ],
+                p,
+            ))
+        })
+        .child(widgets::divider(p))
         .child(field(
             s.label_server_url,
             p,
             Input::new(&panel.server_url).id("bw-url"),
         ))
-        .child(note(s.bw_url_note, p))
-        .child(field(s.label_email, p, Input::new(&panel.email).id("bw-email")))
+        .child(field(
+            s.label_email,
+            p,
+            Input::new(&panel.email).id("bw-email"),
+        ))
         .child(field(
             s.label_master_password,
             p,
@@ -273,8 +339,7 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
                             this.bitwarden_sync(cx);
                         })),
                 ),
-        )
-        .child(note(s.bw_sync_note, p));
+        );
 
     if let Some(kdf) = panel.kdf_summary.clone() {
         form = form.child(emphasis(kdf, p.success));
@@ -286,10 +351,7 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
         form = form.child(banner);
     }
     if let Some(last) = panel.last_result.clone() {
-        form = form.child(emphasis(
-            format!("{}{last}", s.last_bw_prefix),
-            p.muted_fg,
-        ));
+        form = form.child(emphasis(format!("{}{last}", s.last_bw_prefix), p.muted_fg));
     }
 
     let safety = widgets::card(p)
@@ -297,8 +359,7 @@ fn bitwarden_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) ->
         .min_w_0()
         .gap_1()
         .child(widgets::field_label(s.bw_safety_heading, p))
-        .child(emphasis(s.bw_safety_title, p.success))
-        .child(note(s.bw_safety_note, p));
+        .child(emphasis(s.bw_safety_title, p.success));
 
     v_flex()
         .w_full()
@@ -328,9 +389,16 @@ fn identity_summary(app: &AropassApp, p: Palette) -> AnyElement {
             .w_full()
             .min_w_0()
             .gap_1()
-            .child(emphasis(format!("{}{account_uuid}", s.cloud_uuid_prefix), p.success))
+            .child(emphasis(
+                format!("{}{account_uuid}", s.cloud_uuid_prefix),
+                p.success,
+            ))
             .child(note(
-                format!("{}{}", s.cloud_digest_prefix, truncate_digest(opt_in_device_digest_hex)),
+                format!(
+                    "{}{}",
+                    s.cloud_digest_prefix,
+                    truncate_digest(opt_in_device_digest_hex)
+                ),
                 p,
             ))
             .into_any_element(),
@@ -355,12 +423,38 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .justify_between()
                 .items_center()
                 .child(widgets::field_label(s.cloud_optin_heading, p))
-                .child(widgets::chip(
-                    if enabled { s.chip_enabled } else { s.chip_disabled },
-                    if enabled { p.success } else { p.muted_fg },
-                    p.muted,
-                )),
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(widgets::chip(
+                            if enabled {
+                                s.chip_enabled
+                            } else {
+                                s.chip_disabled
+                            },
+                            if enabled { p.success } else { p.muted_fg },
+                            p.muted,
+                        ))
+                        .child(widgets::help_icon_button(
+                            "cloud-optin-help",
+                            "cloud-optin",
+                            app.active_help_topic == Some("cloud-optin"),
+                            p,
+                            cx,
+                        )),
+                ),
         )
+        .when(app.active_help_topic == Some("cloud-optin"), |this| {
+            this.child(widgets::help_popover_box(
+                &[
+                    locale.sync_tab_blurb(SyncTab::Cloud).into(),
+                    s.help_cloud_body.into(),
+                    s.cloud_optin_note.into(),
+                ],
+                p,
+            ))
+        })
         .child(
             Switch::new("cloud-optin")
                 .checked(enabled)
@@ -369,35 +463,44 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                     this.set_cloud_enabled(*value, cx);
                 })),
         )
-        .child(identity_summary(app, p))
-        .child(note(s.cloud_optin_note, p));
+        .child(identity_summary(app, p));
 
     let pricing = widgets::card(p)
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label(s.cloud_pricing_heading, p))
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .child(widgets::field_label(s.cloud_pricing_heading, p))
+                .child(widgets::help_icon_button(
+                    "cloud-pricing-help",
+                    "cloud-pricing",
+                    app.active_help_topic == Some("cloud-pricing"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("cloud-pricing"), |this| {
+            this.child(widgets::help_popover_box(&[s.cloud_pricing_note.into()], p))
+        })
         .child(field(
             s.label_cloud_base_url,
             p,
             Input::new(&panel.base_url).id("cloud-url"),
         ))
         .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                    Button::new("cloud-pricing")
-                        .xsmall()
-                        .label(s.btn_check_geo_pricing)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.cloud_check_pricing(cx);
-                        })),
-                )
-                .child(note(s.cloud_pricing_note, p)),
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("cloud-pricing")
+                    .xsmall()
+                    .label(s.btn_check_geo_pricing)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.cloud_check_pricing(cx);
+                    })),
+            ),
         );
     let mut pricing = pricing;
     if let Some(quote) = panel.plan_quote.clone() {
@@ -408,7 +511,26 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label(s.cloud_entitlement_heading, p))
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .child(widgets::field_label(s.cloud_entitlement_heading, p))
+                .child(widgets::help_icon_button(
+                    "cloud-entitlement-help",
+                    "cloud-entitlement",
+                    app.active_help_topic == Some("cloud-entitlement"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("cloud-entitlement"), |this| {
+            this.child(widgets::help_popover_box(
+                &[s.cloud_entitlement_note.into()],
+                p,
+            ))
+        })
         .child(field(
             s.label_invite_code,
             p,
@@ -438,8 +560,7 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                             this.cloud_status(cx);
                         })),
                 ),
-        )
-        .child(note(s.cloud_entitlement_note, p));
+        );
     let mut entitlement = entitlement;
     if let Some(text) = panel.entitlement.clone() {
         entitlement = entitlement.child(emphasis(text, p.success));
@@ -449,35 +570,64 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label(s.cloud_redeem_heading, p))
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .child(widgets::field_label(s.cloud_redeem_heading, p))
+                .child(widgets::help_icon_button(
+                    "cloud-redeem-help",
+                    "cloud-redeem",
+                    app.active_help_topic == Some("cloud-redeem"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("cloud-redeem"), |this| {
+            this.child(widgets::help_popover_box(&[s.cloud_redeem_note.into()], p))
+        })
         .child(field(
             s.label_redeem_code,
             p,
             Input::new(&panel.redeem_code).id("cloud-redeem"),
         ))
         .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                    Button::new("cloud-redeem-run")
-                        .xsmall()
-                        .label(s.btn_redeem_code)
-                        .disabled(busy || !enabled)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.cloud_redeem(cx);
-                        })),
-                )
-                .child(note(s.cloud_redeem_note, p)),
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("cloud-redeem-run")
+                    .xsmall()
+                    .label(s.btn_redeem_code)
+                    .disabled(busy || !enabled)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.cloud_redeem(cx);
+                    })),
+            ),
         );
 
     let transfer = widgets::card(p)
         .w_full()
         .min_w_0()
         .gap_2()
-        .child(widgets::field_label(s.cloud_transfer_heading, p))
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .child(widgets::field_label(s.cloud_transfer_heading, p))
+                .child(widgets::help_icon_button(
+                    "cloud-transfer-help",
+                    "cloud-transfer",
+                    app.active_help_topic == Some("cloud-transfer"),
+                    p,
+                    cx,
+                )),
+        )
+        .when(app.active_help_topic == Some("cloud-transfer"), |this| {
+            this.child(widgets::help_popover_box(
+                &[s.cloud_transfer_note.into()],
+                p,
+            ))
+        })
         .child(
             h_flex()
                 .w_full()
@@ -503,11 +653,13 @@ fn cloud_body(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                             this.cloud_push(cx);
                         })),
                 ),
-        )
-        .child(note(s.cloud_transfer_note, p));
+        );
     let mut transfer = transfer;
     if let Some(etag) = panel.etag.clone() {
-        transfer = transfer.child(emphasis(format!("{}{etag}", s.last_etag_prefix), p.muted_fg));
+        transfer = transfer.child(emphasis(
+            format!("{}{etag}", s.last_etag_prefix),
+            p.muted_fg,
+        ));
     }
 
     let mut body = v_flex()
@@ -566,7 +718,6 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         )
         .child(widgets::divider(p))
         .child(tab_bar(app, cx))
-        .child(note(locale.sync_tab_blurb(app.sync.tab), p))
         .child(
             div()
                 .id("sync-scroll")

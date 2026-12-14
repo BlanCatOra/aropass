@@ -5,7 +5,6 @@
 //! every surface, container, and accent keeps the same calm contrast no
 //! matter which seed the user picks.
 
-use gpui_kit::component::Theme;
 use gpui_kit::{App, Hsla, Pixels, hsla, px};
 
 use crate::logic::ThemeSeed;
@@ -56,18 +55,6 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// Read the current theme from the application context.
-    ///
-    /// This is the theme-derived entry point for callers that have no explicit
-    /// seed; the window passes `for_mode` so a seed choice takes effect at once.
-    #[allow(dead_code)]
-    #[must_use]
-    pub fn of(cx: &App) -> Self {
-        let theme = Theme::global(cx);
-        let dark = theme.mode.is_dark();
-        Self::for_mode(dark, ThemeSeed::AropassBlue, cx)
-    }
-
     /// Palette for an explicit mode and seed.
     ///
     /// The render context is accepted so callers can pass it straight through;
