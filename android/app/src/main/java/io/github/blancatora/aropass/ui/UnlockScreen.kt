@@ -95,15 +95,6 @@ fun UnlockScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        if (vaultExists) R.string.unlock_subtitle_existing else R.string.unlock_subtitle_new,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Surface(

@@ -485,19 +485,15 @@ class VaultViewModel : ViewModel() {
             val otps = handle.authenticatorCards(nowSec, q)
             val cloud = handle.cloudIdentityStatus()
             val watchtower = handle.runWatchtower()
-            listOf(entries, otps, cloud, watchtower)
-        }.onSuccess { bundle ->
-            @Suppress("UNCHECKED_CAST")
-            val cloud = bundle[2] as FfiCloudIdentityStatus
             _uiState.update {
                 it.copy(
-                    entries = bundle[0] as List<FfiVaultEntry>,
-                    otpCards = bundle[1] as List<FfiOtpCodeView>,
+                    entries = entries,
+                    otpCards = otps,
                     cloudIdentity = cloud,
                     syncBackendLabel = str(
                         if (cloud.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
                     ),
-                    watchtowerReport = bundle[3] as FfiWatchtowerReport,
+                    watchtowerReport = watchtower,
                 )
             }
         }

@@ -2,7 +2,6 @@ package io.github.blancatora.aropass.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.view.autofill.AutofillManager
 import androidx.compose.foundation.layout.Arrangement
@@ -115,11 +114,6 @@ fun OtpAutofillSettingsScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
-                        text = stringResource(R.string.otp_settings_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
@@ -131,11 +125,21 @@ fun OtpAutofillSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.otp_autofill_card_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.otp_autofill_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        HelpIconButton(
+                            title = stringResource(R.string.help_autofill_title),
+                            body = stringResource(R.string.help_autofill_body),
+                        )
+                    }
                     StatusPill(
                         label = stringResource(
                             if (autofillEnabled) R.string.pill_active else R.string.pill_not_default,
@@ -143,11 +147,6 @@ fun OtpAutofillSettingsScreen(
                         active = autofillEnabled,
                     )
                 }
-                Text(
-                    text = stringResource(R.string.otp_autofill_card_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 FilledTonalButton(
                     onClick = {
                         val intent = Intent(
@@ -188,16 +187,19 @@ fun OtpAutofillSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     Text(
                                         text = stringResource(R.string.otp_notif_extract_title),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f),
                                     )
-                                    Text(
-                                        text = stringResource(R.string.otp_notif_extract_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    HelpIconButton(
+                                        title = stringResource(R.string.help_notif_otp_title),
+                                        body = stringResource(R.string.help_notif_otp_body),
                                     )
                                 }
                                 Switch(
@@ -250,16 +252,19 @@ fun OtpAutofillSettingsScreen(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     text = stringResource(R.string.otp_auto_copy_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = stringResource(R.string.otp_auto_copy_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                HelpIconButton(
+                                    title = stringResource(R.string.help_notif_otp_title),
+                                    body = stringResource(R.string.help_notif_otp_body),
                                 )
                             }
                             Switch(
@@ -332,32 +337,7 @@ fun OtpAutofillSettingsScreen(
             }
 
             item {
-                TonalSectionCard {
-                    Text(
-                        text = stringResource(R.string.otp_android_notes_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        Text(
-                            text = stringResource(R.string.otp_restricted_settings_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        FilledTonalButton(
-                            onClick = {
-                                val intent = Intent(
-                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.fromParts("package", context.packageName, null),
-                                )
-                                runCatching { context.startActivity(intent) }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.btn_open_app_info))
-                        }
-                    }
-
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (redactedRecently) {
                         Surface(
                             color = MaterialTheme.colorScheme.errorContainer,
@@ -373,37 +353,64 @@ fun OtpAutofillSettingsScreen(
                         }
                     }
 
-                    Text(
-                        text = stringResource(R.string.otp_android15_adb_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.large,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(start = 16.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = ADB_SENSITIVE_NOTIF_CMD,
-                                style = SecretMonoTextStyle,
+                                text = stringResource(R.string.help_android15_adb_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f),
                             )
-                            IconButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(ADB_SENSITIVE_NOTIF_CMD))
-                                    onBanner(resContext.getString(R.string.banner_copied_adb_cmd))
-                                },
+                            HelpIconButton(
+                                title = stringResource(R.string.help_android15_adb_title),
+                                body = stringResource(R.string.help_android15_adb_body),
                             ) {
-                                Icon(
-                                    Icons.Rounded.ContentCopy,
-                                    contentDescription = stringResource(R.string.cd_copy_adb_cmd),
-                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = ADB_SENSITIVE_NOTIF_CMD,
+                                        style = SecretMonoTextStyle,
+                                        modifier = Modifier.padding(12.dp),
+                                    )
+                                }
+                                FilledTonalButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(ADB_SENSITIVE_NOTIF_CMD))
+                                        onBanner(resContext.getString(R.string.banner_copied_adb_cmd))
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.ContentCopy,
+                                        contentDescription = null,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(stringResource(R.string.cd_copy_adb_cmd))
+                                }
+                                FilledTonalButton(
+                                    onClick = {
+                                        val intent = Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.fromParts("package", context.packageName, null),
+                                        )
+                                        runCatching { context.startActivity(intent) }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.btn_open_app_info))
+                                }
                             }
                         }
                     }
@@ -419,11 +426,21 @@ fun OtpAutofillSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = stringResource(R.string.otp_a11y_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.otp_a11y_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            HelpIconButton(
+                                title = stringResource(R.string.help_a11y_otp_title),
+                                body = stringResource(R.string.help_a11y_otp_body),
+                            )
+                        }
                         StatusPill(
                             label = stringResource(
                                 if (a11ySystemEnabled) R.string.pill_enabled else R.string.pill_off,
@@ -431,11 +448,6 @@ fun OtpAutofillSettingsScreen(
                             active = a11ySystemEnabled,
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.otp_a11y_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,

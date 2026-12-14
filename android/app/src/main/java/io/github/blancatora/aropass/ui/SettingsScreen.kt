@@ -125,16 +125,19 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     text = stringResource(R.string.settings_cloud_optin_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = stringResource(R.string.settings_cloud_optin_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                HelpIconButton(
+                                    title = stringResource(R.string.help_cloud_sync_title),
+                                    body = stringResource(R.string.help_cloud_sync_body),
                                 )
                             }
                             Switch(
@@ -183,11 +186,6 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Text(
-                            text = stringResource(R.string.lang_section_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                         LanguageSelectorPills(
                             selectedLanguage = selectedLanguage,
                             onSelectLanguage = onSelectLanguage,
@@ -207,16 +205,19 @@ fun SettingsScreen(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     text = stringResource(R.string.settings_dynamic_color_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = stringResource(R.string.settings_dynamic_color_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                HelpIconButton(
+                                    title = stringResource(R.string.help_dynamic_color_title),
+                                    body = stringResource(R.string.help_dynamic_color_body),
                                 )
                             }
                             Switch(
@@ -239,22 +240,25 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.settings_biometric_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (biometricAvailable) {
-                                        R.string.settings_biometric_desc_available
-                                    } else {
-                                        R.string.settings_biometric_desc_unavailable
-                                    },
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = stringResource(R.string.settings_biometric_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                HelpIconButton(
+                                    title = stringResource(R.string.help_biometric_title),
+                                    body = stringResource(R.string.help_biometric_body),
+                                )
+                            }
+                            if (!biometricAvailable) {
+                                Text(
+                                    text = stringResource(R.string.settings_biometric_desc_unavailable),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         Switch(
                             checked = biometricEnrolled,
