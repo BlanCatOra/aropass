@@ -1,40 +1,40 @@
 /* Material 3 popup: one tonal ramp, dark by default, light on request. */
 :root {
   color-scheme: dark light;
-  --bg: hsl(221 13% 8.2%);
-  --surface-low: hsl(221 13% 13.2%);
-  --surface: hsl(221 13% 16.2%);
-  --surface-high: hsl(221 13% 19.6%);
-  --primary: hsl(221 77% 72%);
-  --on-primary: hsl(221 45% 13%);
-  --primary-container: hsl(221 39% 27%);
-  --on-primary-container: hsl(221 43% 88%);
-  --secondary-container: hsl(221 24% 25%);
-  --on-secondary-container: hsl(221 24% 88%);
-  --outline-variant: hsl(221 13% 26%);
-  --on-surface: hsl(221 13% 92%);
-  --on-surface-variant: hsl(221 13% 66%);
-  --danger: hsl(2 80% 68%);
-  --success: hsl(147 52% 64%);
+  --bg: #141318;
+  --surface-low: #1C1B20;
+  --surface: #201F25;
+  --surface-high: #2B292F;
+  --primary: #CBBEFF;
+  --on-primary: #2F0E87;
+  --primary-container: #45289E;
+  --on-primary-container: #E6DEFF;
+  --secondary-container: #464459;
+  --on-secondary-container: #E4DFF9;
+  --outline-variant: #48454F;
+  --on-surface: #E5E1E9;
+  --on-surface-variant: #C9C4D0;
+  --danger: #FFB4AB;
+  --success: #7FD9B0;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: hsl(221 13% 97.2%);
-    --surface-low: hsl(221 13% 95.3%);
-    --surface: hsl(221 13% 92.4%);
-    --surface-high: hsl(221 13% 89.5%);
-    --primary: hsl(221 86% 38.2%);
-    --on-primary: hsl(221 35% 98.5%);
-    --primary-container: hsl(221 43% 88.8%);
-    --on-primary-container: hsl(221 69% 20.5%);
-    --secondary-container: hsl(221 26% 90.2%);
-    --on-secondary-container: hsl(221 47% 18.5%);
-    --outline-variant: hsl(221 13% 83.6%);
-    --on-surface: hsl(221 19% 12.8%);
-    --on-surface-variant: hsl(221 13% 40%);
-    --danger: hsl(2 74% 44%);
-    --success: hsl(147 55% 31.5%);
+    --bg: #FCF8FF;
+    --surface-low: #F6F2FA;
+    --surface: #F0ECF4;
+    --surface-high: #EBE6EF;
+    --primary: #5D42B8;
+    --on-primary: #FFFFFF;
+    --primary-container: #E6DEFF;
+    --on-primary-container: #1A0062;
+    --secondary-container: #E4DFF9;
+    --on-secondary-container: #1B192B;
+    --outline-variant: #C9C4D0;
+    --on-surface: #1C1B20;
+    --on-surface-variant: #48454F;
+    --danger: #BA1A1A;
+    --success: #1E6B47;
   }
 }
 
@@ -136,18 +136,19 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   border: 1px solid var(--outline-variant);
-  border-radius: 50%;
-  background: transparent;
+  border-radius: 999px;
+  background: var(--surface-high);
   color: var(--on-surface-variant);
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .help-icon-btn:hover,
@@ -163,11 +164,12 @@ body {
 }
 
 .help-box {
-  padding: 9px 11px;
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 70%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--primary-container) 72%, transparent);
-  color: var(--on-surface);
+  margin: 2px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -199,6 +201,7 @@ input:focus {
 
 .btn-primary {
   width: 100%;
+  min-height: 40px;
   padding: 10px 14px;
   border: none;
   border-radius: 999px;
@@ -208,10 +211,22 @@ input:focus {
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .btn-primary:hover {
-  filter: brightness(1.06);
+  background: color-mix(in srgb, var(--primary) 92%, var(--on-primary));
+}
+
+.btn-primary:active {
+  background: color-mix(in srgb, var(--primary) 86%, var(--on-primary));
+}
+
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible,
+.lang-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .btn-ghost {
@@ -231,8 +246,9 @@ input:focus {
 }
 
 .origin {
-  padding: 8px 12px;
-  border-radius: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
   background: var(--surface-low);
   color: var(--on-surface-variant);
   font-size: 11px;
@@ -251,7 +267,7 @@ input:focus {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface-low);
 }
 
@@ -289,7 +305,7 @@ input:focus {
 
 .gen-card {
   padding: 11px 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface-low);
 }
 
