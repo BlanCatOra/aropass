@@ -97,10 +97,9 @@ pub fn help_popover_box(lines: &[SharedString], p: Palette) -> Div {
         .w_full()
         .min_w_0()
         .gap_1()
-        .px_3()
-        .py_2()
-        .rounded(px(10.0))
-        .bg(p.primary_container.opacity(0.72));
+        .p_3()
+        .rounded(px(12.0))
+        .bg(p.primary_container);
     for (index, line) in lines.iter().enumerate() {
         let mut text = txt(line.clone())
             .w_full()
@@ -135,7 +134,7 @@ pub fn chip(value: impl Into<SharedString>, fg: Hsla, bg: Hsla) -> Div {
 
 /// One-pixel tonal hairline, subtle enough to group without boxing in.
 pub fn divider(p: Palette) -> Div {
-    div().h(px(1.0)).w_full().bg(p.border)
+    div().h(px(1.0)).w_full().bg(p.outline_variant)
 }
 
 /// Card container: one tonal step above the page, soft corners, no hard border.
@@ -165,7 +164,7 @@ pub fn section_row(p: Palette) -> Div {
         .gap_1()
         .px_3()
         .py_2()
-        .rounded(px(10.0))
+        .rounded(px(12.0))
         .bg(p.surface_container_lowest)
 }
 
@@ -176,7 +175,7 @@ pub fn banner(value: impl Into<SharedString>, tone: Tone, p: Palette) -> Div {
         .w_full()
         .px_3()
         .py_2()
-        .rounded(px(10.0))
+        .rounded(px(12.0))
         .bg(bg)
         .child(txt(value).text_size(px(12.0)).text_color(fg))
 }

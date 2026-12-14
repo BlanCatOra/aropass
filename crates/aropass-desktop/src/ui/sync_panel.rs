@@ -75,6 +75,7 @@ fn tab_button(
 ) -> AnyElement {
     let mut button = Button::new(tab.id())
         .xsmall()
+        .rounded_full()
         .label(locale.sync_tab_label(tab));
     if active {
         button = button.primary();

@@ -523,8 +523,8 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
         card = card.child(
             div()
                 .w_full()
-                .p_2()
-                .rounded(px(10.0))
+                .p_3()
+                .rounded(px(12.0))
                 .bg(p.surface_container_high)
                 .child(widgets::code(output, 13.0, p.fg)),
         );

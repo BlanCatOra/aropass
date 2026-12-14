@@ -40,7 +40,10 @@ pub fn language_switcher(
             (_, LanguagePreference::ZhCn) => "settings-lang-zh",
             (_, LanguagePreference::En) => "settings-lang-en",
         };
-        let mut button = Button::new(id).xsmall().label(pref.label(app.locale));
+        let mut button = Button::new(id)
+            .xsmall()
+            .rounded_full()
+            .label(pref.label(app.locale));
         if active {
             button = button.primary();
         }
@@ -148,7 +151,7 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(px(8.0))
+                        .rounded(px(10.0))
                         .bg(p.primary)
                         .child(
                             gpui_kit::svg()

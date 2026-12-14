@@ -119,6 +119,8 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .p(px(UNLOCK_CARD_PAD))
                 .gap_3()
                 .bg(p.surface_container_lowest)
+                .border_1()
+                .border_color(p.outline_variant)
                 .rounded(p.card_radius())
                 .child(card_body),
         )

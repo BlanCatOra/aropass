@@ -539,8 +539,8 @@ fn browser_extension_card(
                     div()
                         .w_full()
                         .min_w_0()
-                        .p_2()
-                        .rounded(px(10.0))
+                        .p_3()
+                        .rounded(px(12.0))
                         .bg(p.surface_container_high)
                         .child(widgets::txt(preview).text_size(px(10.5)).text_color(
                             if extension_id.trim().is_empty() {

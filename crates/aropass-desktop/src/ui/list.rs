@@ -102,6 +102,77 @@ fn entry_row(
         .into_any_element()
 }
 
+fn hero_status(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    let verified = app
+        .vault_verified_until
+        .is_some_and(|deadline| app.now < deadline);
+    let (icon, title) = if verified {
+        ("brand/aropass-check-mono.svg", s.hero_synced)
+    } else {
+        ("brand/aropass-shield-mono.svg", s.hero_protected)
+    };
+    let total = app
+        .session
+        .as_ref()
+        .map_or(0, |session| session.active_entry_count());
+
+    h_flex()
+        .w_full()
+        .min_w_0()
+        .items_center()
+        .gap_2()
+        .p_3()
+        .rounded(p.card_radius())
+        .bg(p.primary_container)
+        .child(
+            div()
+                .w(px(32.0))
+                .h(px(32.0))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_full()
+                .bg(p.primary.opacity(0.16))
+                .child(
+                    gpui_kit::svg()
+                        .path(icon)
+                        .size(px(18.0))
+                        .text_color(p.on_primary_container),
+                ),
+        )
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .gap(px(2.0))
+                .child(
+                    widgets::txt(title)
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.on_primary_container)
+                        .truncate(),
+                )
+                .child(
+                    widgets::txt(app.locale.entries_count(total))
+                        .text_size(px(10.5))
+                        .text_color(p.on_primary_container.opacity(0.82)),
+                ),
+        )
+        .child(
+            Button::new("verify-vault")
+                .primary()
+                .xsmall()
+                .rounded_full()
+                .label(s.hero_sync_now)
+                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                    this.verify_vault_now(cx);
+                })),
+        )
+        .into_any_element()
+}
+
 /// Render the searchable entry list.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
     let s = app.locale.s();
@@ -146,6 +217,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .flex_shrink_0()
         .gap_2()
         .py_3()
+        .child(div().w_full().px_3().child(hero_status(app, p, cx)))
         .child(
             v_flex()
                 .w_full()
@@ -159,7 +231,10 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                         .min_w_0()
                         .justify_between()
                         .items_center()
-                        .child(widgets::caption(app.locale.entries_of_total(count, total), p))
+                        .child(widgets::caption(
+                            app.locale.entries_of_total(count, total),
+                            p,
+                        ))
                         .child(
                             Button::new("new-entry")
                                 .primary()
