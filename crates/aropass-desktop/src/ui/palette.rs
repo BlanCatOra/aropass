@@ -178,43 +178,80 @@ pub fn sync_gpui_theme(dark: bool, seed: ThemeSeed, cx: &mut App) {
     let accent_hover = if dark { 0.02 } else { -0.025 };
     let accent_active = if dark { -0.035 } else { -0.045 };
     let container_direction = if dark { 1.0 } else { -1.0 };
-    let theme = Theme::global_mut(cx);
 
-    theme.colors.primary = palette.primary;
-    theme.colors.primary_hover = shift_lightness(palette.primary, accent_hover);
-    theme.colors.primary_active = shift_lightness(palette.primary, accent_active);
-    theme.colors.primary_foreground = palette.primary_fg;
-    theme.colors.secondary = palette.secondary_container;
-    theme.colors.secondary_hover =
-        shift_lightness(palette.secondary_container, container_direction * 0.02);
-    theme.colors.secondary_active =
+    let primary_hover = shift_lightness(palette.primary, accent_hover);
+    let primary_active = shift_lightness(palette.primary, accent_active);
+    let secondary_hover = shift_lightness(palette.secondary_container, container_direction * 0.02);
+    let secondary_active =
         shift_lightness(palette.secondary_container, container_direction * 0.04);
-    theme.colors.secondary_foreground = palette.on_secondary_container;
-    theme.colors.accent = palette.primary_container;
-    theme.colors.accent_foreground = palette.on_primary_container;
-    theme.colors.background = palette.bg;
-    theme.colors.foreground = palette.fg;
-    theme.colors.muted = palette.muted;
-    theme.colors.muted_foreground = palette.muted_fg;
-    theme.colors.border = palette.border;
-    theme.colors.input = palette.border;
-    theme.colors.ring = palette.primary;
-    theme.colors.popover = palette.surface_container;
-    theme.colors.popover_foreground = palette.fg;
-    theme.colors.list = palette.surface_container_low;
-    theme.colors.list_hover = palette.hover;
-    theme.colors.list_active = palette.secondary_container;
-    theme.colors.list_active_border = palette.primary;
-    theme.colors.switch = palette.primary;
-    theme.colors.switch_thumb = palette.primary_fg;
-    theme.colors.danger = palette.danger;
-    theme.colors.danger_hover = shift_lightness(palette.danger, accent_hover);
-    theme.colors.danger_active = shift_lightness(palette.danger, accent_active);
-    theme.colors.danger_foreground = if dark {
+    let danger_hover = shift_lightness(palette.danger, accent_hover);
+    let danger_active = shift_lightness(palette.danger, accent_active);
+    let danger_foreground = if dark {
         rgb_hex(0x690005)
     } else {
         rgb_hex(0xFFFFFF)
     };
+    let switch_thumb = if dark {
+        palette.bg
+    } else {
+        rgb_hex(0xFFFFFF)
+    };
+
+    Theme::update(cx, |theme| {
+        theme.colors.primary = palette.primary;
+        theme.colors.primary_hover = primary_hover;
+        theme.colors.primary_active = primary_active;
+        theme.colors.primary_foreground = palette.primary_fg;
+
+        theme.colors.button_primary = palette.primary;
+        theme.colors.button_primary_hover = primary_hover;
+        theme.colors.button_primary_active = primary_active;
+        theme.colors.button_primary_foreground = palette.primary_fg;
+
+        theme.colors.secondary = palette.secondary_container;
+        theme.colors.secondary_hover = secondary_hover;
+        theme.colors.secondary_active = secondary_active;
+        theme.colors.secondary_foreground = palette.on_secondary_container;
+
+        theme.colors.button_secondary = palette.secondary_container;
+        theme.colors.button_secondary_hover = secondary_hover;
+        theme.colors.button_secondary_active = secondary_active;
+        theme.colors.button_secondary_foreground = palette.on_secondary_container;
+
+        theme.colors.button = palette.surface_container_high;
+        theme.colors.button_hover = palette.hover;
+        theme.colors.button_active = palette.surface_container_highest;
+        theme.colors.button_foreground = palette.fg;
+
+        theme.colors.accent = palette.primary_container;
+        theme.colors.accent_foreground = palette.on_primary_container;
+        theme.colors.background = palette.bg;
+        theme.colors.foreground = palette.fg;
+        theme.colors.muted = palette.muted;
+        theme.colors.muted_foreground = palette.muted_fg;
+        theme.colors.border = palette.border;
+        theme.colors.input = palette.border;
+        theme.colors.ring = palette.primary;
+        theme.colors.popover = palette.surface_container;
+        theme.colors.popover_foreground = palette.fg;
+        theme.colors.list = palette.surface_container_low;
+        theme.colors.list_hover = palette.hover;
+        theme.colors.list_active = palette.secondary_container;
+        theme.colors.list_active_border = palette.primary;
+
+        theme.colors.switch = palette.outline_variant;
+        theme.colors.switch_thumb = switch_thumb;
+
+        theme.colors.danger = palette.danger;
+        theme.colors.danger_hover = danger_hover;
+        theme.colors.danger_active = danger_active;
+        theme.colors.danger_foreground = danger_foreground;
+
+        theme.colors.button_danger = palette.danger;
+        theme.colors.button_danger_hover = danger_hover;
+        theme.colors.button_danger_active = danger_active;
+        theme.colors.button_danger_foreground = danger_foreground;
+    });
 }
 
 fn light_hex_tones(seed: ThemeSeed) -> HexTones {
