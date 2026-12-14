@@ -32,7 +32,10 @@ class MainActivity : FragmentActivity() {
         viewModel.refreshLanguage(this)
         setContent {
             val state by viewModel.uiState.collectAsState()
-            AropassTheme(dynamicColor = state.dynamicColorEnabled) {
+            AropassTheme(
+                dynamicColor = state.dynamicColorEnabled,
+                liquidGlassEnabled = state.liquidGlassEnabled,
+            ) {
                 AropassApp(viewModel = viewModel)
             }
         }

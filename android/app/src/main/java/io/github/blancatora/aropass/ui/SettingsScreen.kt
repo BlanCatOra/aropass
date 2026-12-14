@@ -44,9 +44,11 @@ fun SettingsScreen(
     biometricAvailable: Boolean,
     biometricEnrolled: Boolean,
     dynamicColorEnabled: Boolean,
+    liquidGlassEnabled: Boolean,
     selectedLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
+    onToggleLiquidGlass: (Boolean) -> Unit,
     onToggleCloudSync: (Boolean) -> Unit,
     onEnableBiometric: (String) -> Unit,
     onDisableBiometric: () -> Unit,
@@ -72,8 +74,8 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+            .padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -163,7 +165,8 @@ fun SettingsScreen(
         }
 
         item {
-            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 3 else 2
+            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 3
+            val liquidGlassIndex = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 2 else 1
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = stringResource(R.string.settings_section_appearance_security),
@@ -225,6 +228,39 @@ fun SettingsScreen(
                                 onCheckedChange = onToggleDynamicColor,
                             )
                         }
+                    }
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(liquidGlassIndex, securityRowCount),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_liquid_glass_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            HelpIconButton(
+                                title = stringResource(R.string.help_liquid_glass_title),
+                                body = stringResource(R.string.help_liquid_glass_body),
+                            )
+                        }
+                        Switch(
+                            checked = liquidGlassEnabled,
+                            onCheckedChange = onToggleLiquidGlass,
+                        )
                     }
                 }
 

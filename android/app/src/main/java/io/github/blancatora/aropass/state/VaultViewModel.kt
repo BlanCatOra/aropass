@@ -67,6 +67,9 @@ data class VaultUiState(
     val biometricAvailable: Boolean = false,
     val biometricEnrolled: Boolean = false,
     val dynamicColorEnabled: Boolean = true,
+    val liquidGlassEnabled: Boolean = true,
+    val vaultVerifySeq: Long = 0L,
+    val vaultVerifiedRecently: Boolean = false,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
 )
 
@@ -74,6 +77,7 @@ class VaultViewModel : ViewModel() {
     companion object {
         private const val UI_PREFS_NAME = "aropass_ui_prefs"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
+        private const val KEY_LIQUID_GLASS = "liquid_glass_enabled"
     }
 
     private val handle = AropassSessionHolder.handle
@@ -108,9 +112,9 @@ class VaultViewModel : ViewModel() {
         vaultPath = file.absolutePath
         val exists = file.exists()
         val isOpen = runCatching { handle.isUnlocked() }.getOrDefault(false)
-        val dynamicColor = appCtx
-            .getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_DYNAMIC_COLOR, true)
+        val prefs = appCtx.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+        val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         val lang = AppLocaleManager.currentLanguage(context)
         val lctx = AppLocaleManager.localizedContext(context)
         _uiState.update { state ->
@@ -120,6 +124,7 @@ class VaultViewModel : ViewModel() {
                 biometricAvailable = BiometricVaultHelper.canUseBiometrics(appCtx),
                 biometricEnrolled = BiometricVaultHelper.isEnrolled(appCtx),
                 dynamicColorEnabled = dynamicColor,
+                liquidGlassEnabled = liquidGlass,
                 appLanguage = lang,
                 syncBackendLabel = lctx.getString(
                     if (state.cloudIdentity.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
@@ -166,6 +171,15 @@ class VaultViewModel : ViewModel() {
             ?.putBoolean(KEY_DYNAMIC_COLOR, enabled)
             ?.apply()
         _uiState.update { it.copy(dynamicColorEnabled = enabled) }
+    }
+
+    fun setLiquidGlassEnabled(enabled: Boolean) {
+        appContext
+            ?.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putBoolean(KEY_LIQUID_GLASS, enabled)
+            ?.apply()
+        _uiState.update { it.copy(liquidGlassEnabled = enabled) }
     }
 
     fun refreshBiometricState() {
@@ -387,6 +401,42 @@ class VaultViewModel : ViewModel() {
                 handle.runWatchtower()
             }.onSuccess { report ->
                 _uiState.update { it.copy(watchtowerReport = report) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = err.message) }
+            }
+        }
+    }
+
+    fun verifyVaultStatus() {
+        val query = _uiState.value.searchQuery
+        viewModelScope.launch(Dispatchers.IO) {
+            val nowSec = (System.currentTimeMillis() / 1000L).toULong()
+            runCatching {
+                val entries = handle.listEntries(query)
+                val otps = handle.authenticatorCards(nowSec, query)
+                val cloud = handle.cloudIdentityStatus()
+                val watchtower = handle.runWatchtower()
+                _uiState.update {
+                    it.copy(
+                        entries = entries,
+                        otpCards = otps,
+                        cloudIdentity = cloud,
+                        syncBackendLabel = str(
+                            if (cloud.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
+                        ),
+                        watchtowerReport = watchtower,
+                    )
+                }
+            }.onSuccess {
+                _uiState.update { state ->
+                    state.copy(
+                        vaultVerifySeq = state.vaultVerifySeq + 1L,
+                        vaultVerifiedRecently = true,
+                        statusBanner = str(R.string.banner_vault_verified),
+                    )
+                }
+                delay(2400L)
+                _uiState.update { it.copy(vaultVerifiedRecently = false) }
             }.onFailure { err ->
                 _uiState.update { it.copy(errorMessage = err.message) }
             }
