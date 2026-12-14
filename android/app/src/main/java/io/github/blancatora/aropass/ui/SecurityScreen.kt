@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -39,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.theme.SecretMonoTextStyle
 import io.github.blancatora.aropass.theme.TonalSectionCard
-import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiGeneratedSecret
 import uniffi.aropass_ffi.FfiWatchtowerReport
 import kotlin.math.roundToInt
@@ -67,8 +67,8 @@ fun SecurityScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+            .padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -107,14 +107,21 @@ fun SecurityScreen(
             val no2faCount = watchtower?.missingTwoFactor?.size ?: 0
             val scanned = watchtower?.scannedEntries?.toInt() ?: 0
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MetricTile(stringResource(R.string.metric_weak), weakCount, Modifier.weight(1f))
-                MetricTile(stringResource(R.string.metric_reused), reusedCount, Modifier.weight(1f))
-                MetricTile(stringResource(R.string.metric_no_2fa), no2faCount, Modifier.weight(1f))
-                MetricTile(stringResource(R.string.metric_scanned), scanned, Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    MetricTile(stringResource(R.string.metric_weak), weakCount, Modifier.weight(1f))
+                    MetricTile(stringResource(R.string.metric_reused), reusedCount, Modifier.weight(1f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    MetricTile(stringResource(R.string.metric_no_2fa), no2faCount, Modifier.weight(1f))
+                    MetricTile(stringResource(R.string.metric_scanned), scanned, Modifier.weight(1f))
+                }
             }
         }
 
@@ -126,13 +133,13 @@ fun SecurityScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            itemsIndexed(watchtower.weakPasswords, key = { _, it -> "weak_${it.entryId}" }) { index, finding ->
+            items(watchtower.weakPasswords, key = { "weak_${it.entryId}" }) { finding ->
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = segmentedGroupShape(index, watchtower.weakPasswords.size),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(finding.title, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = finding.reasons.joinToString(" · "),
@@ -152,13 +159,13 @@ fun SecurityScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            itemsIndexed(watchtower.reusedPasswords, key = { idx, _ -> "reused_$idx" }) { index, group ->
+            itemsIndexed(watchtower.reusedPasswords, key = { idx, _ -> "reused_$idx" }) { _, group ->
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = segmentedGroupShape(index, watchtower.reusedPasswords.size),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = stringResource(R.string.reused_share_count, group.titles.size),
                             fontWeight = FontWeight.SemiBold,
@@ -183,16 +190,16 @@ fun SecurityScreen(
                 )
             }
             val visibleNo2fa = watchtower.missingTwoFactor.take(6)
-            itemsIndexed(visibleNo2fa, key = { _, it -> "no2fa_${it.entryId}" }) { index, finding ->
+            items(visibleNo2fa, key = { "no2fa_${it.entryId}" }) { finding ->
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = segmentedGroupShape(index, visibleNo2fa.size),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(finding.title, fontWeight = FontWeight.Medium)
@@ -345,7 +352,7 @@ private fun MetricTile(label: String, value: Int, modifier: Modifier = Modifier)
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

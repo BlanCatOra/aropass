@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.theme.OtpCodeTextStyle
-import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiOtpCodeView
 
 @Composable
@@ -47,7 +46,7 @@ fun AuthenticatorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 20.dp),
     ) {
         Row(
             modifier = Modifier
@@ -98,16 +97,16 @@ fun AuthenticatorScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 108.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                itemsIndexed(otpCards, key = { _, it -> it.entryId }) { index, card ->
+                items(otpCards, key = { it.entryId }) { card ->
                     val period = card.periodSeconds.toFloat().coerceAtLeast(1f)
                     val progress = (card.remainingSeconds.toFloat() / period).coerceIn(0f, 1f)
 
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = segmentedGroupShape(index, otpCards.size),
+                        shape = MaterialTheme.shapes.large,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(

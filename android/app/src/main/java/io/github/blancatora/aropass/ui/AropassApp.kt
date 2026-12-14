@@ -1,10 +1,19 @@
 package io.github.blancatora.aropass.ui
 
 import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -15,21 +24,17 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,11 +42,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import io.github.blancatora.aropass.R
@@ -50,7 +60,6 @@ import io.github.blancatora.aropass.security.BiometricVaultHelper
 import io.github.blancatora.aropass.state.AropassTab
 import io.github.blancatora.aropass.state.VaultViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AropassApp(viewModel: VaultViewModel) {
     val state by viewModel.uiState.collectAsState()
@@ -102,173 +111,234 @@ fun AropassApp(viewModel: VaultViewModel) {
         return
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-                title = {
-                    val titleRes = when (state.selectedTab) {
-                        AropassTab.VAULT -> R.string.tab_vault_title
-                        AropassTab.AUTHENTICATOR -> R.string.tab_authenticator_title
-                        AropassTab.SECURITY -> R.string.tab_security_title
-                        AropassTab.SETTINGS -> R.string.tab_settings_title
-                    }
-                    Text(stringResource(titleRes), fontWeight = FontWeight.SemiBold)
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.lock() }) {
-                        Icon(
-                            Icons.Rounded.Lock,
-                            contentDescription = stringResource(R.string.cd_lock_vault),
-                        )
-                    }
-                },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                NavigationBarItem(
-                    selected = state.selectedTab == AropassTab.VAULT,
-                    onClick = { viewModel.selectTab(AropassTab.VAULT) },
-                    icon = { Icon(Icons.Rounded.Key, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_vault)) },
-                )
-                NavigationBarItem(
-                    selected = state.selectedTab == AropassTab.AUTHENTICATOR,
-                    onClick = { viewModel.selectTab(AropassTab.AUTHENTICATOR) },
-                    icon = { Icon(Icons.Rounded.VerifiedUser, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_authenticator)) },
-                )
-                NavigationBarItem(
-                    selected = state.selectedTab == AropassTab.SECURITY,
-                    onClick = { viewModel.selectTab(AropassTab.SECURITY) },
-                    icon = { Icon(Icons.Rounded.Security, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_security)) },
-                )
-                NavigationBarItem(
-                    selected = state.selectedTab == AropassTab.SETTINGS,
-                    onClick = { viewModel.selectTab(AropassTab.SETTINGS) },
-                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_settings)) },
-                )
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            if (state.selectedTab == AropassTab.VAULT || state.selectedTab == AropassTab.AUTHENTICATOR) {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = { viewModel.updateSearchQuery(it) },
-                    placeholder = { Text(stringResource(R.string.search_placeholder)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.cd_clear_search),
-                                )
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(28.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = Color.Transparent,
-                    ),
+    val titleRes = when (state.selectedTab) {
+        AropassTab.VAULT -> R.string.tab_vault_title
+        AropassTab.AUTHENTICATOR -> R.string.tab_authenticator_title
+        AropassTab.SECURITY -> R.string.tab_security_title
+        AropassTab.SETTINGS -> R.string.tab_settings_title
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .navigationBarsPadding()
+                        .padding(bottom = 96.dp),
                 )
-            }
-
-            when (state.selectedTab) {
-                AropassTab.VAULT -> VaultScreen(
-                    entries = state.entries,
-                    onUpsertEntry = { viewModel.upsertEntry(it) },
-                    onDeleteEntry = { viewModel.deleteEntry(it) },
-                )
-
-                AropassTab.AUTHENTICATOR -> AuthenticatorScreen(
-                    otpCards = state.otpCards,
-                    onScanQrClick = { showQrScannerDialog = true },
-                    onImportGoogleClick = { showGoogleImportDialog = true },
-                    onImportMsCsvClick = { showMsCsvDialog = true },
-                )
-
-                AropassTab.SECURITY -> SecurityScreen(
-                    watchtower = state.watchtowerReport,
-                    generatedSecret = state.generatedSecret,
-                    onRefreshWatchtower = { viewModel.refreshWatchtower() },
-                    onGeneratePassword = { len, u, l, d, s, ex ->
-                        viewModel.generatePassword(len, u, l, d, s, ex)
-                    },
-                    onGeneratePassphrase = { words, cap, num ->
-                        viewModel.generatePassphrase(words, cap, num)
-                    },
-                )
-
-                AropassTab.SETTINGS -> if (showAutofillSettings) {
-                    OtpAutofillSettingsScreen(
-                        onBack = { showAutofillSettings = false },
-                        onBanner = { viewModel.reportBanner(it) },
-                    )
-                } else {
-                    SettingsScreen(
-                        syncBackendLabel = state.syncBackendLabel,
-                        cloudIdentity = state.cloudIdentity,
-                        biometricAvailable = state.biometricAvailable,
-                        biometricEnrolled = state.biometricEnrolled,
-                        dynamicColorEnabled = state.dynamicColorEnabled,
-                        selectedLanguage = state.appLanguage,
-                        onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
-                        onToggleDynamicColor = { viewModel.setDynamicColorEnabled(it) },
-                        onToggleCloudSync = { enabled ->
-                            viewModel.setCloudSyncOptIn(
-                                enabled,
-                                listOf(Build.MANUFACTURER, Build.MODEL, Build.BRAND),
-                            )
-                        },
-                        onEnableBiometric = { pw ->
-                            viewModel.verifyMasterPasswordForBiometric(pw) {
-                                if (activity != null) {
-                                    BiometricVaultHelper.enrollWithBiometricPrompt(
-                                        activity = activity,
-                                        masterPassword = pw,
-                                        onSuccess = {
-                                            viewModel.refreshBiometricState()
-                                            viewModel.reportBanner(
-                                                resContext.getString(R.string.banner_biometric_enabled),
-                                            )
-                                        },
-                                        onError = { err -> viewModel.reportError(err) },
-                                    )
-                                } else {
-                                    viewModel.reportError(
-                                        resContext.getString(R.string.err_biometric_host_unavailable),
+            },
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(top = 72.dp),
+            ) {
+                if (state.selectedTab == AropassTab.VAULT || state.selectedTab == AropassTab.AUTHENTICATOR) {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = { viewModel.updateSearchQuery(it) },
+                        placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (state.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.updateSearchQuery("") }) {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.cd_clear_search),
                                     )
                                 }
                             }
                         },
-                        onDisableBiometric = { viewModel.disableBiometricUnlock() },
-                        onOpenAutofillSettings = { showAutofillSettings = true },
-                        onRotateMasterPassword = { oldPw, newPw ->
-                            viewModel.rotateMasterPassword(oldPw, newPw)
-                        },
-                        onLockVault = { viewModel.lock() },
+                        singleLine = true,
+                        shape = RoundedCornerShape(28.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.Transparent,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                 }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    when (state.selectedTab) {
+                        AropassTab.VAULT -> VaultScreen(
+                            entries = state.entries,
+                            watchtower = state.watchtowerReport,
+                            cloudEnabled = state.cloudIdentity.enabled,
+                            verifySeq = state.vaultVerifySeq,
+                            verifiedRecently = state.vaultVerifiedRecently,
+                            showHero = state.searchQuery.isBlank(),
+                            onVerifyVault = { viewModel.verifyVaultStatus() },
+                            onOpenSecurity = { viewModel.selectTab(AropassTab.SECURITY) },
+                            onUpsertEntry = { viewModel.upsertEntry(it) },
+                            onDeleteEntry = { viewModel.deleteEntry(it) },
+                        )
+
+                        AropassTab.AUTHENTICATOR -> AuthenticatorScreen(
+                            otpCards = state.otpCards,
+                            onScanQrClick = { showQrScannerDialog = true },
+                            onImportGoogleClick = { showGoogleImportDialog = true },
+                            onImportMsCsvClick = { showMsCsvDialog = true },
+                        )
+
+                        AropassTab.SECURITY -> SecurityScreen(
+                            watchtower = state.watchtowerReport,
+                            generatedSecret = state.generatedSecret,
+                            onRefreshWatchtower = { viewModel.refreshWatchtower() },
+                            onGeneratePassword = { len, u, l, d, s, ex ->
+                                viewModel.generatePassword(len, u, l, d, s, ex)
+                            },
+                            onGeneratePassphrase = { words, cap, num ->
+                                viewModel.generatePassphrase(words, cap, num)
+                            },
+                        )
+
+                        AropassTab.SETTINGS -> if (showAutofillSettings) {
+                            OtpAutofillSettingsScreen(
+                                onBack = { showAutofillSettings = false },
+                                onBanner = { viewModel.reportBanner(it) },
+                            )
+                        } else {
+                            SettingsScreen(
+                                syncBackendLabel = state.syncBackendLabel,
+                                cloudIdentity = state.cloudIdentity,
+                                biometricAvailable = state.biometricAvailable,
+                                biometricEnrolled = state.biometricEnrolled,
+                                dynamicColorEnabled = state.dynamicColorEnabled,
+                                liquidGlassEnabled = state.liquidGlassEnabled,
+                                selectedLanguage = state.appLanguage,
+                                onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
+                                onToggleDynamicColor = { viewModel.setDynamicColorEnabled(it) },
+                                onToggleLiquidGlass = { viewModel.setLiquidGlassEnabled(it) },
+                                onToggleCloudSync = { enabled ->
+                                    viewModel.setCloudSyncOptIn(
+                                        enabled,
+                                        listOf(Build.MANUFACTURER, Build.MODEL, Build.BRAND),
+                                    )
+                                },
+                                onEnableBiometric = { pw ->
+                                    viewModel.verifyMasterPasswordForBiometric(pw) {
+                                        if (activity != null) {
+                                            BiometricVaultHelper.enrollWithBiometricPrompt(
+                                                activity = activity,
+                                                masterPassword = pw,
+                                                onSuccess = {
+                                                    viewModel.refreshBiometricState()
+                                                    viewModel.reportBanner(
+                                                        resContext.getString(R.string.banner_biometric_enabled),
+                                                    )
+                                                },
+                                                onError = { err -> viewModel.reportError(err) },
+                                            )
+                                        } else {
+                                            viewModel.reportError(
+                                                resContext.getString(R.string.err_biometric_host_unavailable),
+                                            )
+                                        }
+                                    }
+                                },
+                                onDisableBiometric = { viewModel.disableBiometricUnlock() },
+                                onOpenAutofillSettings = { showAutofillSettings = true },
+                                onRotateMasterPassword = { oldPw, newPw ->
+                                    viewModel.rotateMasterPassword(oldPw, newPw)
+                                },
+                                onLockVault = { viewModel.lock() },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        FloatingGlassPill(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp)
+                .fillMaxWidth()
+                .height(56.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_brand_shield_mono),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(23.dp),
+                )
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp),
+                )
+                IconButton(onClick = { viewModel.lock() }) {
+                    Icon(
+                        Icons.Rounded.Lock,
+                        contentDescription = stringResource(R.string.cd_lock_vault),
+                    )
+                }
+            }
+        }
+
+        FloatingGlassPill(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                .fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FloatingNavItem(
+                    selected = state.selectedTab == AropassTab.VAULT,
+                    label = stringResource(R.string.nav_vault),
+                    icon = Icons.Rounded.Key,
+                    onClick = { viewModel.selectTab(AropassTab.VAULT) },
+                    modifier = Modifier.weight(1f),
+                )
+                FloatingNavItem(
+                    selected = state.selectedTab == AropassTab.AUTHENTICATOR,
+                    label = stringResource(R.string.nav_authenticator),
+                    icon = Icons.Rounded.VerifiedUser,
+                    onClick = { viewModel.selectTab(AropassTab.AUTHENTICATOR) },
+                    modifier = Modifier.weight(1f),
+                )
+                FloatingNavItem(
+                    selected = state.selectedTab == AropassTab.SECURITY,
+                    label = stringResource(R.string.nav_security),
+                    icon = Icons.Rounded.Security,
+                    onClick = { viewModel.selectTab(AropassTab.SECURITY) },
+                    modifier = Modifier.weight(1f),
+                )
+                FloatingNavItem(
+                    selected = state.selectedTab == AropassTab.SETTINGS,
+                    label = stringResource(R.string.nav_settings),
+                    icon = Icons.Rounded.Settings,
+                    onClick = { viewModel.selectTab(AropassTab.SETTINGS) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -305,6 +375,53 @@ fun AropassApp(viewModel: VaultViewModel) {
             },
             onDismiss = { showQrScannerDialog = false },
         )
+    }
+}
+
+@Composable
+private fun FloatingNavItem(
+    selected: Boolean,
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        modifier = modifier
+            .height(56.dp)
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 2.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(22.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

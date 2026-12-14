@@ -1,6 +1,7 @@
 package io.github.blancatora.aropass.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,9 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -22,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,128 +40,154 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
-import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiVaultEntry
 import uniffi.aropass_ffi.FfiVaultEntryInput
+import uniffi.aropass_ffi.FfiWatchtowerReport
 
 @Composable
 fun VaultScreen(
     entries: List<FfiVaultEntry>,
+    watchtower: FfiWatchtowerReport?,
+    cloudEnabled: Boolean,
+    verifySeq: Long,
+    verifiedRecently: Boolean,
+    showHero: Boolean,
+    onVerifyVault: () -> Unit,
+    onOpenSecurity: () -> Unit,
     onUpsertEntry: (FfiVaultEntryInput) -> Unit,
     onDeleteEntry: (String) -> Unit,
 ) {
     val clipboard = LocalClipboardManager.current
     var showAddDialog by remember { mutableStateOf(false) }
+    val needsAttention = watchtower?.let {
+        it.weakPasswords.isNotEmpty() || it.reusedPasswords.isNotEmpty() || it.missingTwoFactor.isNotEmpty()
+    } ?: false
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Icon(
-                    Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.cd_add_vault_item),
-                )
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 184.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (showHero) {
+                item {
+                    VaultHeroCard(
+                        itemCount = entries.size,
+                        cloudEnabled = cloudEnabled,
+                        needsAttention = needsAttention,
+                        verifySeq = verifySeq,
+                        verifiedRecently = verifiedRecently,
+                        onVerify = onVerifyVault,
+                        onReview = onOpenSecurity,
+                    )
+                }
             }
-        },
-    ) { innerPadding ->
-        if (entries.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.vault_empty_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.vault_empty_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 88.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                itemsIndexed(entries, key = { _, it -> it.id }) { index, entry ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = segmentedGroupShape(index, entries.size),
-                        modifier = Modifier.fillMaxWidth(),
+
+            if (entries.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = entry.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    if (entry.favorite) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Star,
-                                            contentDescription = stringResource(R.string.cd_favorite),
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.padding(start = 6.dp),
-                                        )
-                                    }
-                                }
-                                if (entry.username.isNotEmpty()) {
-                                    Text(
-                                        text = entry.username,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                if (!entry.url.isNullOrBlank()) {
-                                    Text(
-                                        text = entry.url ?: "",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                            if (entry.password.isNotEmpty()) {
-                                IconButton(
-                                    onClick = {
-                                        clipboard.setText(AnnotatedString(entry.password))
-                                    },
-                                ) {
+                        Text(
+                            text = stringResource(R.string.vault_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.vault_empty_hint),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+
+            items(entries, key = { it.id }) { entry ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = entry.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                if (entry.favorite) {
                                     Icon(
-                                        Icons.Rounded.ContentCopy,
-                                        contentDescription = stringResource(R.string.cd_copy_password),
+                                        imageVector = Icons.Rounded.Star,
+                                        contentDescription = stringResource(R.string.cd_favorite),
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(start = 6.dp),
                                     )
                                 }
                             }
-                            IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = stringResource(R.string.cd_delete_item),
+                            if (entry.username.isNotEmpty()) {
+                                Text(
+                                    text = entry.username,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            if (!entry.url.isNullOrBlank()) {
+                                Text(
+                                    text = entry.url ?: "",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        if (entry.password.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(entry.password))
+                                },
+                            ) {
+                                Icon(
+                                    Icons.Rounded.ContentCopy,
+                                    contentDescription = stringResource(R.string.cd_copy_password),
+                                )
+                            }
+                        }
+                        IconButton(onClick = { onDeleteEntry(entry.id) }) {
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = stringResource(R.string.cd_delete_item),
+                            )
                         }
                     }
                 }
             }
+        }
+
+        FloatingActionButton(
+            onClick = { showAddDialog = true },
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 96.dp),
+        ) {
+            Icon(
+                Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.cd_add_vault_item),
+            )
         }
     }
 
