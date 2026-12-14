@@ -57,11 +57,13 @@ impl Locale {
     #[must_use]
     pub const fn theme_seed_label(self, seed: ThemeSeed) -> &'static str {
         match (self, seed) {
+            (Self::En, ThemeSeed::AropassViolet) => "Aropass Violet",
             (Self::En, ThemeSeed::AropassBlue) => "Aropass Blue",
             (Self::En, ThemeSeed::Teal) => "Teal",
             (Self::En, ThemeSeed::Indigo) => "Indigo",
             (Self::En, ThemeSeed::Sage) => "Sage",
             (Self::En, ThemeSeed::Amber) => "Amber",
+            (Self::ZhCn, ThemeSeed::AropassViolet) => "Aropass 紫罗兰",
             (Self::ZhCn, ThemeSeed::AropassBlue) => "Aropass 蓝",
             (Self::ZhCn, ThemeSeed::Teal) => "青碧",
             (Self::ZhCn, ThemeSeed::Indigo) => "靛青",
@@ -782,6 +784,9 @@ pub struct Strings {
     pub empty_list_hint: &'static str,
     pub btn_new_entry: &'static str,
     pub ph_search: &'static str,
+    pub hero_protected: &'static str,
+    pub hero_synced: &'static str,
+    pub hero_sync_now: &'static str,
 
     pub select_entry_title: &'static str,
     pub select_entry_hint: &'static str,
@@ -1055,6 +1060,9 @@ pub const EN: Strings = Strings {
     empty_list_hint: "Try another search, or add a new entry.",
     btn_new_entry: "+ New entry",
     ph_search: "Search vault",
+    hero_protected: "Vault ready",
+    hero_synced: "Verified",
+    hero_sync_now: "Verify",
 
     select_entry_title: "Select an entry",
     select_entry_hint: "Pick a login from the list, or add a new one.",
@@ -1328,6 +1336,9 @@ pub const ZH_CN: Strings = Strings {
     empty_list_hint: "换个关键词，或新建一条。",
     btn_new_entry: "+ 新建条目",
     ph_search: "搜索密码库",
+    hero_protected: "密码库已就绪",
+    hero_synced: "核验完成",
+    hero_sync_now: "核验",
 
     select_entry_title: "选择一个条目",
     select_entry_hint: "从左边选一条，或点“新建条目”添加。",

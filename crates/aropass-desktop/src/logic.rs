@@ -206,7 +206,9 @@ pub fn native_host_manifest_preview(
         BrowserHostTarget::Chromium => {
             aropass_native_host::chrome_host_manifest(path, extension_id)
         }
-        BrowserHostTarget::Firefox => aropass_native_host::firefox_host_manifest(path, extension_id),
+        BrowserHostTarget::Firefox => {
+            aropass_native_host::firefox_host_manifest(path, extension_id)
+        }
     };
     manifest.map_err(|err| err.to_string())
 }
@@ -214,8 +216,10 @@ pub fn native_host_manifest_preview(
 /// Curated Material 3 theme seeds the shell can render.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemeSeed {
-    /// The house blue: calm, slightly cool, and the default.
+    /// The house violet, aligned across desktop and browser surfaces.
     #[default]
+    AropassViolet,
+    /// Calm blue with a slightly cool cast.
     AropassBlue,
     /// Muted teal with a soft green cast.
     Teal,
@@ -229,7 +233,8 @@ pub enum ThemeSeed {
 
 impl ThemeSeed {
     /// Every seed, in display order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
+        Self::AropassViolet,
         Self::AropassBlue,
         Self::Teal,
         Self::Indigo,
@@ -241,6 +246,7 @@ impl ThemeSeed {
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {
+            Self::AropassViolet => "theme-seed-aropass-violet",
             Self::AropassBlue => "theme-seed-aropass-blue",
             Self::Teal => "theme-seed-teal",
             Self::Indigo => "theme-seed-indigo",
@@ -254,6 +260,7 @@ impl ThemeSeed {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
+            Self::AropassViolet => "Aropass Violet",
             Self::AropassBlue => "Aropass Blue",
             Self::Teal => "Teal",
             Self::Indigo => "Indigo",
@@ -560,9 +567,9 @@ mod tests {
     use crate::ui::palette::Palette;
 
     #[test]
-    fn theme_seed_catalog_is_unique_and_defaults_to_the_house_blue() {
-        assert_eq!(ThemeSeed::ALL.len(), 5);
-        assert_eq!(ThemeSeed::default(), ThemeSeed::AropassBlue);
+    fn theme_seed_catalog_is_unique_and_defaults_to_the_house_violet() {
+        assert_eq!(ThemeSeed::ALL.len(), 6);
+        assert_eq!(ThemeSeed::default(), ThemeSeed::AropassViolet);
 
         let mut ids = std::collections::HashSet::new();
         let mut labels = std::collections::HashSet::new();
@@ -575,8 +582,10 @@ mod tests {
             );
             assert!(!seed.id().is_empty() && !seed.label().is_empty());
         }
-        assert_eq!(ThemeSeed::ALL[0], ThemeSeed::AropassBlue);
-        assert_eq!(ThemeSeed::ALL[4], ThemeSeed::Amber);
+        assert_eq!(ThemeSeed::ALL[0], ThemeSeed::AropassViolet);
+        assert_eq!(ThemeSeed::ALL[5], ThemeSeed::Amber);
+        assert_eq!(ThemeSeed::AropassViolet.id(), "theme-seed-aropass-violet");
+        assert_eq!(ThemeSeed::AropassViolet.label(), "Aropass Violet");
         assert_eq!(ThemeSeed::Teal.label(), "Teal");
     }
 
@@ -594,7 +603,10 @@ mod tests {
             assert_ne!(light.primary, light.primary_fg);
             assert_ne!(dark.primary, dark.primary_fg);
             // The surface ramp is ordered, not flat.
-            assert_ne!(dark.surface_container_lowest, dark.surface_container_highest);
+            assert_ne!(
+                dark.surface_container_lowest,
+                dark.surface_container_highest
+            );
             assert_ne!(
                 light.surface_container_lowest,
                 light.surface_container_highest
@@ -712,7 +724,11 @@ mod tests {
         assert_eq!(account_uuid.len(), 36);
         assert_eq!(account_uuid.chars().nth(14), Some('4'));
         assert_eq!(opt_in_device_digest_hex.len(), 64);
-        assert!(opt_in_device_digest_hex.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(
+            opt_in_device_digest_hex
+                .chars()
+                .all(|c| c.is_ascii_hexdigit())
+        );
 
         // A different signal never reproduces the same digest.
         assert_ne!(
@@ -729,7 +745,10 @@ mod tests {
                 opt_in_device_digest_hex: derive_opt_in_digest_hex(&signals),
             }
         );
-        assert_eq!(truncate_digest(&"ab".repeat(32)), format!("{}…", "ab".repeat(8)));
+        assert_eq!(
+            truncate_digest(&"ab".repeat(32)),
+            format!("{}…", "ab".repeat(8))
+        );
         assert_eq!(truncate_digest("abcd"), "abcd");
     }
 
@@ -806,9 +825,10 @@ mod tests {
 
     #[test]
     fn native_host_manifest_previews_are_valid_and_specific() {
-        let host = "C:\\Tools\\aropass\\aropass-native-host.exe";
-        let chrome = native_host_manifest_preview(BrowserHostTarget::Chromium, host, "abcdefghijklmnop")
-            .unwrap();
+        let host = "tools/aropass-native-host.exe";
+        let chrome =
+            native_host_manifest_preview(BrowserHostTarget::Chromium, host, "abcdefghijklmnop")
+                .unwrap();
         assert!(chrome.starts_with('{') && chrome.ends_with('}'));
         assert!(chrome.contains(aropass_native_host::NATIVE_HOST_NAME));
         assert!(chrome.contains("\"type\": \"stdio\""));
@@ -826,12 +846,14 @@ mod tests {
         assert!(!firefox.contains("chrome-extension://"));
 
         // Empty ids are rejected before a manifest is built.
-        let err = native_host_manifest_preview(BrowserHostTarget::Chromium, host, "   ").unwrap_err();
+        let err =
+            native_host_manifest_preview(BrowserHostTarget::Chromium, host, "   ").unwrap_err();
         assert!(err.contains("extension ID"));
 
         // Empty paths fall back to the bundled sibling binary name.
-        let fallback = native_host_manifest_preview(BrowserHostTarget::Chromium, "  ", "abcdefghijklmnop")
-            .unwrap();
+        let fallback =
+            native_host_manifest_preview(BrowserHostTarget::Chromium, "  ", "abcdefghijklmnop")
+                .unwrap();
         assert!(fallback.contains(NATIVE_HOST_BINARY));
         assert!(!default_native_host_path().is_empty());
         assert_eq!(BrowserHostTarget::default(), BrowserHostTarget::Chromium);

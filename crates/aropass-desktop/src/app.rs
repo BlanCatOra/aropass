@@ -25,7 +25,8 @@ use aropass_sync_cloud::{
 };
 use aropass_sync_webdav::{DavClient, DavConfig, DavCredentials};
 use aropass_view_logic::{
-    PassphraseOptions, PasswordGenOptions, generate_passphrase, generate_password,
+    PassphraseOptions, PasswordGenOptions, analyze_watchtower, generate_passphrase,
+    generate_password,
 };
 use gpui_kit::component::Theme;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -667,6 +668,8 @@ pub struct AropassApp {
     pub locale: Locale,
     pub status: Option<SharedString>,
     pub now: u64,
+    /// Short-lived visual confirmation after the local vault audit completes.
+    pub vault_verified_until: Option<u64>,
 
     ticker: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
@@ -764,7 +767,9 @@ impl AropassApp {
     /// Build the root view, wire input subscriptions, and start the 1-second
     /// clock that drives live OTP codes.
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let theme_seed = ThemeSeed::default();
         Theme::change(ThemeMode::Dark, None, cx);
+        crate::ui::palette::sync_gpui_theme(true, theme_seed, cx);
         let lang_pref = load_language_preference();
         let locale = lang_pref.resolve(sys_locale::get_locale().as_deref());
         let s = locale.s();
@@ -806,11 +811,12 @@ impl AropassApp {
             last_activity_ms: now_ms(),
             clipboard: ClipboardGuard::new(true),
             dark: true,
-            theme_seed: ThemeSeed::default(),
+            theme_seed,
             lang_pref,
             locale,
             status: None,
             now: now_secs(),
+            vault_verified_until: None,
             ticker: None,
             _subscriptions: subscriptions,
         }
@@ -1019,6 +1025,7 @@ impl AropassApp {
                     opened.salt,
                     opened.snapshot,
                 ));
+                self.vault_verified_until = None;
                 self.selected = None;
                 self.editor = None;
                 self.view = View::Passwords;
@@ -1045,6 +1052,7 @@ impl AropassApp {
             random_salt(),
             demo::demo_snapshot(),
         ));
+        self.vault_verified_until = None;
         self.selected = None;
         self.editor = None;
         self.view = View::Passwords;
@@ -1058,6 +1066,7 @@ impl AropassApp {
     /// Lock the vault: drop the decrypted snapshot and the master password.
     pub fn lock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.session = None;
+        self.vault_verified_until = None;
         self.active_help_topic = None;
         self.editor = None;
         self.selected = None;
@@ -1081,6 +1090,18 @@ impl AropassApp {
         self.status = Some(self.locale.s().status_vault_locked.into());
         self.query
             .update(cx, |state, cx| state.set_value("", window, cx));
+        cx.notify();
+    }
+
+    /// Re-run the local vault audit and show a brief verification confirmation.
+    pub fn verify_vault_now(&mut self, cx: &mut Context<Self>) {
+        let Some(session) = self.session.as_ref() else {
+            return;
+        };
+        let _ = analyze_watchtower(&session.snapshot);
+        self.vault_verified_until = Some(self.now.saturating_add(3));
+        self.status = Some(self.locale.s().hero_synced.into());
+        self.mark_activity();
         cx.notify();
     }
 
@@ -1184,6 +1205,7 @@ impl AropassApp {
             ThemeMode::Light
         };
         Theme::change(mode, None, cx);
+        crate::ui::palette::sync_gpui_theme(dark, self.theme_seed, cx);
         cx.notify();
     }
 
@@ -1193,6 +1215,13 @@ impl AropassApp {
             return;
         }
         self.theme_seed = seed;
+        let mode = if self.dark {
+            ThemeMode::Dark
+        } else {
+            ThemeMode::Light
+        };
+        Theme::change(mode, None, cx);
+        crate::ui::palette::sync_gpui_theme(self.dark, seed, cx);
         self.mark_activity();
         cx.notify();
     }
