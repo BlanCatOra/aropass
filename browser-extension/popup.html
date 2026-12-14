@@ -24,8 +24,11 @@
   </header>
 
   <section id="unlock-view" class="panel">
-    <p class="hint" data-i18n="unlockHint">Unlock your local .aropass vault over Native Messaging.</p>
-    <label class="field-label" for="vault-path" data-i18n="vaultFileLabel">Vault file</label>
+    <div class="field-heading">
+      <label class="field-label" for="vault-path" data-i18n="vaultFileLabel">Vault file</label>
+      <button id="unlock-help-btn" class="help-icon-btn" type="button" aria-label="?" aria-expanded="false" aria-controls="unlock-help-box">?</button>
+    </div>
+    <div id="unlock-help-box" class="help-box" data-i18n="helpUnlockBody" hidden>Connects to Aropass Desktop on this computer. Your vault password never leaves it.</div>
     <input id="vault-path" type="text" value="" data-i18n-placeholder="vaultPathPlaceholder" placeholder="Path to your .aropass vault file" />
     <label class="field-label" for="master-pw" data-i18n="masterPasswordLabel">Master password</label>
     <input id="master-pw" type="password" data-i18n-placeholder="masterPasswordPlaceholder" placeholder="Master password" />

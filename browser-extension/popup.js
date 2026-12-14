@@ -7,6 +7,8 @@ const langSelect = document.getElementById("lang-select");
 const lockBtn = document.getElementById("lock-btn");
 const unlockBtn = document.getElementById("unlock-btn");
 const unlockErr = document.getElementById("unlock-err");
+const unlockHelpBtn = document.getElementById("unlock-help-btn");
+const unlockHelpBox = document.getElementById("unlock-help-box");
 const originLine = document.getElementById("origin-line");
 const matchesEl = document.getElementById("matches");
 const genBtn = document.getElementById("gen-btn");
@@ -100,6 +102,12 @@ async function loadMatches() {
     matchesEl.appendChild(card);
   }
 }
+
+unlockHelpBtn.addEventListener("click", () => {
+  const expanded = unlockHelpBox.hidden;
+  unlockHelpBox.hidden = !expanded;
+  unlockHelpBtn.setAttribute("aria-expanded", String(expanded));
+});
 
 unlockBtn.addEventListener("click", async () => {
   unlockErr.hidden = true;

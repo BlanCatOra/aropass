@@ -124,6 +124,58 @@ body {
   text-transform: uppercase;
 }
 
+.field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.help-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.help-icon-btn:hover,
+.help-icon-btn[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.help-icon-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.help-box {
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 70%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary-container) 72%, transparent);
+  color: var(--on-surface);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.help-box[hidden] {
+  display: none;
+}
+
 input {
   width: 100%;
   padding: 9px 12px;
