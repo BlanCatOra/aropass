@@ -63,6 +63,12 @@ class AropassAutofillService : AutofillService() {
             null
         }
 
+        if (passId != null && candidates.isNotEmpty()) {
+            LiveIslandNotifier.showPassword(this, candidates.first().title, candidates.first().password)
+        } else if (passId != null) {
+            LiveIslandNotifier.cancel(this)
+        }
+
         if (candidates.isEmpty() && capturedOtp == null) {
             callback.onSuccess(null)
             return

@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.autofill.LiveIslandNotifier
 import io.github.blancatora.aropass.theme.SecretMonoTextStyle
 import io.github.blancatora.aropass.theme.segmentedGroupShape
 import kotlinx.coroutines.Dispatchers
@@ -310,6 +311,9 @@ fun EntryDetailSheet(
                                 IconButton(
                                     onClick = {
                                         clipboard.setText(AnnotatedString(value))
+                                        if (isSecret) {
+                                            LiveIslandNotifier.showPassword(context, entry.title, value)
+                                        }
                                         onShowCopied()
                                     },
                                 ) {
