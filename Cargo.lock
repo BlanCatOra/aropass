@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aes",
  "argon2",
@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-crypto"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "argon2",
  "blake3",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-desktop"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-crypto",
@@ -365,8 +365,10 @@ dependencies = [
  "aropass-sync-cloud",
  "aropass-sync-webdav",
  "aropass-view-logic",
+ "base64 0.22.1",
  "gpui-kit",
  "rand_core 0.6.4",
+ "sha2 0.10.9",
  "sys-locale",
  "tokio",
  "zeroize",
@@ -374,7 +376,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-ffi"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-crypto",
@@ -391,7 +393,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-native-host"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-crypto",
@@ -408,7 +410,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-otp"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "base64 0.22.1",
  "data-encoding",
@@ -423,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-storage"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-crypto",
@@ -436,7 +438,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-sync-bw"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aes",
  "argon2",
@@ -461,7 +463,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-sync-cloud"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-crypto",
@@ -476,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-sync-webdav"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-crypto",
@@ -495,7 +497,7 @@ dependencies = [
 
 [[package]]
 name = "aropass-view-logic"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aropass-core",
  "aropass-otp",
