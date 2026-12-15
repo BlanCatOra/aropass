@@ -16,10 +16,12 @@ mod ui;
 mod windows_hello;
 
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Bounds, Context, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, TaskExt as _, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, point, px, size,
+    AnyElement, App, AppContext as _, Bounds, ClickEvent, Context, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, Render, Styled, TaskExt as _, TitlebarOptions,
+    Window, WindowBounds, WindowOptions, div, point, px, size,
 };
+use gpui_kit::component::button::Button;
+use gpui_kit::component::{Sizable, h_flex};
 
 use app::{
     AropassApp, CancelEntryEditShortcut, FocusSearchShortcut, LockVaultShortcut, NewEntryShortcut,
@@ -39,8 +41,76 @@ impl Render for AropassApp {
             ui::unlock::render(self, palette, cx, width)
         };
 
+        let titlebar = h_flex()
+            .w_full()
+            .h(px(36.0))
+            .flex_shrink_0()
+            .items_center()
+            .justify_between()
+            .bg(palette.bg)
+            .child(
+                div()
+                    .flex_1()
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .px_3()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|_, _: &MouseDownEvent, window, _| {
+                            window.start_window_move();
+                        }),
+                    )
+                    .child(
+                        gpui_kit::svg()
+                            .path("brand/aropass-shield-mono.svg")
+                            .size(px(16.0))
+                            .text_color(palette.primary),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(palette.muted_fg)
+                            .child("Aropass"),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_1()
+                    .pr_2()
+                    .child(
+                        Button::new("win-minimize")
+                            .xsmall()
+                            .label("—")
+                            .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
+                                window.minimize_window();
+                            })),
+                    )
+                    .child(
+                        Button::new("win-maximize")
+                            .xsmall()
+                            .label("□")
+                            .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
+                                window.zoom_window();
+                            })),
+                    )
+                    .child(
+                        Button::new("win-close")
+                            .xsmall()
+                            .label("×")
+                            .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
+                                window.remove_window();
+                            })),
+                    ),
+            );
+
         div()
             .size_full()
+            .flex()
+            .flex_col()
             .bg(palette.bg)
             .text_color(palette.fg)
             .on_action(cx.listener(|this, _: &LockVaultShortcut, window, cx| {
@@ -80,7 +150,8 @@ impl Render for AropassApp {
                     this.shortcut_cancel_edit(cx);
                 }),
             )
-            .child(body)
+            .child(titlebar)
+            .child(div().flex_1().min_h_0().min_w_0().child(body))
     }
 }
 
@@ -92,6 +163,7 @@ fn window_options() -> WindowOptions {
         ))),
         titlebar: Some(TitlebarOptions {
             title: Some("Aropass".into()),
+            appears_transparent: true,
             ..Default::default()
         }),
         ..Default::default()
