@@ -22,7 +22,10 @@ fn main() -> ExitCode {
     // command, so the stdio loop still starts.
     let args: Vec<String> = env::args()
         .skip(1)
-        .filter(|arg| !arg.starts_with("--parent-window="))
+        .filter(|arg| {
+            !arg.starts_with("--parent-window")
+                && !(arg.chars().all(|c| c.is_ascii_digit()) && !arg.is_empty())
+        })
         .collect();
     let binary_path = env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
