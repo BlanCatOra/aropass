@@ -15,13 +15,16 @@
     "message": "Bloquear"
   },
   "unlockHint": {
-    "message": "Introduce tu contraseña maestra para desbloquear."
+    "message": "Desbloquea tu caja fuerte local .aropass mediante Native Messaging."
+  },
+  "helpUnlockBody": {
+    "message": "Se conecta con Aropass Desktop en este ordenador. La contraseña de tu caja fuerte nunca sale de él."
   },
   "vaultFileLabel": {
     "message": "Archivo de la caja fuerte"
   },
   "vaultPathPlaceholder": {
-    "message": "Ruta a tu archivo .aropass"
+    "message": "Ruta a tu archivo de caja fuerte .aropass"
   },
   "masterPasswordLabel": {
     "message": "Contraseña maestra"
@@ -30,7 +33,7 @@
     "message": "Contraseña maestra"
   },
   "unlockBtn": {
-    "message": "Desbloquear"
+    "message": "Desbloquear caja fuerte"
   },
   "itemsCount": {
     "message": "$COUNT$ elementos",
@@ -41,7 +44,7 @@
     }
   },
   "originPrefix": {
-    "message": "Sitio: $ORIGIN$",
+    "message": "Origen: $ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +52,13 @@
     }
   },
   "noMatches": {
-    "message": "No hay coincidencias para este sitio"
+    "message": "No hay entradas coincidentes para este origen."
   },
   "noUsername": {
-    "message": "Sin usuario"
+    "message": "(sin usuario)"
   },
   "totpLine": {
-    "message": "2FA $CODE$ · $SECS$s",
+    "message": "2FA: $CODE$ ($SECS$s)",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -79,28 +82,8 @@
   "fillFailed": {
     "message": "No se pudo rellenar"
   },
-  "quickPassword": {
-    "message": "Contraseña rápida"
-  },
-  "generateBtn": {
-    "message": "Generar de 20 caracteres"
-  },
-  "entropyBits": {
-    "message": "$VALUE$ · $BITS$ bits",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      },
-      "bits": {
-        "content": "$2"
-      }
-    }
-  },
-  "copiedStatus": {
-    "message": "Contraseña copiada"
-  },
   "nativeFailed": {
-    "message": "No se puede conectar con Aropass Desktop"
+    "message": "Error de Native Messaging"
   },
   "nativeDisconnected": {
     "message": "Aropass Desktop se ha desconectado"
@@ -116,6 +99,88 @@
   },
   "unknownAction": {
     "message": "Acción desconocida"
+  },
+  "passkeysTitle": {
+    "message": "Llaves de acceso"
+  },
+  "passkeyPill": {
+    "message": "Llave de acceso"
+  },
+  "signCount": {
+    "message": "Recuento de firmas $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveToggleBtn": {
+    "message": "Guardar inicio de sesión"
+  },
+  "saveTitleLabel": {
+    "message": "Título"
+  },
+  "saveTitlePlaceholder": {
+    "message": "Título de la entrada"
+  },
+  "saveUsernameLabel": {
+    "message": "Usuario"
+  },
+  "saveUsernamePlaceholder": {
+    "message": "Usuario o correo"
+  },
+  "savePasswordLabel": {
+    "message": "Contraseña"
+  },
+  "savePasswordPlaceholder": {
+    "message": "Contraseña"
+  },
+  "saveFolderLabel": {
+    "message": "Carpeta"
+  },
+  "saveFolderPlaceholder": {
+    "message": "Carpeta (opcional)"
+  },
+  "capturePageBtn": {
+    "message": "Leer de la página"
+  },
+  "saveSubmitBtn": {
+    "message": "Guardar en la caja fuerte"
+  },
+  "savedStatus": {
+    "message": "Guardado en la caja fuerte"
+  },
+  "saveFailed": {
+    "message": "No se pudo guardar"
+  },
+  "captureFailed": {
+    "message": "No se pudo leer esta página"
+  },
+  "saveMissingPassword": {
+    "message": "Introduce una contraseña para guardar"
+  },
+  "unsupportedOrigin": {
+    "message": "Este sitio no es compatible. Usa HTTPS o una página localhost."
+  },
+  "quickPassword": {
+    "message": "Contraseña rápida"
+  },
+  "generateBtn": {
+    "message": "Generar 20"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ ($BITS$ bits)",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "Contraseña generada copiada al portapapeles."
   },
   "langLabel": {
     "message": "Idioma"
@@ -140,8 +205,5 @@
   },
   "langFr": {
     "message": "Français"
-  },
-  "helpUnlockBody": {
-    "message": "Se conecta con Aropass Desktop en este ordenador. La contraseña de tu caja fuerte nunca sale de él."
   }
 }

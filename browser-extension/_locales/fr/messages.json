@@ -15,13 +15,16 @@
     "message": "Verrouiller"
   },
   "unlockHint": {
-    "message": "Saisissez votre mot de passe principal pour déverrouiller."
+    "message": "Déverrouillez votre coffre .aropass local via Native Messaging."
+  },
+  "helpUnlockBody": {
+    "message": "Se connecte à Aropass Desktop sur cet ordinateur. Le mot de passe de votre coffre ne le quitte jamais."
   },
   "vaultFileLabel": {
     "message": "Fichier du coffre"
   },
   "vaultPathPlaceholder": {
-    "message": "Chemin de votre fichier .aropass"
+    "message": "Chemin de votre fichier de coffre .aropass"
   },
   "masterPasswordLabel": {
     "message": "Mot de passe principal"
@@ -30,7 +33,7 @@
     "message": "Mot de passe principal"
   },
   "unlockBtn": {
-    "message": "Déverrouiller"
+    "message": "Déverrouiller le coffre"
   },
   "itemsCount": {
     "message": "$COUNT$ éléments",
@@ -41,7 +44,7 @@
     }
   },
   "originPrefix": {
-    "message": "Site : $ORIGIN$",
+    "message": "Origine : $ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +52,13 @@
     }
   },
   "noMatches": {
-    "message": "Aucune correspondance pour ce site"
+    "message": "Aucune entrée correspondante pour cette origine."
   },
   "noUsername": {
-    "message": "Sans identifiant"
+    "message": "(sans identifiant)"
   },
   "totpLine": {
-    "message": "2FA $CODE$ · $SECS$s",
+    "message": "2FA : $CODE$ ($SECS$s)",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -79,28 +82,8 @@
   "fillFailed": {
     "message": "Échec du remplissage"
   },
-  "quickPassword": {
-    "message": "Mot de passe rapide"
-  },
-  "generateBtn": {
-    "message": "Générer 20 caractères"
-  },
-  "entropyBits": {
-    "message": "$VALUE$ · $BITS$ bits",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      },
-      "bits": {
-        "content": "$2"
-      }
-    }
-  },
-  "copiedStatus": {
-    "message": "Mot de passe copié"
-  },
   "nativeFailed": {
-    "message": "Impossible de joindre Aropass Desktop"
+    "message": "Échec de Native Messaging"
   },
   "nativeDisconnected": {
     "message": "Aropass Desktop s'est déconnecté"
@@ -116,6 +99,88 @@
   },
   "unknownAction": {
     "message": "Action inconnue"
+  },
+  "passkeysTitle": {
+    "message": "Clés d'accès"
+  },
+  "passkeyPill": {
+    "message": "Clé d'accès"
+  },
+  "signCount": {
+    "message": "Nombre de signatures $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveToggleBtn": {
+    "message": "Enregistrer la connexion"
+  },
+  "saveTitleLabel": {
+    "message": "Titre"
+  },
+  "saveTitlePlaceholder": {
+    "message": "Titre de l'entrée"
+  },
+  "saveUsernameLabel": {
+    "message": "Identifiant"
+  },
+  "saveUsernamePlaceholder": {
+    "message": "Identifiant ou e-mail"
+  },
+  "savePasswordLabel": {
+    "message": "Mot de passe"
+  },
+  "savePasswordPlaceholder": {
+    "message": "Mot de passe"
+  },
+  "saveFolderLabel": {
+    "message": "Dossier"
+  },
+  "saveFolderPlaceholder": {
+    "message": "Dossier (facultatif)"
+  },
+  "capturePageBtn": {
+    "message": "Lire depuis la page"
+  },
+  "saveSubmitBtn": {
+    "message": "Enregistrer dans le coffre"
+  },
+  "savedStatus": {
+    "message": "Enregistré dans le coffre"
+  },
+  "saveFailed": {
+    "message": "Échec de l'enregistrement"
+  },
+  "captureFailed": {
+    "message": "Impossible de lire cette page"
+  },
+  "saveMissingPassword": {
+    "message": "Saisissez un mot de passe à enregistrer"
+  },
+  "unsupportedOrigin": {
+    "message": "Ce site n'est pas pris en charge. Utilisez HTTPS ou une page localhost."
+  },
+  "quickPassword": {
+    "message": "Mot de passe rapide"
+  },
+  "generateBtn": {
+    "message": "Générer 20"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ ($BITS$ bits)",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "Mot de passe généré copié dans le presse-papiers."
   },
   "langLabel": {
     "message": "Langue"
@@ -140,8 +205,5 @@
   },
   "langFr": {
     "message": "Français"
-  },
-  "helpUnlockBody": {
-    "message": "Se connecte à Aropass Desktop sur cet ordinateur. Le mot de passe de votre coffre ne le quitte jamais."
   }
 }

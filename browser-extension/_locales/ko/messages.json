@@ -15,13 +15,16 @@
     "message": "잠금"
   },
   "unlockHint": {
-    "message": "마스터 비밀번호를 입력해 잠금을 해제하세요."
+    "message": "Native Messaging을 통해 로컬 .aropass 보관함의 잠금을 해제합니다."
+  },
+  "helpUnlockBody": {
+    "message": "이 컴퓨터의 Aropass 데스크톱에 연결합니다. 보관함 비밀번호는 기기를 벗어나지 않습니다."
   },
   "vaultFileLabel": {
     "message": "보관함 파일"
   },
   "vaultPathPlaceholder": {
-    "message": ".aropass 파일 경로"
+    "message": ".aropass 보관함 파일 경로"
   },
   "masterPasswordLabel": {
     "message": "마스터 비밀번호"
@@ -30,7 +33,7 @@
     "message": "마스터 비밀번호"
   },
   "unlockBtn": {
-    "message": "잠금 해제"
+    "message": "보관함 잠금 해제"
   },
   "itemsCount": {
     "message": "$COUNT$개 항목",
@@ -41,7 +44,7 @@
     }
   },
   "originPrefix": {
-    "message": "사이트: $ORIGIN$",
+    "message": "출처: $ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +52,13 @@
     }
   },
   "noMatches": {
-    "message": "이 사이트에 맞는 항목이 없습니다"
+    "message": "이 출처에 일치하는 항목이 없습니다."
   },
   "noUsername": {
-    "message": "사용자 이름 없음"
+    "message": "(사용자 이름 없음)"
   },
   "totpLine": {
-    "message": "2FA $CODE$ · $SECS$초",
+    "message": "2FA: $CODE$ ($SECS$초)",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -69,7 +72,7 @@
     "message": "입력"
   },
   "filledStatus": {
-    "message": "$TITLE$을(를) 입력했습니다",
+    "message": "$TITLE$ 입력 완료",
     "placeholders": {
       "title": {
         "content": "$1"
@@ -79,28 +82,8 @@
   "fillFailed": {
     "message": "입력하지 못했습니다"
   },
-  "quickPassword": {
-    "message": "빠른 비밀번호"
-  },
-  "generateBtn": {
-    "message": "20자리 생성"
-  },
-  "entropyBits": {
-    "message": "$VALUE$ · $BITS$비트",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      },
-      "bits": {
-        "content": "$2"
-      }
-    }
-  },
-  "copiedStatus": {
-    "message": "비밀번호를 복사했습니다"
-  },
   "nativeFailed": {
-    "message": "Aropass 데스크톱에 연결할 수 없습니다"
+    "message": "Native Messaging 실패"
   },
   "nativeDisconnected": {
     "message": "Aropass 데스크톱과 연결이 끊어졌습니다"
@@ -116,6 +99,88 @@
   },
   "unknownAction": {
     "message": "알 수 없는 동작"
+  },
+  "passkeysTitle": {
+    "message": "패스키"
+  },
+  "passkeyPill": {
+    "message": "패스키"
+  },
+  "signCount": {
+    "message": "서명 횟수 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveToggleBtn": {
+    "message": "로그인 저장"
+  },
+  "saveTitleLabel": {
+    "message": "제목"
+  },
+  "saveTitlePlaceholder": {
+    "message": "항목 제목"
+  },
+  "saveUsernameLabel": {
+    "message": "사용자 이름"
+  },
+  "saveUsernamePlaceholder": {
+    "message": "사용자 이름 또는 이메일"
+  },
+  "savePasswordLabel": {
+    "message": "비밀번호"
+  },
+  "savePasswordPlaceholder": {
+    "message": "비밀번호"
+  },
+  "saveFolderLabel": {
+    "message": "폴더"
+  },
+  "saveFolderPlaceholder": {
+    "message": "폴더 (선택)"
+  },
+  "capturePageBtn": {
+    "message": "페이지에서 읽기"
+  },
+  "saveSubmitBtn": {
+    "message": "보관함에 저장"
+  },
+  "savedStatus": {
+    "message": "보관함에 저장했습니다"
+  },
+  "saveFailed": {
+    "message": "저장하지 못했습니다"
+  },
+  "captureFailed": {
+    "message": "이 페이지를 읽을 수 없습니다"
+  },
+  "saveMissingPassword": {
+    "message": "저장할 비밀번호를 입력하세요"
+  },
+  "unsupportedOrigin": {
+    "message": "지원하지 않는 사이트입니다. HTTPS 또는 localhost 페이지를 사용하세요."
+  },
+  "quickPassword": {
+    "message": "빠른 비밀번호"
+  },
+  "generateBtn": {
+    "message": "20자리 생성"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ ($BITS$비트)",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "생성한 비밀번호를 클립보드에 복사했습니다."
   },
   "langLabel": {
     "message": "언어"
@@ -140,8 +205,5 @@
   },
   "langFr": {
     "message": "Français"
-  },
-  "helpUnlockBody": {
-    "message": "이 컴퓨터의 Aropass 데스크톱에 연결합니다. 보관함 비밀번호는 기기를 벗어나지 않습니다."
   }
 }

@@ -15,13 +15,16 @@
     "message": "Lock"
   },
   "unlockHint": {
-    "message": "Enter your master password to unlock."
+    "message": "Unlock your local .aropass vault over Native Messaging."
+  },
+  "helpUnlockBody": {
+    "message": "Connects to Aropass Desktop on this computer. Your vault password never leaves it."
   },
   "vaultFileLabel": {
     "message": "Vault file"
   },
   "vaultPathPlaceholder": {
-    "message": "Path to your .aropass file"
+    "message": "Path to your .aropass vault file"
   },
   "masterPasswordLabel": {
     "message": "Master password"
@@ -30,7 +33,7 @@
     "message": "Master password"
   },
   "unlockBtn": {
-    "message": "Unlock"
+    "message": "Unlock vault"
   },
   "itemsCount": {
     "message": "$COUNT$ items",
@@ -41,7 +44,7 @@
     }
   },
   "originPrefix": {
-    "message": "Site: $ORIGIN$",
+    "message": "Origin: $ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +52,13 @@
     }
   },
   "noMatches": {
-    "message": "No matches for this site"
+    "message": "No matching entries for this origin."
   },
   "noUsername": {
-    "message": "No username"
+    "message": "(no username)"
   },
   "totpLine": {
-    "message": "2FA $CODE$ · $SECS$s",
+    "message": "2FA: $CODE$ ($SECS$s)",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -79,14 +82,94 @@
   "fillFailed": {
     "message": "Fill failed"
   },
+  "nativeFailed": {
+    "message": "Native messaging failed"
+  },
+  "nativeDisconnected": {
+    "message": "Native host disconnected"
+  },
+  "noActiveTab": {
+    "message": "No active tab found"
+  },
+  "vaultLocked": {
+    "message": "Vault is locked"
+  },
+  "credentialMissing": {
+    "message": "Matching credential no longer available"
+  },
+  "unknownAction": {
+    "message": "Unknown action"
+  },
+  "passkeysTitle": {
+    "message": "Passkeys"
+  },
+  "passkeyPill": {
+    "message": "Passkey"
+  },
+  "signCount": {
+    "message": "Sign count $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveToggleBtn": {
+    "message": "Save login"
+  },
+  "saveTitleLabel": {
+    "message": "Title"
+  },
+  "saveTitlePlaceholder": {
+    "message": "Entry title"
+  },
+  "saveUsernameLabel": {
+    "message": "Username"
+  },
+  "saveUsernamePlaceholder": {
+    "message": "Username or email"
+  },
+  "savePasswordLabel": {
+    "message": "Password"
+  },
+  "savePasswordPlaceholder": {
+    "message": "Password"
+  },
+  "saveFolderLabel": {
+    "message": "Folder"
+  },
+  "saveFolderPlaceholder": {
+    "message": "Folder (optional)"
+  },
+  "capturePageBtn": {
+    "message": "Read from page"
+  },
+  "saveSubmitBtn": {
+    "message": "Save to vault"
+  },
+  "savedStatus": {
+    "message": "Saved to vault"
+  },
+  "saveFailed": {
+    "message": "Could not save"
+  },
+  "captureFailed": {
+    "message": "Could not read this page"
+  },
+  "saveMissingPassword": {
+    "message": "Enter a password to save"
+  },
+  "unsupportedOrigin": {
+    "message": "This site is not supported. Use HTTPS or a localhost page."
+  },
   "quickPassword": {
     "message": "Quick password"
   },
   "generateBtn": {
-    "message": "Generate 20-char"
+    "message": "Generate 20c"
   },
   "entropyBits": {
-    "message": "$VALUE$ · $BITS$ bits",
+    "message": "$VALUE$ ($BITS$ bits)",
     "placeholders": {
       "value": {
         "content": "$1"
@@ -97,25 +180,7 @@
     }
   },
   "copiedStatus": {
-    "message": "Password copied"
-  },
-  "nativeFailed": {
-    "message": "Can't reach Aropass Desktop"
-  },
-  "nativeDisconnected": {
-    "message": "Aropass Desktop disconnected"
-  },
-  "noActiveTab": {
-    "message": "No active tab"
-  },
-  "vaultLocked": {
-    "message": "Vault is locked"
-  },
-  "credentialMissing": {
-    "message": "This entry is no longer available"
-  },
-  "unknownAction": {
-    "message": "Unknown action"
+    "message": "Generated password copied to clipboard."
   },
   "langLabel": {
     "message": "Language"
@@ -140,8 +205,5 @@
   },
   "langFr": {
     "message": "Français"
-  },
-  "helpUnlockBody": {
-    "message": "Connects to Aropass Desktop on this computer. Your vault password never leaves it."
   }
 }

@@ -15,22 +15,25 @@
     "message": "锁定"
   },
   "unlockHint": {
-    "message": "输入主密码解锁。"
+    "message": "通过本地 Native Messaging 解锁您的 .aropass 密码库。"
+  },
+  "helpUnlockBody": {
+    "message": "通过本机连接 Aropass 桌面版解锁，主密码不会离开这台电脑。"
   },
   "vaultFileLabel": {
     "message": "密码库文件"
   },
   "vaultPathPlaceholder": {
-    "message": ".aropass 文件路径"
+    "message": ".aropass 密码库文件路径"
   },
   "masterPasswordLabel": {
     "message": "主密码"
   },
   "masterPasswordPlaceholder": {
-    "message": "主密码"
+    "message": "请输入主密码"
   },
   "unlockBtn": {
-    "message": "解锁"
+    "message": "解锁密码库"
   },
   "itemsCount": {
     "message": "$COUNT$ 项",
@@ -41,7 +44,7 @@
     }
   },
   "originPrefix": {
-    "message": "网站：$ORIGIN$",
+    "message": "当前站点：$ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +52,13 @@
     }
   },
   "noMatches": {
-    "message": "这个站点没有匹配的条目"
+    "message": "当前站点暂无匹配条目。"
   },
   "noUsername": {
-    "message": "无用户名"
+    "message": "（无用户名）"
   },
   "totpLine": {
-    "message": "验证码 $CODE$ · $SECS$ 秒",
+    "message": "动态口令：$CODE$（$SECS$秒）",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -79,28 +82,8 @@
   "fillFailed": {
     "message": "填充失败"
   },
-  "quickPassword": {
-    "message": "快速密码"
-  },
-  "generateBtn": {
-    "message": "生成 20 位"
-  },
-  "entropyBits": {
-    "message": "$VALUE$ · $BITS$ 位",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      },
-      "bits": {
-        "content": "$2"
-      }
-    }
-  },
-  "copiedStatus": {
-    "message": "密码已复制"
-  },
   "nativeFailed": {
-    "message": "连不上 Aropass 桌面版"
+    "message": "本地主机通信失败"
   },
   "nativeDisconnected": {
     "message": "Aropass 桌面版已断开"
@@ -117,8 +100,90 @@
   "unknownAction": {
     "message": "未知操作"
   },
+  "passkeysTitle": {
+    "message": "通行密钥"
+  },
+  "passkeyPill": {
+    "message": "通行密钥"
+  },
+  "signCount": {
+    "message": "签名计数 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveToggleBtn": {
+    "message": "保存登录"
+  },
+  "saveTitleLabel": {
+    "message": "标题"
+  },
+  "saveTitlePlaceholder": {
+    "message": "条目名称"
+  },
+  "saveUsernameLabel": {
+    "message": "用户名"
+  },
+  "saveUsernamePlaceholder": {
+    "message": "用户名或邮箱"
+  },
+  "savePasswordLabel": {
+    "message": "密码"
+  },
+  "savePasswordPlaceholder": {
+    "message": "密码"
+  },
+  "saveFolderLabel": {
+    "message": "文件夹"
+  },
+  "saveFolderPlaceholder": {
+    "message": "文件夹（可选）"
+  },
+  "capturePageBtn": {
+    "message": "从页面读取"
+  },
+  "saveSubmitBtn": {
+    "message": "保存到密码库"
+  },
+  "savedStatus": {
+    "message": "已保存到密码库"
+  },
+  "saveFailed": {
+    "message": "保存失败"
+  },
+  "captureFailed": {
+    "message": "无法读取此页面"
+  },
+  "saveMissingPassword": {
+    "message": "请输入要保存的密码"
+  },
+  "unsupportedOrigin": {
+    "message": "不支持此网站。请使用 HTTPS 或本地 localhost 页面。"
+  },
+  "quickPassword": {
+    "message": "快速生成密码"
+  },
+  "generateBtn": {
+    "message": "生成 20 位"
+  },
+  "entropyBits": {
+    "message": "$VALUE$（$BITS$ 位熵）",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "已生成密码并复制到剪贴板。"
+  },
   "langLabel": {
-    "message": "语言"
+    "message": "界面语言"
   },
   "langAuto": {
     "message": "跟随系统"
@@ -140,8 +205,5 @@
   },
   "langFr": {
     "message": "Français"
-  },
-  "helpUnlockBody": {
-    "message": "通过本机连接 Aropass 桌面版解锁，主密码不会离开这台电脑。"
   }
 }

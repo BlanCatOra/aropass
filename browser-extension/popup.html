@@ -43,6 +43,27 @@
   <section id="vault-view" class="panel" hidden>
     <div id="origin-line" class="origin"></div>
     <div id="matches" class="list"></div>
+    <div id="passkeys-section" class="passkeys-section" hidden>
+      <span class="field-label" data-i18n="passkeysTitle">Passkeys</span>
+      <div id="passkeys-list" class="list"></div>
+    </div>
+
+    <button id="save-toggle-btn" class="btn-ghost save-toggle" type="button" data-i18n="saveToggleBtn" aria-expanded="false" aria-controls="save-card">Save login</button>
+    <div id="save-card" class="save-card" hidden>
+      <label class="field-label" for="save-title" data-i18n="saveTitleLabel">Title</label>
+      <input id="save-title" type="text" data-i18n-placeholder="saveTitlePlaceholder" placeholder="Entry title" autocomplete="off" />
+      <label class="field-label" for="save-username" data-i18n="saveUsernameLabel">Username</label>
+      <input id="save-username" type="text" data-i18n-placeholder="saveUsernamePlaceholder" placeholder="Username or email" autocomplete="off" />
+      <label class="field-label" for="save-password" data-i18n="savePasswordLabel">Password</label>
+      <input id="save-password" type="password" data-i18n-placeholder="savePasswordPlaceholder" placeholder="Password" autocomplete="off" />
+      <label class="field-label" for="save-folder" data-i18n="saveFolderLabel">Folder</label>
+      <input id="save-folder" type="text" data-i18n-placeholder="saveFolderPlaceholder" placeholder="Folder (optional)" autocomplete="off" />
+      <div class="save-actions">
+        <button id="capture-page-btn" class="btn-ghost" type="button" data-i18n="capturePageBtn">Read from page</button>
+        <button id="save-submit-btn" class="btn-primary" type="button" data-i18n="saveSubmitBtn">Save to vault</button>
+      </div>
+    </div>
+
     <div class="gen-card">
       <div class="gen-row">
         <span class="field-label" data-i18n="quickPassword">Quick password</span>

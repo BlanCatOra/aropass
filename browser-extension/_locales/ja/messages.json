@@ -15,13 +15,16 @@
     "message": "ロック"
   },
   "unlockHint": {
-    "message": "マスターパスワードを入力してロックを解除します。"
+    "message": "Native Messaging 経由でローカルの .aropass 保管庫をロック解除します。"
+  },
+  "helpUnlockBody": {
+    "message": "このパソコンの Aropass デスクトップ版に接続します。保管庫のパスワードは端末から出ません。"
   },
   "vaultFileLabel": {
     "message": "保管庫ファイル"
   },
   "vaultPathPlaceholder": {
-    "message": ".aropass ファイルのパス"
+    "message": ".aropass 保管庫ファイルのパス"
   },
   "masterPasswordLabel": {
     "message": "マスターパスワード"
@@ -30,7 +33,7 @@
     "message": "マスターパスワード"
   },
   "unlockBtn": {
-    "message": "ロック解除"
+    "message": "保管庫のロックを解除"
   },
   "itemsCount": {
     "message": "$COUNT$ 件",
@@ -41,7 +44,7 @@
     }
   },
   "originPrefix": {
-    "message": "サイト：$ORIGIN$",
+    "message": "取得元：$ORIGIN$",
     "placeholders": {
       "origin": {
         "content": "$1"
@@ -49,13 +52,13 @@
     }
   },
   "noMatches": {
-    "message": "このサイトに一致する項目はありません"
+    "message": "このサイトに一致する項目はありません。"
   },
   "noUsername": {
-    "message": "ユーザー名なし"
+    "message": "（ユーザー名なし）"
   },
   "totpLine": {
-    "message": "2FA $CODE$ · 残り $SECS$ 秒",
+    "message": "2FA：$CODE$（残り $SECS$ 秒）",
     "placeholders": {
       "code": {
         "content": "$1"
@@ -79,28 +82,8 @@
   "fillFailed": {
     "message": "入力に失敗しました"
   },
-  "quickPassword": {
-    "message": "パスワードをすぐ作成"
-  },
-  "generateBtn": {
-    "message": "20 文字を生成"
-  },
-  "entropyBits": {
-    "message": "$VALUE$ · $BITS$ ビット",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      },
-      "bits": {
-        "content": "$2"
-      }
-    }
-  },
-  "copiedStatus": {
-    "message": "パスワードをコピーしました"
-  },
   "nativeFailed": {
-    "message": "Aropass デスクトップ版に接続できません"
+    "message": "Native Messaging に失敗しました"
   },
   "nativeDisconnected": {
     "message": "Aropass デスクトップ版との接続が切れました"
@@ -116,6 +99,88 @@
   },
   "unknownAction": {
     "message": "不明な操作"
+  },
+  "passkeysTitle": {
+    "message": "パスキー"
+  },
+  "passkeyPill": {
+    "message": "パスキー"
+  },
+  "signCount": {
+    "message": "署名回数 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveToggleBtn": {
+    "message": "ログインを保存"
+  },
+  "saveTitleLabel": {
+    "message": "タイトル"
+  },
+  "saveTitlePlaceholder": {
+    "message": "項目のタイトル"
+  },
+  "saveUsernameLabel": {
+    "message": "ユーザー名"
+  },
+  "saveUsernamePlaceholder": {
+    "message": "ユーザー名またはメール"
+  },
+  "savePasswordLabel": {
+    "message": "パスワード"
+  },
+  "savePasswordPlaceholder": {
+    "message": "パスワード"
+  },
+  "saveFolderLabel": {
+    "message": "フォルダー"
+  },
+  "saveFolderPlaceholder": {
+    "message": "フォルダー（任意）"
+  },
+  "capturePageBtn": {
+    "message": "ページから読み取る"
+  },
+  "saveSubmitBtn": {
+    "message": "保管庫に保存"
+  },
+  "savedStatus": {
+    "message": "保管庫に保存しました"
+  },
+  "saveFailed": {
+    "message": "保存できませんでした"
+  },
+  "captureFailed": {
+    "message": "このページを読み取れませんでした"
+  },
+  "saveMissingPassword": {
+    "message": "保存するパスワードを入力してください"
+  },
+  "unsupportedOrigin": {
+    "message": "このサイトはサポートされていません。HTTPS または localhost のページを使用してください。"
+  },
+  "quickPassword": {
+    "message": "パスワードをすぐ作成"
+  },
+  "generateBtn": {
+    "message": "20 文字生成"
+  },
+  "entropyBits": {
+    "message": "$VALUE$（$BITS$ ビット）",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "生成したパスワードをクリップボードにコピーしました。"
   },
   "langLabel": {
     "message": "言語"
@@ -140,8 +205,5 @@
   },
   "langFr": {
     "message": "Français"
-  },
-  "helpUnlockBody": {
-    "message": "このパソコンの Aropass デスクトップ版に接続します。保管庫のパスワードは端末から出ません。"
   }
 }

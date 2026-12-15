@@ -11,9 +11,55 @@ const unlockHelpBtn = document.getElementById("unlock-help-btn");
 const unlockHelpBox = document.getElementById("unlock-help-box");
 const originLine = document.getElementById("origin-line");
 const matchesEl = document.getElementById("matches");
+const passkeysSection = document.getElementById("passkeys-section");
+const passkeysList = document.getElementById("passkeys-list");
+const saveToggleBtn = document.getElementById("save-toggle-btn");
+const saveCard = document.getElementById("save-card");
+const saveTitle = document.getElementById("save-title");
+const saveUsername = document.getElementById("save-username");
+const savePassword = document.getElementById("save-password");
+const saveFolder = document.getElementById("save-folder");
+const capturePageBtn = document.getElementById("capture-page-btn");
+const saveSubmitBtn = document.getElementById("save-submit-btn");
 const genBtn = document.getElementById("gen-btn");
 const genOut = document.getElementById("gen-out");
 const statusEl = document.getElementById("status");
+
+function isSupportedOrigin(rawUrl) {
+  if (typeof rawUrl !== "string" || rawUrl.length === 0) return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (_) {
+    return false;
+  }
+  if (parsed.protocol === "https:") return true;
+  if (parsed.protocol !== "http:") return false;
+  const host = (parsed.hostname || "").toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "[::1]" ||
+    host === "::1"
+  );
+}
+
+function sendRuntimeMessage(payload) {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage(payload, (res) => {
+        const err = chrome.runtime.lastError;
+        if (err) {
+          resolve({ ok: false, error: err.message || String(err) });
+          return;
+        }
+        resolve(res);
+      });
+    } catch (err) {
+      resolve({ ok: false, error: err?.message || String(err) });
+    }
+  });
+}
 
 function rpc(payload) {
   return new Promise((resolve, reject) => {
@@ -25,6 +71,15 @@ function rpc(payload) {
       resolve(res.data);
     });
   });
+}
+
+async function queryActiveTab() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tab || null;
+  } catch (_) {
+    return null;
+  }
 }
 
 async function refreshView() {
@@ -50,57 +105,145 @@ async function refreshView() {
   }
 }
 
-async function loadMatches() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url) return;
-  const origin = new URL(tab.url).origin;
-  originLine.textContent = t("originPrefix", origin);
-  const resp = await rpc({
-    type: "match_credentials",
-    origin,
-    unix_timestamp: Math.floor(Date.now() / 1000)
-  });
-  matchesEl.innerHTML = "";
-  if (resp.type !== "matches" || resp.credentials.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "hint";
-    empty.textContent = t("noMatches");
-    matchesEl.appendChild(empty);
+function renderPasskeys(passkeys) {
+  passkeysList.innerHTML = "";
+  if (!Array.isArray(passkeys) || passkeys.length === 0) {
+    passkeysSection.hidden = true;
     return;
   }
-  for (const cred of resp.credentials) {
+  passkeysSection.hidden = false;
+  for (const pk of passkeys) {
     const card = document.createElement("div");
-    card.className = "card";
+    card.className = "card passkey-card";
 
     const meta = document.createElement("div");
     meta.className = "card-meta";
     const title = document.createElement("div");
     title.className = "card-title";
-    title.textContent = cred.title;
-    const sub = document.createElement("div");
-    sub.className = "card-sub";
-    sub.textContent = cred.username || t("noUsername");
-    meta.append(title, sub);
+    title.textContent = pk.title || pk.rp_name || pk.rp_id || "";
+    const rp = document.createElement("div");
+    rp.className = "card-sub";
+    rp.textContent = pk.rp_id || "";
+    const user = document.createElement("div");
+    user.className = "card-sub";
+    user.textContent = pk.user_name || t("noUsername");
+    meta.append(title, rp, user);
 
-    if (cred.totp_code) {
-      const otp = document.createElement("div");
-      otp.className = "card-otp";
-      otp.textContent = t("totpLine", cred.totp_code, cred.remaining_seconds ?? 30);
-      meta.appendChild(otp);
-    }
+    const side = document.createElement("div");
+    side.className = "passkey-side";
+    const pill = document.createElement("span");
+    pill.className = "pill passkey-pill";
+    pill.textContent = t("passkeyPill");
+    const sign = document.createElement("span");
+    sign.className = "badge sign-count";
+    sign.textContent = t("signCount", pk.sign_count ?? 0);
+    side.append(pill, sign);
 
-    const fillBtn = document.createElement("button");
-    fillBtn.className = "btn-ghost";
-    fillBtn.textContent = t("fillBtn");
-    fillBtn.addEventListener("click", () => {
-      chrome.runtime.sendMessage({ action: "autofill", entryId: cred.entry_id }, (res) => {
-        statusEl.textContent = res?.ok ? t("filledStatus", cred.title) : res?.error || t("fillFailed");
-      });
-    });
-
-    card.append(meta, fillBtn);
-    matchesEl.appendChild(card);
+    card.append(meta, side);
+    passkeysList.appendChild(card);
   }
+}
+
+async function loadMatches() {
+  matchesEl.innerHTML = "";
+  passkeysList.innerHTML = "";
+  passkeysSection.hidden = true;
+
+  const tab = await queryActiveTab();
+  if (!tab || !tab.url) {
+    originLine.textContent = t("noActiveTab");
+    return;
+  }
+  if (!isSupportedOrigin(tab.url)) {
+    const message = t("unsupportedOrigin");
+    originLine.textContent = message;
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = message;
+    matchesEl.appendChild(hint);
+    return;
+  }
+
+  const origin = new URL(tab.url).origin;
+  originLine.textContent = t("originPrefix", origin);
+
+  let resp = null;
+  try {
+    resp = await rpc({
+      type: "match_credentials",
+      origin,
+      unix_timestamp: Math.floor(Date.now() / 1000),
+    });
+  } catch (err) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = err?.message || t("nativeFailed");
+    matchesEl.appendChild(hint);
+  }
+
+  if (
+    !resp ||
+    resp.type !== "matches" ||
+    !Array.isArray(resp.credentials) ||
+    resp.credentials.length === 0
+  ) {
+    if (matchesEl.childElementCount === 0) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = t("noMatches");
+      matchesEl.appendChild(empty);
+    }
+  } else {
+    for (const cred of resp.credentials) {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = cred.title;
+      const sub = document.createElement("div");
+      sub.className = "card-sub";
+      sub.textContent = cred.username || t("noUsername");
+      meta.append(title, sub);
+
+      if (cred.totp_code) {
+        const otp = document.createElement("div");
+        otp.className = "card-otp";
+        otp.textContent = t("totpLine", cred.totp_code, cred.remaining_seconds ?? 30);
+        meta.appendChild(otp);
+      }
+
+      const fillBtn = document.createElement("button");
+      fillBtn.className = "btn-ghost";
+      fillBtn.textContent = t("fillBtn");
+      fillBtn.addEventListener("click", () => {
+        chrome.runtime.sendMessage({ action: "autofill", entryId: cred.entry_id }, (res) => {
+          statusEl.textContent = res?.ok
+            ? t("filledStatus", cred.title)
+            : res?.error || t("fillFailed");
+        });
+      });
+
+      card.append(meta, fillBtn);
+      matchesEl.appendChild(card);
+    }
+  }
+
+  let passkeyResp = null;
+  try {
+    passkeyResp = await rpc({ type: "match_passkeys", origin });
+  } catch (_) {
+    passkeyResp = null;
+  }
+  const passkeys =
+    passkeyResp &&
+    passkeyResp.type === "passkey_matches" &&
+    Array.isArray(passkeyResp.passkeys)
+      ? passkeyResp.passkeys
+      : [];
+  renderPasskeys(passkeys);
 }
 
 unlockHelpBtn.addEventListener("click", () => {
@@ -117,7 +260,7 @@ unlockBtn.addEventListener("click", async () => {
     const resp = await rpc({
       type: "unlock",
       vault_path: vaultPath,
-      master_password: masterPassword
+      master_password: masterPassword,
     });
     if (resp.type === "error") {
       unlockErr.hidden = false;
@@ -137,6 +280,63 @@ lockBtn.addEventListener("click", async () => {
   await refreshView();
 });
 
+saveToggleBtn.addEventListener("click", () => {
+  const willShow = saveCard.hidden;
+  saveCard.hidden = !willShow;
+  saveToggleBtn.setAttribute("aria-expanded", String(willShow));
+});
+
+capturePageBtn.addEventListener("click", async () => {
+  const res = await sendRuntimeMessage({ action: "capture_credentials" });
+  if (!res?.ok) {
+    const err = res?.error || t("captureFailed");
+    statusEl.textContent = err === "unsupportedOrigin" ? t("unsupportedOrigin") : err;
+    return;
+  }
+  const data = res.data || res;
+  if (typeof data.title === "string") saveTitle.value = data.title;
+  if (typeof data.username === "string") saveUsername.value = data.username;
+  if (typeof data.password === "string") savePassword.value = data.password;
+});
+
+saveSubmitBtn.addEventListener("click", async () => {
+  statusEl.textContent = "";
+  const title = saveTitle.value.trim();
+  const username = saveUsername.value.trim();
+  const password = savePassword.value;
+  const folder = saveFolder.value.trim();
+  if (!password) {
+    statusEl.textContent = t("saveMissingPassword");
+    return;
+  }
+  const tab = await queryActiveTab();
+  const resp = await sendRuntimeMessage({
+    action: "save_credential",
+    type: "save_credential",
+    title,
+    username,
+    password,
+    url: tab?.url || "",
+    folder: folder || null,
+  });
+  if (!resp?.ok) {
+    const err = resp?.error || t("saveFailed");
+    statusEl.textContent = err === "unsupportedOrigin" ? t("unsupportedOrigin") : err;
+    return;
+  }
+  const native = resp.data || resp;
+  const active =
+    typeof native?.active_entries === "number"
+      ? native.active_entries
+      : typeof resp?.active_entries === "number"
+        ? resp.active_entries
+        : null;
+  if (active !== null) badge.textContent = t("itemsCount", active);
+  savePassword.value = "";
+  statusEl.textContent = t("savedStatus");
+  await loadMatches();
+});
+
 genBtn.addEventListener("click", async () => {
   const resp = await rpc({
     type: "generate_password",
@@ -145,13 +345,17 @@ genBtn.addEventListener("click", async () => {
     lowercase: true,
     digits: true,
     symbols: true,
-    exclude_ambiguous: true
+    exclude_ambiguous: true,
   });
   if (resp.type === "generated_password") {
     genOut.hidden = false;
     genOut.textContent = t("entropyBits", resp.value, Math.round(resp.entropy_bits));
-    await navigator.clipboard.writeText(resp.value);
-    statusEl.textContent = t("copiedStatus");
+    try {
+      await navigator.clipboard.writeText(resp.value);
+      statusEl.textContent = t("copiedStatus");
+    } catch (_) {
+      // Clipboard API can be restricted outside user-activated popup focus.
+    }
   }
 });
 

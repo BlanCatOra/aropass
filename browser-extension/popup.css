@@ -64,6 +64,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 14px;
 }
 
@@ -71,12 +72,16 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .top-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
 }
 
 .lang-select {
@@ -353,4 +358,115 @@ code {
   background: color-mix(in srgb, var(--danger) 16%, transparent);
   color: var(--danger);
   font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.field-label {
+  overflow-wrap: anywhere;
+}
+
+.passkeys-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.passkey-card {
+  align-items: flex-start;
+}
+
+.passkey-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  max-width: 46%;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.passkey-pill {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.sign-count {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.save-toggle {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.save-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface-low);
+  min-width: 0;
+}
+
+.save-card .field-label {
+  margin-top: 4px;
+}
+
+.save-card input {
+  min-width: 0;
+}
+
+.save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.save-actions .btn-ghost {
+  flex: 1 1 110px;
+  min-height: 38px;
+  padding: 8px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.save-actions .btn-primary {
+  flex: 1 1 130px;
+  width: auto;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.card-otp {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hint {
+  overflow-wrap: anywhere;
 }
