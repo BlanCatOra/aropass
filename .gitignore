@@ -1,5 +1,7 @@
 # Build artifacts & IDE
 /target/
+/dist/
+/installer/output/
 /android/.gradle/
 /android/build/
 /android/app/build/
