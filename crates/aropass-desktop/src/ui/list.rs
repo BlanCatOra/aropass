@@ -13,6 +13,7 @@ use aropass_core::VaultEntry;
 use aropass_view_logic::{analyze_watchtower, filter_active_entries};
 
 use crate::app::AropassApp;
+use crate::i18n::SharkMode;
 
 use super::palette::Palette;
 use super::widgets;
@@ -215,6 +216,11 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .w(px(332.0))
         .min_w_0()
         .flex_shrink_0()
+        .bg(if app.shark_mode == SharkMode::Ocean {
+            p.surface_container_low.opacity(0.86)
+        } else {
+            p.surface_container_low
+        })
         .gap_2()
         .py_3()
         .child(div().w_full().px_3().child(hero_status(app, p, cx)))

@@ -5,6 +5,7 @@ pub mod detail;
 pub mod list;
 pub mod palette;
 pub mod settings;
+pub mod shark;
 pub mod sync_panel;
 pub mod unlock;
 pub mod watchtower;

@@ -1,8 +1,10 @@
 //! Application state, vault lifecycle, and background job orchestration for
 //! the Windows desktop client.
 
+use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aropass_core::{
@@ -36,7 +38,10 @@ use rand_core::{OsRng, RngCore};
 use zeroize::Zeroizing;
 
 use crate::demo;
-use crate::i18n::{LanguagePreference, Locale, load_language_preference, save_language_preference};
+use crate::i18n::{
+    LanguagePreference, Locale, SharkMode, SharkStyle, load_language_preference,
+    load_shark_preferences, save_language_preference, save_shark_preferences,
+};
 use crate::logic::{
     AutoLockTimeout, BrowserHostTarget, ClipboardGuard, SyncTab, ThemeSeed, format_unix_utc,
     native_host_manifest_preview, opt_in_identity, should_auto_lock, to_hex, truncate_digest,
@@ -46,6 +51,7 @@ use crate::session::{
     OpenedVault, VaultSession, create_vault_file, derive_cloud_key, derive_webdav_key,
     open_vault_file, persist_vault, read_vault_salt, vault_kdf_params,
 };
+use crate::ui::shark::{SharkConfig, SharkOcean};
 
 gpui_kit::actions!(
     aropass_desktop,
@@ -671,7 +677,19 @@ pub struct AropassApp {
     /// Short-lived visual confirmation after the local vault audit completes.
     pub vault_verified_until: Option<u64>,
 
+    /// `Off` / `Solo` / `Ocean` placement, persisted outside the encrypted vault.
+    pub shark_mode: SharkMode,
+    /// `Mono` / `Prism` look, freely combinable with any active placement.
+    pub shark_style: SharkStyle,
+    /// Ocean canvas behind the unlock card or the whole Passwords workspace.
+    pub full_shark: Rc<RefCell<SharkOcean>>,
+    /// Solo canvas behind the unlock card.
+    pub solo_unlock_shark: Rc<RefCell<SharkOcean>>,
+    /// Independent contained Solo canvas for the empty detail pane.
+    pub solo_detail_shark: Rc<RefCell<SharkOcean>>,
+
     ticker: Option<Task<()>>,
+    shark_ticker: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -789,6 +807,7 @@ impl AropassApp {
         let sync = SyncCenter::new(window, cx, locale);
         let tools = ToolsPanel::new(window, cx, locale);
         let subscriptions = Self::build_subscriptions(&query, &unlock_password, cx);
+        let (shark_mode, shark_style) = load_shark_preferences();
 
         Self {
             unlock_path,
@@ -817,7 +836,13 @@ impl AropassApp {
             status: None,
             now: now_secs(),
             vault_verified_until: None,
+            shark_mode,
+            shark_style,
+            full_shark: Rc::new(RefCell::new(SharkOcean::new(SharkConfig::ocean()))),
+            solo_unlock_shark: Rc::new(RefCell::new(SharkOcean::new(SharkConfig::solo()))),
+            solo_detail_shark: Rc::new(RefCell::new(SharkOcean::new(SharkConfig::solo_detail()))),
             ticker: None,
+            shark_ticker: None,
             _subscriptions: subscriptions,
         }
     }
@@ -871,6 +896,36 @@ impl AropassApp {
         self.session.as_ref().map(|s| &s.snapshot)
     }
 
+    /// Whether any canvas is currently visible and should consume frame ticks.
+    #[must_use]
+    pub fn is_shark_active(&self) -> bool {
+        match self.shark_mode {
+            SharkMode::Off => false,
+            SharkMode::Ocean => !self.is_unlocked() || self.view == View::Passwords,
+            SharkMode::Solo => {
+                !self.is_unlocked()
+                    || (self.view == View::Passwords && self.selected.is_none() && self.editor.is_none())
+            }
+        }
+    }
+
+    /// Select and persist `Off` / `Solo` / `Ocean`, starting or cancelling the ticker now.
+    pub fn set_shark_mode(&mut self, mode: SharkMode, cx: &mut Context<Self>) {
+        self.shark_mode = mode;
+        save_shark_preferences(self.shark_mode, self.shark_style);
+        self.sync_shark_ticker(cx);
+        self.mark_activity();
+        cx.notify();
+    }
+
+    /// Select and persist `Mono` / `Prism` without reseeding the simulation.
+    pub fn set_shark_style(&mut self, style: SharkStyle, cx: &mut Context<Self>) {
+        self.shark_style = style;
+        save_shark_preferences(self.shark_mode, self.shark_style);
+        self.mark_activity();
+        cx.notify();
+    }
+
     /// Start the one-second ticker that refreshes OTP countdowns, clipboard
     /// expiry, and the idle auto-lock budget.
     pub fn start_ticker(&mut self, cx: &mut Context<Self>) {
@@ -896,6 +951,47 @@ impl AropassApp {
             }
         });
         self.ticker = Some(task);
+        self.sync_shark_ticker(cx);
+    }
+
+    /// Cancel the animation task immediately when its last visible canvas unmounts.
+    pub fn sync_shark_ticker(&mut self, cx: &mut Context<Self>) {
+        if self.is_shark_active() {
+            self.start_shark_ticker(cx);
+        } else {
+            self.shark_ticker = None;
+        }
+    }
+
+    /// Drive only the visible ocean at ~24 FPS; `Off` never creates a timer task.
+    fn start_shark_ticker(&mut self, cx: &mut Context<Self>) {
+        if self.shark_ticker.is_some() {
+            return;
+        }
+        let task = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(42))
+                    .await;
+                let stepped = this.update(cx, |app, cx| {
+                    if app.is_shark_active() {
+                        match app.shark_mode {
+                            SharkMode::Off => {}
+                            SharkMode::Solo => {
+                                app.solo_unlock_shark.borrow_mut().step(0.042);
+                                app.solo_detail_shark.borrow_mut().step(0.042);
+                            }
+                            SharkMode::Ocean => app.full_shark.borrow_mut().step(0.042),
+                        }
+                        cx.notify();
+                    }
+                });
+                if stepped.is_err() {
+                    break;
+                }
+            }
+        });
+        self.shark_ticker = Some(task);
     }
 
     /// One tick of session hardening: refresh the clock, clear a stale
@@ -1099,6 +1195,17 @@ impl AropassApp {
             return;
         };
         let _ = analyze_watchtower(&session.snapshot);
+        for ocean in [
+            &self.full_shark,
+            &self.solo_unlock_shark,
+            &self.solo_detail_shark,
+        ] {
+            if let Ok(mut ocean) = ocean.try_borrow_mut() {
+                let x = ocean.width * 0.5;
+                let y = ocean.height * 0.5;
+                ocean.splash(x, y);
+            }
+        }
         self.vault_verified_until = Some(self.now.saturating_add(3));
         self.status = Some(self.locale.s().hero_synced.into());
         self.mark_activity();
@@ -1123,6 +1230,7 @@ impl AropassApp {
         self.view = view;
         self.active_help_topic = None;
         self.editor = None;
+        self.sync_shark_ticker(cx);
         self.mark_activity();
         cx.notify();
     }

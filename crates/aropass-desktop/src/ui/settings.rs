@@ -11,10 +11,94 @@ use gpui_kit::{
 };
 
 use crate::app::{AropassApp, ImportStatus};
+use crate::i18n::{SharkMode, SharkStyle};
 use crate::logic::{AutoLockTimeout, BrowserHostTarget, ThemeSeed, native_host_manifest_preview};
 
 use super::palette::Palette;
 use super::widgets::{self, Tone};
+
+/// `Off | Solo | Ocean` pills; `Solo` and `Ocean` stay English in every locale.
+fn shark_mode_switcher(app: &AropassApp, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    let mut row = h_flex().gap_1().flex_wrap();
+    for mode in SharkMode::ALL {
+        let (id, label) = match mode {
+            SharkMode::Off => ("shark-mode-off", s.shark_mode_off),
+            SharkMode::Solo => ("shark-mode-solo", s.shark_mode_solo),
+            SharkMode::Ocean => ("shark-mode-ocean", s.shark_mode_ocean),
+        };
+        let mut button = Button::new(id).xsmall().rounded_full().label(label);
+        button = if app.shark_mode == mode {
+            button.primary()
+        } else {
+            button.secondary()
+        };
+        row = row.child(
+            button.on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                this.set_shark_mode(mode, cx);
+            })),
+        );
+    }
+    row.into_any_element()
+}
+
+/// `Mono | Prism` pills, freely combinable with `Solo` or `Ocean`.
+fn shark_style_switcher(app: &AropassApp, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    let mut row = h_flex().gap_1().flex_wrap();
+    for style in SharkStyle::ALL {
+        let (id, label) = match style {
+            SharkStyle::Mono => ("shark-style-mono", s.shark_style_mono),
+            SharkStyle::Prism => ("shark-style-prism", s.shark_style_prism),
+        };
+        let mut button = Button::new(id).xsmall().rounded_full().label(label);
+        button = if app.shark_style == style {
+            button.primary()
+        } else {
+            button.secondary()
+        };
+        row = row.child(
+            button.on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                this.set_shark_style(style, cx);
+            })),
+        );
+    }
+    row.into_any_element()
+}
+
+/// Placement row plus the style row that only applies while a shark is visible.
+fn shark_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    let mut block = v_flex()
+        .w_full()
+        .min_w_0()
+        .gap_2()
+        .child(
+            h_flex()
+                .items_center()
+                .gap_2()
+                .child(widgets::caption(s.shark_bg_label, p))
+                .child(widgets::help_icon_button(
+                    "shark-help",
+                    "shark",
+                    app.active_help_topic == Some("shark"),
+                    p,
+                    cx,
+                )),
+        )
+        .child(shark_mode_switcher(app, cx));
+    if app.shark_mode.is_active() {
+        block = block.child(
+            v_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .child(widgets::caption(s.shark_style_label, p))
+                .child(shark_style_switcher(app, cx)),
+        );
+    }
+    block.into_any_element()
+}
 
 fn field(label: &'static str, p: Palette, input: impl IntoElement) -> AnyElement {
     v_flex()
@@ -139,6 +223,14 @@ fn appearance_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
                         })),
                 ),
         )
+        .child(widgets::divider(p))
+        .child(shark_card(app, p, cx))
+        .when(app.active_help_topic == Some("shark"), |this| {
+            this.child(widgets::help_popover_box(
+                &[s.help_shark_title.into(), s.help_shark_body.into()],
+                p,
+            ))
+        })
         .child(widgets::divider(p))
         .child(
             h_flex()

@@ -1,5 +1,7 @@
 //! Unlock / create vault screen.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex};
@@ -7,6 +9,7 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{AnyElement, ClickEvent, Context, IntoElement, ParentElement, Styled, div, px};
 
 use crate::app::AropassApp;
+use crate::i18n::SharkMode;
 use crate::logic::{UNLOCK_CARD_PAD, UNLOCK_CARD_W, UNLOCK_PRIMARY_MIN_W, unlock_content_w};
 
 use super::palette::Palette;
@@ -106,19 +109,37 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
             ),
     );
 
-    v_flex()
+    let mut screen = v_flex()
+        .relative()
         .size_full()
+        .overflow_hidden()
         .justify_center()
         .items_center()
         .bg(p.bg)
-        .p_8()
+        .p_8();
+
+    let ocean = if super::shark::canvas_visibility(app.shark_mode).unlock {
+        let canvas = match app.shark_mode {
+            SharkMode::Solo => &app.solo_unlock_shark,
+            _ => &app.full_shark,
+        };
+        Some(Rc::clone(canvas))
+    } else {
+        None
+    };
+    if let Some(ocean) = ocean {
+        screen = screen.child(super::shark::render_shark_backdrop(app, p, cx, ocean));
+    }
+
+    screen
         .child(
             v_flex()
+                .relative()
                 .w(px(UNLOCK_CARD_W))
                 .max_w(px(UNLOCK_CARD_W))
                 .p(px(UNLOCK_CARD_PAD))
                 .gap_3()
-                .bg(p.surface_container_lowest)
+                .bg(p.surface_container_lowest.opacity(0.95))
                 .border_1()
                 .border_color(p.outline_variant)
                 .rounded(p.card_radius())

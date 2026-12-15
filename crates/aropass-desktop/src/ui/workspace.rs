@@ -1,5 +1,7 @@
 //! Sidebar navigation plus the three-pane workspace shell.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Sizable, h_flex, v_flex};
@@ -10,7 +12,7 @@ use gpui_kit::{
 };
 
 use crate::app::{AropassApp, View};
-use crate::i18n::LanguagePreference;
+use crate::i18n::{LanguagePreference, SharkMode};
 
 use super::palette::Palette;
 use super::{authenticator, detail, list, settings, sync_panel, watchtower, widgets};
@@ -135,7 +137,11 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
         .h_full()
         .w(px(232.0))
         .flex_shrink_0()
-        .bg(p.sidebar)
+        .bg(if app.shark_mode == SharkMode::Ocean && app.view == View::Passwords {
+            p.sidebar.opacity(0.84)
+        } else {
+            p.sidebar
+        })
         .px_3()
         .py_4()
         .gap_3()
@@ -253,14 +259,27 @@ fn content(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
     }
 }
 
-/// Render the unlocked workspace: sidebar, list, and detail/content pane.
+/// Render the unlocked workspace with the full-screen ocean behind it.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
-    h_flex()
-        .size_full()
-        .bg(p.bg)
-        .child(sidebar(app, p, cx))
-        .child(content(app, p, cx))
-        .into_any_element()
+    let mut root = div().relative().size_full().overflow_hidden().bg(p.bg);
+
+    if super::shark::canvas_visibility(app.shark_mode).workspace && app.is_shark_active() {
+        root = root.child(super::shark::render_shark_backdrop(
+            app,
+            p,
+            cx,
+            Rc::clone(&app.full_shark),
+        ));
+    }
+
+    root.child(
+        h_flex()
+            .relative()
+            .size_full()
+            .child(sidebar(app, p, cx))
+            .child(content(app, p, cx)),
+    )
+    .into_any_element()
 }
 
 /// Shared page header used by the non-list screens.

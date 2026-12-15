@@ -651,6 +651,86 @@ impl Locale {
     }
 }
 
+/// ASCII shark placement. `Solo` and `Ocean` stay English in every locale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SharkMode {
+    Off,
+    Solo,
+    #[default]
+    Ocean,
+}
+
+impl SharkMode {
+    pub const ALL: [Self; 3] = [Self::Off, Self::Solo, Self::Ocean];
+
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Solo => "solo",
+            Self::Ocean => "ocean",
+        }
+    }
+
+    /// Accepts the current codes plus the legacy `single` / `school` spellings.
+    #[must_use]
+    pub fn from_code(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "solo" | "single" => Some(Self::Solo),
+            "ocean" | "school" => Some(Self::Ocean),
+            _ => None,
+        }
+    }
+
+    /// Whether any canvas should be drawn for this placement.
+    #[must_use]
+    pub const fn is_active(self) -> bool {
+        !matches!(self, Self::Off)
+    }
+}
+
+/// ASCII shark look. `Mono` and `Prism` stay English in every locale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SharkStyle {
+    Mono,
+    #[default]
+    Prism,
+}
+
+impl SharkStyle {
+    pub const ALL: [Self; 2] = [Self::Mono, Self::Prism];
+
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Mono => "mono",
+            Self::Prism => "prism",
+        }
+    }
+
+    #[must_use]
+    pub fn from_code(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "mono" | "monochrome" => Some(Self::Mono),
+            "prism" | "color" | "colour" => Some(Self::Prism),
+            _ => None,
+        }
+    }
+
+    /// `Prism` is the only style that paints the subtle 1px cell grid.
+    #[must_use]
+    pub const fn show_grid(self) -> bool {
+        matches!(self, Self::Prism)
+    }
+
+    /// `Mono` paints pure glyphs: no grid, no filled cell blocks, no accents.
+    #[must_use]
+    pub const fn fills_cells(self) -> bool {
+        matches!(self, Self::Prism)
+    }
+}
+
 /// User-selected language preference (saved locally).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LanguagePreference {
@@ -753,6 +833,98 @@ fn parse_language_pref_json(raw: &str) -> LanguagePreference {
         }
     }
     LanguagePreference::System
+}
+
+/// Primary ASCII-shark preference file, a sibling of `ui_prefs.json`.
+fn shark_prefs_path() -> Option<PathBuf> {
+    prefs_path().map(|path| path.with_file_name("shark_prefs.json"))
+}
+
+/// Legacy preview preference file, still read when the primary file is absent.
+fn legacy_shark_prefs_path() -> Option<PathBuf> {
+    prefs_path().map(|path| path.with_file_name("shark_preview_prefs.json"))
+}
+
+/// Read the persisted placement and style; falls back to the legacy preview file.
+#[must_use]
+pub fn load_shark_preferences() -> (SharkMode, SharkStyle) {
+    if let Some(path) = shark_prefs_path()
+        && let Ok(raw) = fs::read_to_string(path)
+    {
+        return parse_shark_preferences(&raw);
+    }
+    if let Some(path) = legacy_shark_prefs_path()
+        && let Ok(raw) = fs::read_to_string(path)
+    {
+        return parse_shark_preferences(&raw);
+    }
+    (SharkMode::default(), SharkStyle::default())
+}
+
+/// Persist both dimensions locally without touching `ui_prefs.json`.
+pub fn save_shark_preferences(mode: SharkMode, style: SharkStyle) {
+    let Some(path) = shark_prefs_path() else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let body = format!(
+        "{{\"mode\":\"{}\",\"style\":\"{}\"}}\n",
+        mode.code(),
+        style.code()
+    );
+    let _ = fs::write(path, body);
+}
+
+/// Extract the first scalar that follows `"key":` in a tiny flat JSON object.
+#[must_use]
+fn json_scalar<'a>(raw: &'a str, key: &str) -> Option<&'a str> {
+    let (_, rest) = raw.split_once(&format!("\"{key}\""))?;
+    let (_, after_colon) = rest.split_once(':')?;
+    let value = after_colon.trim_start();
+    if let Some(quoted) = value.strip_prefix('"') {
+        quoted.split_once('"').map(|(inner, _)| inner)
+    } else {
+        Some(value)
+    }
+}
+
+#[must_use]
+fn parse_shark_mode(raw: &str) -> SharkMode {
+    for key in ["mode", "shark_mode"] {
+        if let Some(mode) = json_scalar(raw, key).and_then(SharkMode::from_code) {
+            return mode;
+        }
+    }
+    if let Some(value) = json_scalar(raw, "shark") {
+        if let Some(mode) = SharkMode::from_code(value) {
+            return mode;
+        }
+        if value.starts_with("false") {
+            return SharkMode::Off;
+        }
+        if value.starts_with("true") {
+            return SharkMode::Ocean;
+        }
+    }
+    SharkMode::Ocean
+}
+
+#[must_use]
+fn parse_shark_style(raw: &str) -> SharkStyle {
+    for key in ["style", "shark_style"] {
+        if let Some(style) = json_scalar(raw, key).and_then(SharkStyle::from_code) {
+            return style;
+        }
+    }
+    SharkStyle::Prism
+}
+
+/// Parse both persisted dimensions, tolerating legacy spellings and booleans.
+#[must_use]
+pub(crate) fn parse_shark_preferences(raw: &str) -> (SharkMode, SharkStyle) {
+    (parse_shark_mode(raw), parse_shark_style(raw))
 }
 
 /// Typed static string catalog so every missing translation is caught at compile time.
@@ -1030,6 +1202,16 @@ pub struct Strings {
     pub help_rotate_body: &'static str,
     pub help_session_body: &'static str,
     pub help_native_host_body: &'static str,
+
+    pub shark_bg_label: &'static str,
+    pub shark_mode_off: &'static str,
+    pub shark_mode_solo: &'static str,
+    pub shark_mode_ocean: &'static str,
+    pub shark_style_label: &'static str,
+    pub shark_style_mono: &'static str,
+    pub shark_style_prism: &'static str,
+    pub help_shark_title: &'static str,
+    pub help_shark_body: &'static str,
 }
 
 pub const EN: Strings = Strings {
@@ -1306,6 +1488,16 @@ pub const EN: Strings = Strings {
     help_rotate_body: "Checks your current password first, then re-encrypts the vault with a new salt and keeps a copy of the old file.",
     help_session_body: "Clears copied passwords after a while and locks the vault when you're away.",
     help_native_host_body: "Put the generated manifest in your browser's NativeMessagingHosts folder so the extension can only talk to this app.",
+
+    shark_bg_label: "ASCII shark",
+    shark_mode_off: "Off",
+    shark_mode_solo: "Solo",
+    shark_mode_ocean: "Ocean",
+    shark_style_label: "Style",
+    shark_style_mono: "Mono",
+    shark_style_prism: "Prism",
+    help_shark_title: "ASCII shark",
+    help_shark_body: "Solo swims in quiet panels; Ocean swims across the vault. Mono draws pure ASCII without a grid; Prism adds shaded cells and grid (MIT ascii-sharks).",
 };
 
 pub const ZH_CN: Strings = Strings {
@@ -1582,6 +1774,16 @@ pub const ZH_CN: Strings = Strings {
     help_rotate_body: "先核对当前密码，再用新的随机盐值重新加密，并保留一份旧文件。",
     help_session_body: "复制密码后过一会儿自动清空剪贴板，离开一段时间后自动锁定密码库。",
     help_native_host_body: "把生成的清单放进浏览器的 NativeMessagingHosts 文件夹，扩展就只能和这个应用通信。",
+
+    shark_bg_label: "ASCII 鲨鱼",
+    shark_mode_off: "关闭",
+    shark_mode_solo: "Solo",
+    shark_mode_ocean: "Ocean",
+    shark_style_label: "风格",
+    shark_style_mono: "Mono",
+    shark_style_prism: "Prism",
+    help_shark_title: "ASCII 鲨鱼",
+    help_shark_body: "Solo 仅在空白区游动，Ocean 铺满密码库底层。Mono 为纯字符无网格，Prism 为带网格渐层色块（MIT ascii-sharks）。",
 };
 
 #[cfg(test)]
@@ -1635,6 +1837,30 @@ mod tests {
         assert_ne!(
             Locale::En.strength_label(PasswordStrength::VeryStrong),
             Locale::ZhCn.strength_label(PasswordStrength::VeryStrong)
+        );
+    }
+
+    #[test]
+    fn shark_preferences_keep_the_new_file_and_read_the_legacy_one() {
+        if let Some(path) = shark_prefs_path() {
+            assert_eq!(
+                path.file_name().and_then(|name| name.to_str()),
+                Some("shark_prefs.json")
+            );
+        }
+        if let Some(path) = legacy_shark_prefs_path() {
+            assert_eq!(
+                path.file_name().and_then(|name| name.to_str()),
+                Some("shark_preview_prefs.json")
+            );
+        }
+        assert_eq!(
+            parse_shark_preferences("{\"mode\":\"ocean\",\"style\":\"prism\"}"),
+            (SharkMode::Ocean, SharkStyle::Prism)
+        );
+        assert_eq!(
+            parse_shark_preferences("{\"shark\":false}"),
+            (SharkMode::Off, SharkStyle::Prism)
         );
     }
 }

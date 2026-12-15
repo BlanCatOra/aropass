@@ -1,6 +1,8 @@
 //! Right-hand detail pane: entry viewer, entry editor, and the secret
 //! generator panel.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::switch::Switch;
@@ -16,7 +18,7 @@ use aropass_otp::{OtpAccount, OtpKind};
 use aropass_view_logic::{passphrase_entropy_bits, password_entropy_bits};
 
 use crate::app::{AropassApp, GenFlag, GenMode};
-use crate::i18n::Locale;
+use crate::i18n::{Locale, SharkMode};
 use crate::logic::{PasswordRating, PasswordStrength, rate_password, strength_from_entropy};
 
 use super::palette::Palette;
@@ -80,21 +82,47 @@ fn value_block(
         .into_any_element()
 }
 
-fn empty_state(locale: Locale, p: Palette) -> AnyElement {
-    let s = locale.s();
-    v_flex()
-        .size_full()
-        .justify_center()
-        .items_center()
-        .gap_2()
-        .child(
-            widgets::txt(s.select_entry_title)
-                .text_size(px(15.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.fg),
-        )
-        .child(widgets::caption(s.select_entry_hint, p))
-        .into_any_element()
+fn empty_state(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    let mut root = div().relative().size_full().overflow_hidden();
+    if super::shark::canvas_visibility(app.shark_mode).detail {
+        root = root.child(super::shark::render_shark_backdrop(
+            app,
+            p,
+            cx,
+            Rc::clone(&app.solo_detail_shark),
+        ));
+    }
+    let prompt_alpha = match app.shark_mode {
+        SharkMode::Off => 0.72,
+        SharkMode::Solo => 0.95,
+        SharkMode::Ocean => 0.76,
+    };
+    root.child(
+        div()
+            .relative()
+            .flex()
+            .size_full()
+            .items_center()
+            .justify_center()
+            .child(
+                v_flex()
+                    .items_center()
+                    .gap_2()
+                    .bg(p.bg.opacity(prompt_alpha))
+                    .px_5()
+                    .py_3()
+                    .rounded(p.card_radius())
+                    .child(
+                        widgets::txt(s.select_entry_title)
+                            .text_size(px(15.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.fg),
+                    )
+                    .child(widgets::caption(s.select_entry_hint, p)),
+            ),
+    )
+    .into_any_element()
 }
 
 fn entry_detail(
@@ -556,7 +584,7 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
     let locale = app.locale;
     let s = locale.s();
     let Some(editor) = app.editor.as_ref() else {
-        return empty_state(locale, p);
+        return empty_state(app, p, cx);
     };
     let reveal = editor.reveal;
     let favorite = editor.favorite;
@@ -730,6 +758,6 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .filter(|entry| !entry.is_deleted())
     {
         Some(entry) => entry_detail(entry, app, p, cx),
-        None => empty_state(app.locale, p),
+        None => empty_state(app, p, cx),
     }
 }
