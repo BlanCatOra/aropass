@@ -23,6 +23,8 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.i18n.AppLanguage
@@ -64,6 +66,7 @@ fun UnlockScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var showConfirmPassword by remember { mutableStateOf(false) }
+    var languageMenuOpen by remember { mutableStateOf(false) }
 
     val strengthLevel = if (!vaultExists) evaluateMasterPasswordStrength(password) else 0
     val hasMismatch = !vaultExists && confirmPassword.isNotEmpty() && password != confirmPassword
@@ -72,23 +75,19 @@ fun UnlockScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .imePadding(),
         ) {
-            LanguageSelectorPills(
-                selectedLanguage = selectedLanguage,
-                onSelectLanguage = onSelectLanguage,
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-            )
-
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -128,15 +127,6 @@ fun UnlockScreen(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        if (vaultExists) R.string.unlock_subtitle_unlock else R.string.unlock_subtitle_create,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(22.dp))
 
@@ -276,6 +266,65 @@ fun UnlockScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(64.dp))
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                TextButton(onClick = { languageMenuOpen = true }) {
+                    Text(
+                        "🌐  " + stringResource(languageLabelRes(selectedLanguage)),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(
+                    expanded = languageMenuOpen,
+                    onDismissRequest = { languageMenuOpen = false },
+                ) {
+                    AppLanguage.values().forEach { language ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    languageFlag(language) + "  " +
+                                        stringResource(languageLabelRes(language)),
+                                )
+                            },
+                            trailingIcon = if (language == selectedLanguage) {
+                                { Text("✓", color = MaterialTheme.colorScheme.primary) }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                languageMenuOpen = false
+                                onSelectLanguage(language)
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+private fun languageLabelRes(language: AppLanguage): Int = when (language) {
+    AppLanguage.SYSTEM -> R.string.lang_system
+    AppLanguage.ZH_CN -> R.string.lang_zh_cn
+    AppLanguage.EN -> R.string.lang_en
+    AppLanguage.JA -> R.string.lang_ja
+    AppLanguage.KO -> R.string.lang_ko
+    AppLanguage.ES -> R.string.lang_es
+    AppLanguage.FR -> R.string.lang_fr
+}
+
+private fun languageFlag(language: AppLanguage): String = when (language) {
+    AppLanguage.SYSTEM -> "🌐"
+    AppLanguage.ZH_CN -> "🇨🇳"
+    AppLanguage.EN -> "🇬🇧"
+    AppLanguage.JA -> "🇯🇵"
+    AppLanguage.KO -> "🇰🇷"
+    AppLanguage.ES -> "🇪🇸"
+    AppLanguage.FR -> "🇫🇷"
 }

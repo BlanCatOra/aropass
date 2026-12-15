@@ -209,7 +209,7 @@ pub const EN: Strings = Strings {
     err_master_pw_required: "Enter your master password",
     busy_unlocking: "Unlocking…",
     busy_creating_vault: "Creating your vault…",
-    status_demo_loaded: "Demo vault loaded. Nothing is saved to disk.",
+    status_demo_loaded: "Demo",
     status_vault_locked: "Vault locked. Decrypted data was cleared from memory.",
     status_clipboard_cleared: "Clipboard cleared",
     status_clipboard_auto_off: "Clipboard auto-clear is off",

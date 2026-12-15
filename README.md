@@ -1,55 +1,173 @@
-# Aropass
-
 <p align="center">
-  <img src="assets/brand/aropass-icon.svg" width="72" height="72" alt="Aropass" />
+  <img src="assets/brand/aropass-icon.svg" width="84" height="84" alt="Aropass" />
 </p>
 
-A zero-knowledge **Password Manager & 2FA Authenticator** built on a shared **Rust** cryptography and sync core, with a native **Windows GPUI** desktop client, **Android Jetpack Compose** mobile app, and **Manifest V3** browser companion.
+<h1 align="center">Aropass</h1>
 
-License: **AGPL-3.0-or-later**
+<p align="center">
+  <strong>Local-first passwords, passkeys and 2FA. Encrypted on your device. Yours to keep.</strong>
+</p>
 
-## Storage & Sync Modes
-| Mode | Cost | Encryption | Identity / Device Binding | Notes |
-| --- | --- | --- | --- | --- |
-| **Offline Local Vault** | Free Forever | `Argon2id` + `HKDF-SHA256` + `XChaCha20-Poly1305` (`AROP` v1) | **Disabled (None)** | Atomic file replacement and rotated local backups |
-| **WebDAV Sync** | Free Forever | `AROP` v1 + `HKDF(WebDavEnvelopeKey)` | **Disabled (None)** | Digest/Basic auth, same-origin redirect isolation, `ETag`/`412` LWW merge |
-| **Bitwarden / Vaultwarden** | Free Forever | `PBKDF2`/`Argon2id` (safety-floored) + `HKDF` + `AES-256-CBC` + `HMAC-SHA256` | **Disabled (None)** | Compatible with official Bitwarden and self-hosted Vaultwarden |
-| **Aropass Cloud Sync (Opt-In)** | Optional Paid | `AROP` v1 End-to-End Encrypted | **Enabled only on explicit opt-in** | Read and export remain open if expired |
+<p align="center">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-D8A657?style=flat-square" /></a>
+  <a href="https://www.rust-lang.org/"><img alt="Rust" src="https://img.shields.io/badge/core-Rust-1E1C19?style=flat-square&logo=rust" /></a>
+  <a href="https://github.com/BlanCatOra/aropass/releases"><img alt="Release" src="https://img.shields.io/github/v/release/BlanCatOra/aropass?style=flat-square&label=release" /></a>
+  <a href="SECURITY.md"><img alt="Security" src="https://img.shields.io/badge/security-disclosure%20policy-2F6B4F?style=flat-square" /></a>
+  <a href="README.zh-CN.md"><img alt="Languages" src="https://img.shields.io/badge/languages-6-4A3820?style=flat-square" /></a>
+</p>
 
-## Android Distribution Editions
-All Android editions share `io.github.blancatora.aropass` and use pure open-source **ZXing** for offline QR scanning (`otpauth://` and `otpauth-migration://`):
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> · <a href="#download">Download</a> · <a href="#security-model">Security</a> · <a href="#build--verify">Build</a>
+</p>
 
-| Edition | Target Channel | Autofill (`TOTP` + Inline) | Local RAM-Only Notification OTP | Optional Accessibility OTP Fallback |
-| --- | --- | --- | --- | --- |
-| `play` | Google Play | Included | Excluded | Excluded |
-| `fdroid` | F-Droid (100% FOSS) | Included | Opt-In (default OFF) | Excluded |
-| `github` | GitHub Releases | Included | Opt-In (default OFF) | Opt-In (default OFF) |
+![Aropass desktop unlock screen](docs/screenshots/desktop-unlock.png)
 
-## Workspace Layout
-- `crates/aropass-crypto`: `Argon2id`, `HKDF-SHA256`, `XChaCha20-Poly1305`, `BLAKE3`, and `zeroize` (`#![forbid(unsafe_code)]`).
-- `crates/aropass-otp`: `RFC 4226` HOTP, `RFC 6238` TOTP, Steam Guard, `otpauth://`, Google Authenticator `otpauth-migration://`, and Microsoft Authenticator CSV.
-- `crates/aropass-core`: Vault domain model, privacy-by-default `CloudIdentityState::Disabled`, Bitwarden JSON / browser CSV import/export, and item-level LWW + tombstone merge.
-- `crates/aropass-storage`: `AROP` v1 AEAD envelopes (50-byte AAD-bound header), atomic writes, master password rotation, and rotated backups.
-- `crates/aropass-sync-webdav`: Hardened WebDAV client with same-origin redirect enforcement, Digest/Basic auth, `206` range checks, and `412` conflict merge.
-- `crates/aropass-sync-bw`: Bitwarden / Vaultwarden client with KDF floor validation, OAuth2 + 2FA, and constant-time HMAC verification before decryption.
-- `crates/aropass-sync-cloud`: Opt-in E2EE cloud sync client enforcing `CloudIdentityState::is_enabled()` locally.
-- `crates/aropass-view-logic`: Shared search, authenticator projections, Watchtower audit, and OS-CSPRNG password/passphrase generator.
-- `crates/aropass-desktop`: Native Windows GPUI desktop app with Material 3 tonal themes, keyboard shortcuts, sync center, and Native Messaging manifest helper.
-- `crates/aropass-native-host`: Local Native Messaging host (`io.github.blancatora.aropass`) for Chrome, Edge, and Firefox.
-- `crates/aropass-ffi`: UniFFI Rust-to-Kotlin boundary (`aropass_ffi`).
-- `browser-extension/`: Manifest V3 browser companion supporting TOTP and single/multi-box OTP form filling.
-- `android/`: Kotlin + Jetpack Compose Material 3 app with Keystore biometric unlock, CameraX + ZXing QR scanner, and multi-flavor Autofill/OTP support.
+## What it is
 
-## Build & Verify
+A zero-knowledge vault for **Windows**, **Android**, and **Chrome / Edge / Firefox** — one Rust cryptography and sync core behind all three clients.
+
+| | |
+| --- | --- |
+| **Offline by default** | Your vault is a single encrypted file. No account, no telemetry, no cloud dependency. |
+| **One core, three clients** | Rust core · GPUI desktop · Jetpack Compose Android · Manifest V3 extension + native host. |
+| **Sync on your terms** | WebDAV, Bitwarden / Vaultwarden, or opt-in Aropass Cloud. Local-only always works. |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/desktop-vault.png" alt="Vault list" /></td>
+<td width="50%"><img src="docs/screenshots/desktop-detail.png" alt="Entry detail, TOTP, attachments, passkeys and generator" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Vault · folders · search · 2FA badges</sub></td>
+<td align="center"><sub>Entry detail · TOTP · attachments · passkeys · generator</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="25%"><img src="docs/screenshots/android-unlock.png" alt="Android unlock" /></td>
+<td width="25%"><img src="docs/screenshots/android-vault.png" alt="Android vault" /></td>
+<td width="25%"><img src="docs/screenshots/android-detail.png" alt="Android entry detail" /></td>
+<td width="25%"><img src="docs/screenshots/android-2fa.png" alt="Android authenticator" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Unlock</sub></td>
+<td align="center"><sub>Vault</sub></td>
+<td align="center"><sub>Entry</sub></td>
+<td align="center"><sub>2FA</sub></td>
+</tr>
+</table>
+
+## Features
+
+- **Vault** — folders, favourites, live search, entry history, attachments, passkeys, password rotation.
+- **Authenticator** — TOTP, HOTP, Steam Guard, `otpauth://` and Google Authenticator `otpauth-migration://` import, QR scanning on Android.
+- **Password generator** — random passwords and passphrases from the OS CSPRNG.
+- **Security check** — weak, reused and missing-2FA findings, with one-click jumps to the affected entry.
+- **Sync** — WebDAV (Digest / Basic, ETag + `412` merge), Bitwarden / Vaultwarden, opt-in E2EE Aropass Cloud.
+- **Portability** — Bitwarden JSON, browser CSV, KeePass XML / KDBX, 1Password 1PUX / CSV import and export.
+- **Browser companion** — Shadow DOM-aware OTP filling, wrapped OTP fields, passkey display, opt-in credential save.
+- **Six languages** — English, 简体中文, 日本語, 한국어, Español, Français.
+
+## Download
+
+The latest published GitHub release is **[v0.7.0](https://github.com/BlanCatOra/aropass/releases/tag/v0.7.0)**. Every asset is attached to the release; checksums are in `SHA256SUMS.txt`.
+
+| Platform | Asset | One-click |
+| --- | --- | --- |
+| Windows x64 | Desktop installer | [Download `.exe`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-desktop-windows-x86_64-v0.7.0.exe) |
+| Windows x64 | Portable archive | [Download `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-desktop-windows-x86_64-v0.7.0.zip) |
+| Android | GitHub build (all opt-in features) | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-github-v0.7.0.apk) |
+| Android | F-Droid build (FOSS only) | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-fdroid-v0.7.0.apk) |
+| Android | Play build | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-play-v0.7.0.apk) |
+| Browser | Chrome / Edge / Firefox extension | [Download `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-browser-extension-v0.7.0.zip) |
+| Checksums | SHA-256 manifest | [Download `SHA256SUMS.txt`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/SHA256SUMS.txt) |
+
+Verify before installing:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+> Release assets are versioned. See [docs/releasing.md](docs/releasing.md) for the tag and release checklist used for new versions.
+
+## Security model
+
+| Layer | Choice |
+| --- | --- |
+| Key derivation | Argon2id |
+| Subkeys | HKDF-SHA256 |
+| Vault envelope | XChaCha20-Poly1305, AAD-bound `AROP` v1 header |
+| Integrity | BLAKE3 / HMAC-SHA256 where the protocol requires it |
+| Local storage | Atomic replace + rotated backups; master password rotation |
+| Cloud identity | `Disabled` unless the user explicitly opts in |
+| Memory hygiene | `zeroize` on secrets; clipboard auto-clear countdown |
+
+Aropass never sends the master password or plaintext vault contents to a server. Read [SECURITY.md](SECURITY.md) for the disclosure policy and [PRIVACY.md](PRIVACY.md) for data handling.
+
+### Sync modes
+
+| Mode | Cost | Encryption | Identity |
+| --- | --- | --- | --- |
+| Offline local vault | Free | `AROP` v1 | None |
+| WebDAV | Free | `AROP` v1 + HKDF envelope key | None |
+| Bitwarden / Vaultwarden | Free | Bitwarden KDF + AES-256-CBC + HMAC-SHA256 | None |
+| Aropass Cloud | Optional paid | `AROP` v1 end-to-end | Explicit opt-in only |
+
+### Android builds
+
+All editions share `io.github.blancatora.aropass`. Autofill is included in every edition; notification OTP and accessibility OTP are opt-in and excluded from Play.
+
+| Edition | Autofill | Notification OTP | Accessibility OTP |
+| --- | --- | --- | --- |
+| `play` | Included | — | — |
+| `fdroid` | Included | Opt-in | — |
+| `github` | Included | Opt-in | Opt-in |
+
+## Build & verify
+
+Requirements: Rust 1.85+, Node 20+, JDK 17, Android SDK 35, NDK for the Android FFI target.
+
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-cargo build -p aropass-desktop -p aropass-ffi -p aropass-native-host
+cargo build --release -p aropass-desktop -p aropass-native-host
 ```
 
-For Android builds (`play`, `fdroid`, `github`) after building `libaropass_ffi.so` for `aarch64-linux-android` into `android/app/src/main/jniLibs/arm64-v8a/`:
+Android (`libaropass_ffi.so` for `arm64-v8a` / `x86_64` must already be in `android/app/src/main/jniLibs/`):
+
 ```sh
 cd android
 ./gradlew :app:testPlayDebugUnitTest :app:testFdroidDebugUnitTest :app:testGithubDebugUnitTest
 ./gradlew :app:assemblePlayDebug :app:assembleFdroidDebug :app:assembleGithubDebug
 ```
+
+Desktop release binary: `target/release/aropass-desktop.exe`. Native host: `target/release/aropass-native-host.exe`.
+
+## Repository map
+
+```text
+crates/
+  aropass-crypto/       Argon2id, HKDF-SHA256, XChaCha20-Poly1305, BLAKE3, zeroize
+  aropass-otp/          HOTP, TOTP, Steam Guard, otpauth & migration parsers
+  aropass-core/         vault model, import/export, item-level LWW merge
+  aropass-storage/      AROP v1 envelopes, atomic writes, rotation, backups
+  aropass-sync-webdav/  hardened WebDAV client
+  aropass-sync-bw/      Bitwarden / Vaultwarden client
+  aropass-sync-cloud/   opt-in E2EE cloud client
+  aropass-view-logic/   search, Watchtower, generator
+  aropass-desktop/      Windows GPUI client
+  aropass-native-host/  Native Messaging host
+  aropass-ffi/          UniFFI boundary for Android
+browser-extension/      Manifest V3 companion
+android/                Kotlin + Jetpack Compose client
+docs/                   screenshots, release guide, design notes
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Run the build and test commands above before opening a PR. For security issues, do not open a public issue — follow [SECURITY.md](SECURITY.md).
+
+## License
+
+[AGPL-3.0-or-later](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

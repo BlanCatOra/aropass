@@ -381,7 +381,6 @@ fn identity_summary(app: &AropassApp, p: Palette) -> AnyElement {
             .min_w_0()
             .gap_1()
             .child(emphasis(s.cloud_identity_disabled_short, p.muted_fg))
-            .child(note(s.cloud_identity_disabled_desc, p))
             .into_any_element(),
         CloudIdentityState::Enabled {
             account_uuid,

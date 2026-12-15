@@ -218,7 +218,7 @@ pub fn native_host_manifest_preview(
 /// Curated Material 3 theme seeds the shell can render.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemeSeed {
-    /// The house violet, aligned across desktop and browser surfaces.
+    /// The house graphite and brass palette.
     #[default]
     AropassViolet,
     /// Calm blue with a slightly cool cast.
@@ -262,7 +262,7 @@ impl ThemeSeed {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::AropassViolet => "Aropass Violet",
+            Self::AropassViolet => "Aropass Graphite",
             Self::AropassBlue => "Aropass Blue",
             Self::Teal => "Teal",
             Self::Indigo => "Indigo",
@@ -550,13 +550,17 @@ fn civil_from_days(days_since_epoch: i64) -> (i64, u64, u64) {
 }
 
 /// Width of the unlock card frame.
+#[cfg(test)]
 pub const UNLOCK_CARD_W: f32 = 560.0;
 /// Padding inside the unlock card.
+#[cfg(test)]
 pub const UNLOCK_CARD_PAD: f32 = 24.0;
 /// Minimum width the primary unlock button keeps before the row wraps.
+#[cfg(test)]
 pub const UNLOCK_PRIMARY_MIN_W: f32 = 260.0;
 
 /// Usable interior width of the unlock card after padding.
+#[cfg(test)]
 #[must_use]
 pub fn unlock_content_w(card_w: f32, pad: f32) -> f32 {
     card_w - pad * 2.0
@@ -657,7 +661,7 @@ mod tests {
     use crate::ui::palette::Palette;
 
     #[test]
-    fn theme_seed_catalog_is_unique_and_defaults_to_the_house_violet() {
+    fn theme_seed_catalog_is_unique_and_defaults_to_the_house_graphite() {
         assert_eq!(ThemeSeed::ALL.len(), 6);
         assert_eq!(ThemeSeed::default(), ThemeSeed::AropassViolet);
 
@@ -675,7 +679,7 @@ mod tests {
         assert_eq!(ThemeSeed::ALL[0], ThemeSeed::AropassViolet);
         assert_eq!(ThemeSeed::ALL[5], ThemeSeed::Amber);
         assert_eq!(ThemeSeed::AropassViolet.id(), "theme-seed-aropass-violet");
-        assert_eq!(ThemeSeed::AropassViolet.label(), "Aropass Violet");
+        assert_eq!(ThemeSeed::AropassViolet.label(), "Aropass Graphite");
         assert_eq!(ThemeSeed::Teal.label(), "Teal");
     }
 

@@ -93,12 +93,6 @@ fun AuthenticatorScreen(
                     stringResource(R.string.auth_empty_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.auth_empty_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
         } else {
             LazyColumn(

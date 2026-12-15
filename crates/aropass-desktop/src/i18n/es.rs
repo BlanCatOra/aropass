@@ -209,7 +209,7 @@ pub const ES: Strings = Strings {
     err_master_pw_required: "Introduce tu contraseña maestra",
     busy_unlocking: "Desbloqueando…",
     busy_creating_vault: "Creando tu caja fuerte…",
-    status_demo_loaded: "Caja fuerte de demostración cargada. No se guarda nada en el disco.",
+    status_demo_loaded: "Demo",
     status_vault_locked: "Caja fuerte bloqueada. Los datos descifrados se borraron de la memoria.",
     status_clipboard_cleared: "Portapapeles borrado",
     status_clipboard_auto_off: "El borrado automático del portapapeles está desactivado",

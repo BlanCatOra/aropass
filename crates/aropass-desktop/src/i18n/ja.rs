@@ -209,7 +209,7 @@ pub const JA: Strings = Strings {
     err_master_pw_required: "マスターパスワードを入力してください",
     busy_unlocking: "ロック解除中…",
     busy_creating_vault: "保管庫を作成しています…",
-    status_demo_loaded: "デモ保管庫を読み込みました。ディスクには保存されません。",
+    status_demo_loaded: "デモ",
     status_vault_locked: "保管庫をロックし、復号済みデータをメモリから消去しました。",
     status_clipboard_cleared: "クリップボードを消去しました",
     status_clipboard_auto_off: "クリップボードの自動消去はオフです",

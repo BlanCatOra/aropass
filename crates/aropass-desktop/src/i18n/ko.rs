@@ -209,7 +209,7 @@ pub const KO: Strings = Strings {
     err_master_pw_required: "마스터 비밀번호를 입력하세요",
     busy_unlocking: "잠금 해제 중…",
     busy_creating_vault: "보관함을 만드는 중…",
-    status_demo_loaded: "데모 보관함을 불러왔습니다. 디스크에 저장하지 않습니다.",
+    status_demo_loaded: "데모",
     status_vault_locked: "보관함을 잠그고 복호화된 데이터를 메모리에서 지웠습니다.",
     status_clipboard_cleared: "클립보드를 지웠습니다",
     status_clipboard_auto_off: "클립보드 자동 지우기가 꺼져 있습니다",

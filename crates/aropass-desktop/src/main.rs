@@ -29,13 +29,14 @@ use app::{
 use ui::palette::Palette;
 
 impl Render for AropassApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_shark_ticker(cx);
         let palette = Palette::for_mode(self.dark, self.theme_seed, cx);
+        let width = window.viewport_size().width;
         let body: AnyElement = if self.is_unlocked() {
-            ui::workspace::render(self, palette, cx)
+            ui::workspace::render(self, palette, cx, width)
         } else {
-            ui::unlock::render(self, palette, cx)
+            ui::unlock::render(self, palette, cx, width)
         };
 
         div()
@@ -53,24 +54,32 @@ impl Render for AropassApp {
                     this.shortcut_view(2, cx);
                 }),
             )
-            .on_action(cx.listener(|this, _: &ShowWatchtowerShortcut, _window, cx| {
-                this.shortcut_view(3, cx);
-            }))
-            .on_action(cx.listener(|this, _: &ShowSyncCenterShortcut, _window, cx| {
-                this.shortcut_view(4, cx);
-            }))
-            .on_action(cx.listener(|this, _: &ShowVaultToolsShortcut, _window, cx| {
-                this.shortcut_view(5, cx);
-            }))
+            .on_action(
+                cx.listener(|this, _: &ShowWatchtowerShortcut, _window, cx| {
+                    this.shortcut_view(3, cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &ShowSyncCenterShortcut, _window, cx| {
+                    this.shortcut_view(4, cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &ShowVaultToolsShortcut, _window, cx| {
+                    this.shortcut_view(5, cx);
+                }),
+            )
             .on_action(cx.listener(|this, _: &FocusSearchShortcut, window, cx| {
                 this.shortcut_focus_search(window, cx);
             }))
             .on_action(cx.listener(|this, _: &NewEntryShortcut, window, cx| {
                 this.shortcut_new_entry(window, cx);
             }))
-            .on_action(cx.listener(|this, _: &CancelEntryEditShortcut, _window, cx| {
-                this.shortcut_cancel_edit(cx);
-            }))
+            .on_action(
+                cx.listener(|this, _: &CancelEntryEditShortcut, _window, cx| {
+                    this.shortcut_cancel_edit(cx);
+                }),
+            )
             .child(body)
     }
 }

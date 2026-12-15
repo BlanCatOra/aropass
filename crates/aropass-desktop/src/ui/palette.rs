@@ -121,10 +121,10 @@ impl Palette {
             muted_fg: rgb_hex(tones.muted_fg),
             border: rgb_hex(tones.border),
             outline_variant: rgb_hex(tones.outline_variant),
-            danger: rgb_hex(if dark { 0xFFB4AB } else { 0xBA1A1A }),
-            success: rgb_hex(if dark { 0x7FD9B0 } else { 0x1E6B47 }),
-            warning: rgb_hex(if dark { 0xF3BE68 } else { 0x8F5300 }),
-            info: rgb_hex(if dark { 0x9ECAFF } else { 0x2B5EA8 }),
+            danger: rgb_hex(if dark { 0xE58B78 } else { 0xA63D2E }),
+            success: rgb_hex(if dark { 0x8FBF9F } else { 0x2F6B4F }),
+            warning: rgb_hex(if dark { 0xE0B15C } else { 0x8A5A12 }),
+            info: rgb_hex(if dark { 0x9DBCC9 } else { 0x2F5E70 }),
             sidebar: low,
             sidebar_fg: fg,
             sidebar_active: secondary_container,
@@ -132,7 +132,7 @@ impl Palette {
             hover: if dark { high } else { container },
             muted: if dark { container } else { high },
             surface: container,
-            radius: px(16.0),
+            radius: px(12.0),
         }
     }
 }
@@ -182,8 +182,7 @@ pub fn sync_gpui_theme(dark: bool, seed: ThemeSeed, cx: &mut App) {
     let primary_hover = shift_lightness(palette.primary, accent_hover);
     let primary_active = shift_lightness(palette.primary, accent_active);
     let secondary_hover = shift_lightness(palette.secondary_container, container_direction * 0.02);
-    let secondary_active =
-        shift_lightness(palette.secondary_container, container_direction * 0.04);
+    let secondary_active = shift_lightness(palette.secondary_container, container_direction * 0.04);
     let danger_hover = shift_lightness(palette.danger, accent_hover);
     let danger_active = shift_lightness(palette.danger, accent_active);
     let danger_foreground = if dark {
@@ -191,11 +190,7 @@ pub fn sync_gpui_theme(dark: bool, seed: ThemeSeed, cx: &mut App) {
     } else {
         rgb_hex(0xFFFFFF)
     };
-    let switch_thumb = if dark {
-        palette.bg
-    } else {
-        rgb_hex(0xFFFFFF)
-    };
+    let switch_thumb = if dark { palette.bg } else { rgb_hex(0xFFFFFF) };
 
     Theme::update(cx, |theme| {
         theme.colors.primary = palette.primary;
@@ -257,22 +252,22 @@ pub fn sync_gpui_theme(dark: bool, seed: ThemeSeed, cx: &mut App) {
 fn light_hex_tones(seed: ThemeSeed) -> HexTones {
     match seed {
         ThemeSeed::AropassViolet => HexTones {
-            bg: 0xFCF8FF,
-            surface_container_lowest: 0xFFFFFF,
-            surface_container_low: 0xF6F2FA,
-            surface_container: 0xF0ECF4,
-            surface_container_high: 0xEBE6EF,
-            surface_container_highest: 0xE5E1E9,
-            primary: 0x5D42B8,
+            bg: 0xF6F2EA,
+            surface_container_lowest: 0xFFFDF8,
+            surface_container_low: 0xEFEAE0,
+            surface_container: 0xE9E3D7,
+            surface_container_high: 0xE3DCCF,
+            surface_container_highest: 0xDDD5C7,
+            primary: 0x7A5314,
             primary_fg: 0xFFFFFF,
-            primary_container: 0xE6DEFF,
-            on_primary_container: 0x1A0062,
-            secondary_container: 0xE4DFF9,
-            on_secondary_container: 0x1B192B,
-            fg: 0x1C1B20,
-            muted_fg: 0x48454F,
-            border: 0xC9C4D0,
-            outline_variant: 0xE0DBE7,
+            primary_container: 0xF0DDB8,
+            on_primary_container: 0x2A1C08,
+            secondary_container: 0xE8DFCF,
+            on_secondary_container: 0x2A241A,
+            fg: 0x1E1B16,
+            muted_fg: 0x5C5448,
+            border: 0xBDB3A3,
+            outline_variant: 0xDCD3C5,
         },
         ThemeSeed::AropassBlue => HexTones {
             bg: 0xF8F9FF,
@@ -370,22 +365,22 @@ fn light_hex_tones(seed: ThemeSeed) -> HexTones {
 fn dark_hex_tones(seed: ThemeSeed) -> HexTones {
     match seed {
         ThemeSeed::AropassViolet => HexTones {
-            bg: 0x141318,
-            surface_container_lowest: 0x0E0D13,
-            surface_container_low: 0x1C1B20,
-            surface_container: 0x201F25,
-            surface_container_high: 0x2B292F,
-            surface_container_highest: 0x35343A,
-            primary: 0xCBBEFF,
-            primary_fg: 0x2F0E87,
-            primary_container: 0x45289E,
-            on_primary_container: 0xE6DEFF,
-            secondary_container: 0x464459,
-            on_secondary_container: 0xE4DFF9,
-            fg: 0xE5E1E9,
-            muted_fg: 0xC9C4D0,
-            border: 0x48454F,
-            outline_variant: 0x35343A,
+            bg: 0x12110F,
+            surface_container_lowest: 0x0D0C0B,
+            surface_container_low: 0x191815,
+            surface_container: 0x1E1C19,
+            surface_container_high: 0x282520,
+            surface_container_highest: 0x33302A,
+            primary: 0xD8A657,
+            primary_fg: 0x2A1C08,
+            primary_container: 0x4A3820,
+            on_primary_container: 0xF3DFC0,
+            secondary_container: 0x3A3328,
+            on_secondary_container: 0xEDE4D4,
+            fg: 0xECE7DD,
+            muted_fg: 0xB0A898,
+            border: 0x4A443A,
+            outline_variant: 0x353029,
         },
         ThemeSeed::AropassBlue => HexTones {
             bg: 0x111318,

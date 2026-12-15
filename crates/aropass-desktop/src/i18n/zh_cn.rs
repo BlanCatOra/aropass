@@ -209,7 +209,7 @@ pub const ZH_CN: Strings = Strings {
     err_master_pw_required: "请输入主密码",
     busy_unlocking: "正在解锁…",
     busy_creating_vault: "正在新建密码库…",
-    status_demo_loaded: "已载入演示密码库，不会写入磁盘",
+    status_demo_loaded: "演示库",
     status_vault_locked: "密码库已锁定，内存中的解密数据已清除",
     status_clipboard_cleared: "已清空剪贴板",
     status_clipboard_auto_off: "已关闭剪贴板自动清理",

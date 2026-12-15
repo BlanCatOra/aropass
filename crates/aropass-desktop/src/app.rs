@@ -7,8 +7,6 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use aropass_core::{
     CloudIdentityState, PasskeyCredential, VaultAttachment, VaultEntry, VaultSnapshot,
     export_bitwarden_json, export_keepass_xml, import_1password_1pux, import_1password_csv,
@@ -34,6 +32,8 @@ use aropass_view_logic::{
     PassphraseOptions, PasswordGenOptions, analyze_watchtower, generate_passphrase,
     generate_password,
 };
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use gpui_kit::component::Theme;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::theme::ThemeMode;
@@ -55,7 +55,9 @@ use crate::session::{
     OpenedVault, VaultSession, create_vault_file, derive_cloud_key, derive_webdav_key,
     open_vault_file, persist_vault, read_vault_salt, vault_kdf_params,
 };
-use crate::tray::{DesktopPrefs, TrayController, TrayEvent, load_desktop_prefs, save_desktop_prefs};
+use crate::tray::{
+    DesktopPrefs, TrayController, TrayEvent, load_desktop_prefs, save_desktop_prefs,
+};
 use crate::ui::shark::{SharkConfig, SharkOcean};
 use crate::windows_hello::{HelloAvailability, has_hello_enrollment};
 
@@ -597,26 +599,21 @@ impl ToolsPanel {
             import_keepass_xml_path: cx.new(|cx| {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\keepass_export.xml")
             }),
-            import_keepass_xml_text: cx.new(|cx| {
-                InputState::new(window, cx).placeholder(s.ph_keepass_xml_inline)
-            }),
-            import_kdbx_path: cx.new(|cx| {
-                InputState::new(window, cx).placeholder("C:\\path\\to\\database.kdbx")
-            }),
+            import_keepass_xml_text: cx
+                .new(|cx| InputState::new(window, cx).placeholder(s.ph_keepass_xml_inline)),
+            import_kdbx_path: cx
+                .new(|cx| InputState::new(window, cx).placeholder("C:\\path\\to\\database.kdbx")),
             import_kdbx_password: cx.new(|cx| {
                 InputState::new(window, cx)
                     .placeholder(s.ph_kdbx_password)
                     .masked(true)
             }),
-            import_1pux_path: cx.new(|cx| {
-                InputState::new(window, cx).placeholder("C:\\path\\to\\1password.1pux")
-            }),
-            import_1p_csv_path: cx.new(|cx| {
-                InputState::new(window, cx).placeholder("C:\\path\\to\\1password.csv")
-            }),
-            import_1p_csv_text: cx.new(|cx| {
-                InputState::new(window, cx).placeholder(s.ph_1p_csv_inline)
-            }),
+            import_1pux_path: cx
+                .new(|cx| InputState::new(window, cx).placeholder("C:\\path\\to\\1password.1pux")),
+            import_1p_csv_path: cx
+                .new(|cx| InputState::new(window, cx).placeholder("C:\\path\\to\\1password.csv")),
+            import_1p_csv_text: cx
+                .new(|cx| InputState::new(window, cx).placeholder(s.ph_1p_csv_inline)),
             export_path: cx.new(|cx| {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\aropass_export.json")
             }),
@@ -767,6 +764,8 @@ pub struct AropassApp {
     pub theme_seed: ThemeSeed,
     /// User language preference (`System`, `ZhCn`, or `En`).
     pub lang_pref: LanguagePreference,
+    /// Whether the unlock screen's language popover is open.
+    pub unlock_lang_open: bool,
     /// Resolved UI locale driven by `lang_pref` and OS locale.
     pub locale: Locale,
     pub status: Option<SharedString>,
@@ -837,7 +836,10 @@ fn default_vault_path() -> String {
 fn default_downloads_dir() -> PathBuf {
     std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
-        .map_or_else(|| PathBuf::from("."), |home| PathBuf::from(home).join("Downloads"))
+        .map_or_else(
+            || PathBuf::from("."),
+            |home| PathBuf::from(home).join("Downloads"),
+        )
 }
 
 fn build_otp(
@@ -911,10 +913,12 @@ impl AropassApp {
         let query = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_search));
         let import_text = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_import_otp));
         let folder_edit = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_folder));
-        let attachment_path = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_attach_path));
+        let attachment_path =
+            cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_attach_path));
         let attachment_export_path =
             cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_export_dir));
-        let passkey_rp_id = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_passkey_rp_id));
+        let passkey_rp_id =
+            cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_passkey_rp_id));
         let passkey_user_name =
             cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_passkey_user_name));
         let passkey_cred_id =
@@ -968,6 +972,7 @@ impl AropassApp {
             dark: true,
             theme_seed,
             lang_pref,
+            unlock_lang_open: false,
             locale,
             status: None,
             now: now_secs(),
@@ -983,6 +988,12 @@ impl AropassApp {
         }
     }
 
+    /// Clear the selected entry (used by the compact detail back button).
+    pub fn clear_selection(&mut self, cx: &mut Context<Self>) {
+        self.selected = None;
+        cx.notify();
+    }
+
     /// Switch language preference (`System` / `zh-CN` / `en`), persist it, and
     /// refresh input placeholders and active status banners.
     pub fn set_language(
@@ -992,6 +1003,7 @@ impl AropassApp {
         cx: &mut Context<Self>,
     ) {
         self.lang_pref = pref;
+        self.unlock_lang_open = false;
         self.locale = pref.resolve(sys_locale::get_locale().as_deref());
         save_language_preference(pref);
 
@@ -1008,10 +1020,14 @@ impl AropassApp {
         self.query = rebuild_input(&self.query, Some(s.ph_search), false, window, cx);
         self.import_text =
             rebuild_input(&self.import_text, Some(s.ph_import_otp), false, window, cx);
-        self.folder_edit =
-            rebuild_input(&self.folder_edit, Some(s.ph_folder), false, window, cx);
-        self.attachment_path =
-            rebuild_input(&self.attachment_path, Some(s.ph_attach_path), false, window, cx);
+        self.folder_edit = rebuild_input(&self.folder_edit, Some(s.ph_folder), false, window, cx);
+        self.attachment_path = rebuild_input(
+            &self.attachment_path,
+            Some(s.ph_attach_path),
+            false,
+            window,
+            cx,
+        );
         self.attachment_export_path = rebuild_input(
             &self.attachment_export_path,
             Some(s.ph_export_dir),
@@ -1019,8 +1035,13 @@ impl AropassApp {
             window,
             cx,
         );
-        self.passkey_rp_id =
-            rebuild_input(&self.passkey_rp_id, Some(s.ph_passkey_rp_id), false, window, cx);
+        self.passkey_rp_id = rebuild_input(
+            &self.passkey_rp_id,
+            Some(s.ph_passkey_rp_id),
+            false,
+            window,
+            cx,
+        );
         self.passkey_user_name = rebuild_input(
             &self.passkey_user_name,
             Some(s.ph_passkey_user_name),
@@ -1067,7 +1088,9 @@ impl AropassApp {
             SharkMode::Ocean => !self.is_unlocked() || self.view == View::Passwords,
             SharkMode::Solo => {
                 !self.is_unlocked()
-                    || (self.view == View::Passwords && self.selected.is_none() && self.editor.is_none())
+                    || (self.view == View::Passwords
+                        && self.selected.is_none()
+                        && self.editor.is_none())
             }
         }
     }
@@ -1508,6 +1531,7 @@ impl AropassApp {
         self.editor = None;
         self.view = View::Passwords;
         self.active_help_topic = None;
+        self.unlock_lang_open = false;
         self.unlock_error = None;
         self.hello_enrolled = false;
         self.mark_activity();
@@ -1774,7 +1798,10 @@ impl AropassApp {
         // Editing an entry keeps its encrypted attachments and passkeys intact.
         let existing = entry_id
             .as_ref()
-            .and_then(|id| self.snapshot().and_then(|snapshot| snapshot.entries.get(id)))
+            .and_then(|id| {
+                self.snapshot()
+                    .and_then(|snapshot| snapshot.entries.get(id))
+            })
             .cloned();
         let id = entry_id.unwrap_or_else(new_entry_id);
         let entry = VaultEntry {
@@ -1900,7 +1927,11 @@ impl AropassApp {
     /// Apply the quick folder input to the selected entry (blank clears it).
     pub fn apply_folder_to_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let folder = self.folder_edit.read(cx).value().trim().to_owned();
-        let normalized = if folder.is_empty() { None } else { Some(folder) };
+        let normalized = if folder.is_empty() {
+            None
+        } else {
+            Some(folder)
+        };
         if self.update_selected_entry_folder(normalized, cx) {
             self.folder_edit
                 .update(cx, |state, cx| state.set_value("", window, cx));
@@ -1997,11 +2028,8 @@ impl AropassApp {
                         }
                     }
                     Err(err) => {
-                        app.attachment_status = ImportStatus::Failure(
-                            app.locale
-                                .read_file_err(&path_text, err)
-                                .into(),
-                        );
+                        app.attachment_status =
+                            ImportStatus::Failure(app.locale.read_file_err(&path_text, err).into());
                     }
                 }
                 cx.notify();
@@ -2012,7 +2040,12 @@ impl AropassApp {
     }
 
     /// Export one attachment to the destination input or the Downloads folder.
-    pub fn export_attachment(&mut self, entry_id: &str, attachment_id: &str, cx: &mut Context<Self>) {
+    pub fn export_attachment(
+        &mut self,
+        entry_id: &str,
+        attachment_id: &str,
+        cx: &mut Context<Self>,
+    ) {
         let locale = self.locale;
         let s = locale.s();
         let Some(attachment) = self
@@ -2063,13 +2096,20 @@ impl AropassApp {
     }
 
     /// Remove an attachment from the selected entry and persist.
-    pub fn delete_attachment(&mut self, entry_id: &str, attachment_id: &str, cx: &mut Context<Self>) {
+    pub fn delete_attachment(
+        &mut self,
+        entry_id: &str,
+        attachment_id: &str,
+        cx: &mut Context<Self>,
+    ) {
         let stamp = now_ms();
         let removed = if let Some(session) = self.session.as_mut() {
             match session.snapshot.entries.get_mut(entry_id) {
                 Some(entry) if !entry.is_deleted() => {
                     let before = entry.attachments.len();
-                    entry.attachments.retain(|attachment| attachment.id != attachment_id);
+                    entry
+                        .attachments
+                        .retain(|attachment| attachment.id != attachment_id);
                     let changed = entry.attachments.len() != before;
                     if changed {
                         entry.updated_at_ms = stamp;
@@ -2192,8 +2232,7 @@ impl AropassApp {
                 ImportStatus::Success(self.locale.s().status_passkey_deleted.into());
             self.persist(cx);
         } else {
-            self.passkey_status =
-                ImportStatus::Failure(self.locale.s().err_passkey_missing.into());
+            self.passkey_status = ImportStatus::Failure(self.locale.s().err_passkey_missing.into());
         }
         cx.notify();
     }
@@ -3580,7 +3619,12 @@ impl AropassApp {
             .value()
             .trim()
             .to_owned();
-        let inline = self.tools.import_keepass_xml_text.read(cx).value().to_string();
+        let inline = self
+            .tools
+            .import_keepass_xml_text
+            .read(cx)
+            .value()
+            .to_string();
         let source = match PayloadSource::from_inputs(&path, &inline, "KeePass XML", locale) {
             Ok(source) => source,
             Err(err) => {
@@ -3651,9 +3695,9 @@ impl AropassApp {
             let result = handle.await;
             this.update(cx, |app, cx| {
                 app.tools.export_status = match result {
-                    Ok(()) => ImportStatus::Success(
-                        app.locale.export_ok_xml(active, &destination).into(),
-                    ),
+                    Ok(()) => {
+                        ImportStatus::Success(app.locale.export_ok_xml(active, &destination).into())
+                    }
                     Err(err) => ImportStatus::Failure(app.locale.export_err(err).into()),
                 };
                 cx.notify();
@@ -3684,9 +3728,7 @@ impl AropassApp {
             cx.notify();
             return;
         }
-        let password = Zeroizing::new(
-            self.tools.import_kdbx_password.read(cx).value().to_string(),
-        );
+        let password = Zeroizing::new(self.tools.import_kdbx_password.read(cx).value().to_string());
         if password.is_empty() {
             self.tools.keepass_status = ImportStatus::Failure(s.err_kdbx_password.into());
             cx.notify();
@@ -3734,7 +3776,13 @@ impl AropassApp {
             cx.notify();
             return;
         }
-        let path_text = self.tools.import_1pux_path.read(cx).value().trim().to_owned();
+        let path_text = self
+            .tools
+            .import_1pux_path
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         if path_text.is_empty() {
             self.tools.onepassword_status =
                 ImportStatus::Failure(locale.missing_payload("1Password 1PUX").into());
@@ -3763,9 +3811,8 @@ impl AropassApp {
                         app.persist(cx);
                     }
                     Err(err) => {
-                        app.tools.onepassword_status = ImportStatus::Failure(
-                            app.locale.onepassword_import_err(err).into(),
-                        );
+                        app.tools.onepassword_status =
+                            ImportStatus::Failure(app.locale.onepassword_import_err(err).into());
                     }
                 }
                 cx.notify();
@@ -3821,9 +3868,8 @@ impl AropassApp {
                         app.persist(cx);
                     }
                     Err(err) => {
-                        app.tools.onepassword_status = ImportStatus::Failure(
-                            app.locale.onepassword_import_err(err).into(),
-                        );
+                        app.tools.onepassword_status =
+                            ImportStatus::Failure(app.locale.onepassword_import_err(err).into());
                     }
                 }
                 cx.notify();

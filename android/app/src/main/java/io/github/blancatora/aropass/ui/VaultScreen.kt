@@ -200,12 +200,6 @@ fun VaultScreen(
                                     text = stringResource(R.string.vault_empty_title),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = stringResource(R.string.vault_empty_hint),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
                             }
                         }
                     }

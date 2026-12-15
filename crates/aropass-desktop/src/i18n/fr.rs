@@ -209,7 +209,7 @@ pub const FR: Strings = Strings {
     err_master_pw_required: "Saisissez votre mot de passe principal",
     busy_unlocking: "Déverrouillage…",
     busy_creating_vault: "Création de votre coffre…",
-    status_demo_loaded: "Coffre de démonstration chargé. Rien n'est enregistré sur le disque.",
+    status_demo_loaded: "Démo",
     status_vault_locked: "Coffre verrouillé. Les données déchiffrées ont été effacées de la mémoire.",
     status_clipboard_cleared: "Presse-papiers vidé",
     status_clipboard_auto_off: "L'effacement automatique du presse-papiers est désactivé",

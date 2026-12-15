@@ -7,7 +7,7 @@ use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Sizable, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement, Styled, div, px,
 };
 
@@ -24,6 +24,61 @@ const NAV_VIEWS: [View; 5] = [
     View::Sync,
     View::Settings,
 ];
+
+/// Window-width driven layout metrics. Every screen reads these instead of
+/// assuming a fixed 1240px canvas, so maximized and narrow windows reflow.
+#[derive(Debug, Clone, Copy)]
+pub struct Layout {
+    pub width: Pixels,
+}
+
+impl Layout {
+    #[must_use]
+    pub fn new(width: Pixels) -> Self {
+        Self { width }
+    }
+
+    /// Very narrow windows switch to an icon rail and a single content pane.
+    #[must_use]
+    pub fn compact(self) -> bool {
+        self.width < px(720.0)
+    }
+
+    /// Narrow windows keep both content panes but shrink navigation to an
+    /// icon rail so the detail pane never becomes a sliver.
+    #[must_use]
+    pub fn rail(self) -> bool {
+        self.width < px(1000.0)
+    }
+
+    /// Wide windows gain a second detail column and roomier list rows.
+    #[must_use]
+    pub fn wide(self) -> bool {
+        self.width >= px(1500.0)
+    }
+
+    #[must_use]
+    pub fn sidebar_width(self) -> Pixels {
+        if self.rail() {
+            px(68.0)
+        } else if self.width < px(1180.0) {
+            px(200.0)
+        } else {
+            px(232.0)
+        }
+    }
+
+    #[must_use]
+    pub fn list_width(self) -> Pixels {
+        if self.width < px(1180.0) {
+            px(300.0)
+        } else if self.width < px(1600.0) {
+            px(340.0)
+        } else {
+            px(400.0)
+        }
+    }
+}
 
 /// Compact segmented language switcher reused on Unlock and Vault & Tools screens.
 pub fn language_switcher(
@@ -70,6 +125,7 @@ fn nav_row(
     index: usize,
     view: View,
     active: bool,
+    compact: bool,
     app: &AropassApp,
     p: Palette,
     cx: &mut Context<AropassApp>,
@@ -86,12 +142,13 @@ fn nav_row(
         View::Sync => "⇅",
         View::Settings => "⚙",
     };
-    div()
+    let mut row = div()
         .id(("nav", view as usize))
         .w_full()
         .flex()
         .items_center()
-        .gap_2()
+        .when(compact, |this| this.justify_center())
+        .when(!compact, |this| this.gap_2())
         .px_3()
         .py_2()
         .rounded_full()
@@ -99,33 +156,50 @@ fn nav_row(
         .when(!active, |this| this.hover(move |style| style.bg(p.hover)))
         .cursor_pointer()
         .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| this.navigate(view, cx)))
-        .child(widgets::txt(glyph).text_size(px(13.0)).text_color(fg))
-        .child(
-            widgets::txt(app.locale.view_label(view))
-                .flex_1()
-                .min_w_0()
-                .text_size(px(13.0))
-                .font_weight(if active {
-                    gpui_kit::FontWeight::SEMIBOLD
-                } else {
-                    gpui_kit::FontWeight::MEDIUM
-                })
-                .text_color(fg),
-        )
-        .child(
-            widgets::txt(format!("{}", index + 1))
-                .text_size(px(10.0))
-                .text_color(fg)
-                .opacity(0.55),
-        )
-        .into_any_element()
+        .child(widgets::txt(glyph).text_size(px(13.0)).text_color(fg));
+    if !compact {
+        row = row
+            .child(
+                widgets::txt(app.locale.view_label(view))
+                    .flex_1()
+                    .min_w_0()
+                    .text_size(px(13.0))
+                    .font_weight(if active {
+                        gpui_kit::FontWeight::SEMIBOLD
+                    } else {
+                        gpui_kit::FontWeight::MEDIUM
+                    })
+                    .text_color(fg),
+            )
+            .child(
+                widgets::txt(format!("{}", index + 1))
+                    .text_size(px(10.0))
+                    .text_color(fg)
+                    .opacity(0.55),
+            );
+    }
+    row.into_any_element()
 }
 
-fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+fn sidebar(
+    app: &AropassApp,
+    p: Palette,
+    layout: Layout,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
     let s = app.locale.s();
+    let compact = layout.rail();
     let mut nav = v_flex().w_full().gap_1();
     for (index, view) in NAV_VIEWS.iter().enumerate() {
-        nav = nav.child(nav_row(index, *view, app.view == *view, app, p, cx));
+        nav = nav.child(nav_row(
+            index,
+            *view,
+            app.view == *view,
+            compact,
+            app,
+            p,
+            cx,
+        ));
     }
 
     let vault_line = match app.session.as_ref() {
@@ -141,15 +215,17 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
         .as_ref()
         .map_or(0, |session| session.active_entry_count());
 
-    v_flex()
+    let shell = v_flex()
         .h_full()
-        .w(px(232.0))
+        .w(layout.sidebar_width())
         .flex_shrink_0()
-        .bg(if app.shark_mode == SharkMode::Ocean && app.view == View::Passwords {
-            p.sidebar.opacity(0.84)
-        } else {
-            p.sidebar
-        })
+        .bg(
+            if app.shark_mode == SharkMode::Ocean && app.view == View::Passwords {
+                p.sidebar.opacity(0.84)
+            } else {
+                p.sidebar
+            },
+        )
         .px_3()
         .py_4()
         .gap_3()
@@ -158,6 +234,7 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                 .gap_2()
                 .items_center()
                 .px_2()
+                .when(compact, |this| this.justify_center())
                 .child(
                     div()
                         .w(px(28.0))
@@ -174,19 +251,25 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                                 .text_color(p.primary_fg),
                         ),
                 )
-                .child(
-                    widgets::txt(s.app_name)
-                        .text_size(px(15.0))
-                        .font_weight(gpui_kit::FontWeight::BOLD)
-                        .text_color(p.sidebar_fg),
-                )
-                .child(widgets::chip(
-                    app.locale.items_count(entry_count),
-                    p.on_primary_container,
-                    p.primary_container,
-                )),
+                .when(!compact, |this| {
+                    this.child(
+                        widgets::txt(s.app_name)
+                            .text_size(px(15.0))
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(p.sidebar_fg),
+                    )
+                })
+                .when(!compact, |this| {
+                    this.child(widgets::chip(
+                        app.locale.items_count(entry_count),
+                        p.on_primary_container,
+                        p.primary_container,
+                    ))
+                }),
         )
-        .child(widgets::caption(vault_line, p).px_2().text_size(px(10.5)))
+        .when(!compact, |this| {
+            this.child(widgets::caption(vault_line, p).px_2().text_size(px(10.5)))
+        })
         .child(widgets::divider(p))
         .child(nav)
         .child(div().flex_1())
@@ -212,63 +295,115 @@ fn sidebar(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyEle
                     ))
                 }),
         )
+        .when(compact, |this| {
+            this.child(
+                Button::new("lock-vault")
+                    .danger()
+                    .xsmall()
+                    .label("⏻")
+                    .w_full()
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.lock(window, cx);
+                    })),
+            )
+        })
         .child(widgets::divider(p))
-        .child(
+        .when(!compact, |this| {
+            this.child(
+                v_flex()
+                    .gap_2()
+                    .child(
+                        Switch::new("theme-toggle")
+                            .checked(app.dark)
+                            .label(s.dark_mode)
+                            .on_change(cx.listener(|this, checked: &bool, _window, cx| {
+                                this.set_dark(*checked, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("lock-vault")
+                            .danger()
+                            .label(s.lock_vault)
+                            .w_full()
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.lock(window, cx);
+                            })),
+                    ),
+            )
+        });
+    shell.into_any_element()
+}
+
+fn content(
+    app: &AropassApp,
+    p: Palette,
+    layout: Layout,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    match app.view {
+        View::Passwords => {
+            let compact = layout.compact();
+            let has_detail = app.selected.is_some() || app.editor.is_some();
+            let show_list = !compact || !has_detail;
+            let show_detail = !compact || has_detail;
+            let mut panes = h_flex().flex_1().min_w_0().min_h_0();
+            if show_list {
+                panes = panes.child(list::render(app, p, layout, cx));
+            }
+            if show_detail {
+                panes = panes.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .when(app.selected.is_some() || app.editor.is_some(), |this| {
+                            this.bg(p.bg.opacity(0.94))
+                        })
+                        .child(detail::render(app, p, layout, cx)),
+                );
+            }
             v_flex()
-                .gap_2()
-                .child(
-                    Switch::new("theme-toggle")
-                        .checked(app.dark)
-                        .label(s.dark_mode)
-                        .on_change(cx.listener(|this, checked: &bool, _window, cx| {
-                            this.set_dark(*checked, cx);
-                        })),
-                )
-                .child(
-                    Button::new("lock-vault")
-                        .danger()
-                        .label(s.lock_vault)
-                        .w_full()
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.lock(window, cx);
-                        })),
-                )
-                .child(widgets::caption(s.lock_vault_caption, p)),
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .child(panes)
+                .child(status_strip(app, p, cx))
+                .into_any_element()
+        }
+        View::Authenticator => centered(authenticator::render(app, p, cx)),
+        View::Watchtower => centered(watchtower::render(app, p, cx)),
+        View::Sync => centered(sync_panel::render(app, p, cx)),
+        View::Settings => centered(settings::render(app, p, cx)),
+    }
+}
+
+/// Keep form-heavy screens readable on ultrawide displays instead of
+/// stretching every field across the entire window.
+fn centered(view: AnyElement) -> AnyElement {
+    h_flex()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .justify_center()
+        .child(
+            div()
+                .w_full()
+                .max_w(px(1240.0))
+                .min_w_0()
+                .h_full()
+                .child(view),
         )
         .into_any_element()
 }
 
-fn content(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
-    match app.view {
-        View::Passwords => v_flex()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .child(
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .min_h_0()
-                    .child(list::render(app, p, cx))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .child(detail::render(app, p, cx)),
-                    ),
-            )
-            .child(status_strip(app, p, cx))
-            .into_any_element(),
-        View::Authenticator => authenticator::render(app, p, cx),
-        View::Watchtower => watchtower::render(app, p, cx),
-        View::Sync => sync_panel::render(app, p, cx),
-        View::Settings => settings::render(app, p, cx),
-    }
-}
-
 /// Render the unlocked workspace with the full-screen ocean behind it.
-pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+pub fn render(
+    app: &AropassApp,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+    width: Pixels,
+) -> AnyElement {
+    let layout = Layout::new(width);
     let mut root = div().relative().size_full().overflow_hidden().bg(p.bg);
 
     if super::shark::canvas_visibility(app.shark_mode).workspace && app.is_shark_active() {
@@ -284,8 +419,8 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         h_flex()
             .relative()
             .size_full()
-            .child(sidebar(app, p, cx))
-            .child(content(app, p, cx)),
+            .child(sidebar(app, p, layout, cx))
+            .child(content(app, p, layout, cx)),
     )
     .into_any_element()
 }

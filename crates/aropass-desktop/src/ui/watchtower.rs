@@ -205,15 +205,12 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
 
     if report.is_clean() {
         body = body.child(
-            widgets::card(p)
-                .gap_1()
-                .child(
-                    widgets::txt(s.all_clear_title)
-                        .text_size(px(15.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.success),
-                )
-                .child(widgets::caption(s.all_clear_hint, p)),
+            widgets::card(p).gap_1().child(
+                widgets::txt(s.all_clear_title)
+                    .text_size(px(15.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.success),
+            ),
         );
     } else {
         if !report.weak_passwords.is_empty() {

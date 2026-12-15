@@ -424,13 +424,6 @@ fun SettingsScreen(
                                     body = stringResource(R.string.help_biometric_body),
                                 )
                             }
-                            if (!biometricAvailable) {
-                                Text(
-                                    text = stringResource(R.string.settings_biometric_desc_unavailable),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
                         Switch(
                             checked = biometricEnrolled,

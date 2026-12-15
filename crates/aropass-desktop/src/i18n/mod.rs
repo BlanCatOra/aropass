@@ -114,37 +114,37 @@ impl Locale {
     #[must_use]
     pub const fn theme_seed_label(self, seed: ThemeSeed) -> &'static str {
         match (self, seed) {
-            (Self::En, ThemeSeed::AropassViolet) => "Aropass Violet",
+            (Self::En, ThemeSeed::AropassViolet) => "Aropass Graphite",
             (Self::En, ThemeSeed::AropassBlue) => "Aropass Blue",
             (Self::En, ThemeSeed::Teal) => "Teal",
             (Self::En, ThemeSeed::Indigo) => "Indigo",
             (Self::En, ThemeSeed::Sage) => "Sage",
             (Self::En, ThemeSeed::Amber) => "Amber",
-            (Self::ZhCn, ThemeSeed::AropassViolet) => "Aropass 紫罗兰",
+            (Self::ZhCn, ThemeSeed::AropassViolet) => "Aropass 石墨",
             (Self::ZhCn, ThemeSeed::AropassBlue) => "Aropass 蓝",
             (Self::ZhCn, ThemeSeed::Teal) => "青碧",
             (Self::ZhCn, ThemeSeed::Indigo) => "靛青",
             (Self::ZhCn, ThemeSeed::Sage) => "苔绿",
             (Self::ZhCn, ThemeSeed::Amber) => "琥珀",
-            (Self::Ja, ThemeSeed::AropassViolet) => "Aropass バイオレット",
+            (Self::Ja, ThemeSeed::AropassViolet) => "Aropass グラファイト",
             (Self::Ja, ThemeSeed::AropassBlue) => "Aropass ブルー",
             (Self::Ja, ThemeSeed::Teal) => "ティール",
             (Self::Ja, ThemeSeed::Indigo) => "インディゴ",
             (Self::Ja, ThemeSeed::Sage) => "セージ",
             (Self::Ja, ThemeSeed::Amber) => "アンバー",
-            (Self::Ko, ThemeSeed::AropassViolet) => "Aropass 바이올렛",
+            (Self::Ko, ThemeSeed::AropassViolet) => "Aropass 그라파이트",
             (Self::Ko, ThemeSeed::AropassBlue) => "Aropass 블루",
             (Self::Ko, ThemeSeed::Teal) => "청록",
             (Self::Ko, ThemeSeed::Indigo) => "남색",
             (Self::Ko, ThemeSeed::Sage) => "세이지",
             (Self::Ko, ThemeSeed::Amber) => "앰버",
-            (Self::Es, ThemeSeed::AropassViolet) => "Aropass Violeta",
+            (Self::Es, ThemeSeed::AropassViolet) => "Aropass Grafito",
             (Self::Es, ThemeSeed::AropassBlue) => "Aropass Azul",
             (Self::Es, ThemeSeed::Teal) => "Verde azulado",
             (Self::Es, ThemeSeed::Indigo) => "Índigo",
             (Self::Es, ThemeSeed::Sage) => "Salvia",
             (Self::Es, ThemeSeed::Amber) => "Ámbar",
-            (Self::Fr, ThemeSeed::AropassViolet) => "Aropass Violet",
+            (Self::Fr, ThemeSeed::AropassViolet) => "Aropass Graphite",
             (Self::Fr, ThemeSeed::AropassBlue) => "Aropass Bleu",
             (Self::Fr, ThemeSeed::Teal) => "Turquoise",
             (Self::Fr, ThemeSeed::Indigo) => "Indigo",
@@ -294,7 +294,9 @@ impl Locale {
             (Self::Es, AutoLockTimeout::ThirtyMinutes) => {
                 "Se bloquea tras 30 minutos sin actividad."
             }
-            (Self::Fr, AutoLockTimeout::Off) => "Reste déverrouillé jusqu'à ce que vous le verrouilliez.",
+            (Self::Fr, AutoLockTimeout::Off) => {
+                "Reste déverrouillé jusqu'à ce que vous le verrouilliez."
+            }
             (Self::Fr, AutoLockTimeout::FiveMinutes) => {
                 "Se verrouille après 5 minutes sans activité."
             }
@@ -875,9 +877,13 @@ impl Locale {
         match self {
             Self::En => format!("Cloud on · account {account_uuid} · device {digest_short}"),
             Self::ZhCn => format!("云同步已开启 · 账号 {account_uuid} · 设备 {digest_short}"),
-            Self::Ja => format!("クラウド同期オン · アカウント {account_uuid} · 端末 {digest_short}"),
+            Self::Ja => {
+                format!("クラウド同期オン · アカウント {account_uuid} · 端末 {digest_short}")
+            }
             Self::Ko => format!("클라우드 켜짐 · 계정 {account_uuid} · 기기 {digest_short}"),
-            Self::Es => format!("Nube activada · cuenta {account_uuid} · dispositivo {digest_short}"),
+            Self::Es => {
+                format!("Nube activada · cuenta {account_uuid} · dispositivo {digest_short}")
+            }
             Self::Fr => format!("Cloud activé · compte {account_uuid} · appareil {digest_short}"),
         }
     }
@@ -979,12 +985,20 @@ impl Locale {
             ),
             Self::Es => (
                 if active { "Activo" } else { "Caducado" },
-                if write_allowed { "permitida" } else { "en pausa" },
+                if write_allowed {
+                    "permitida"
+                } else {
+                    "en pausa"
+                },
                 if read_allowed { "abierta" } else { "bloqueada" },
             ),
             Self::Fr => (
                 if active { "Actif" } else { "Expiré" },
-                if write_allowed { "autorisée" } else { "en pause" },
+                if write_allowed {
+                    "autorisée"
+                } else {
+                    "en pause"
+                },
                 if read_allowed { "ouverte" } else { "bloquée" },
             ),
         };
@@ -1116,7 +1130,9 @@ impl Locale {
             Self::ZhCn => format!("已导入 {count} 条 Bitwarden 数据，密码库已保存。"),
             Self::Ja => format!("Bitwarden の {count} 件を取り込み、保管庫を保存しました。"),
             Self::Ko => format!("Bitwarden 항목 {count}개를 가져오고 보관함을 저장했습니다."),
-            Self::Es => format!("Se importaron {count} entradas de Bitwarden. Caja fuerte guardada."),
+            Self::Es => {
+                format!("Se importaron {count} entradas de Bitwarden. Caja fuerte guardada.")
+            }
             Self::Fr => format!("{count} entrées Bitwarden importées. Coffre enregistré."),
         }
     }
@@ -1138,11 +1154,13 @@ impl Locale {
         match self {
             Self::En => format!("Imported {count} browser logins. Vault saved."),
             Self::ZhCn => format!("已导入 {count} 条浏览器账号，密码库已保存。"),
-            Self::Ja => format!(
-                "ブラウザーのログイン情報を {count} 件取り込み、保管庫を保存しました。"
-            ),
+            Self::Ja => {
+                format!("ブラウザーのログイン情報を {count} 件取り込み、保管庫を保存しました。")
+            }
             Self::Ko => format!("브라우저 로그인 정보 {count}개를 가져오고 보관함을 저장했습니다."),
-            Self::Es => format!("Se importaron {count} inicios de sesión del navegador. Caja fuerte guardada."),
+            Self::Es => format!(
+                "Se importaron {count} inicios de sesión del navegador. Caja fuerte guardada."
+            ),
             Self::Fr => format!("{count} identifiants de navigateur importés. Coffre enregistré."),
         }
     }
@@ -1193,9 +1211,9 @@ impl Locale {
             ),
             Self::Ko => format!("마스터 비밀번호를 변경했습니다. 백업은 {backup_dir}에 있습니다."),
             Self::Es => format!("Contraseña maestra cambiada. Copia de seguridad en {backup_dir}."),
-            Self::Fr => format!(
-                "Mot de passe principal modifié. Sauvegarde conservée dans {backup_dir}."
-            ),
+            Self::Fr => {
+                format!("Mot de passe principal modifié. Sauvegarde conservée dans {backup_dir}.")
+            }
         }
     }
 
@@ -1228,12 +1246,14 @@ impl Locale {
         match self {
             Self::En => format!("Enter a {kind} file path or paste the {kind} contents."),
             Self::ZhCn => format!("请填写 {kind} 文件路径，或粘贴 {kind} 内容。"),
-            Self::Ja => format!(
-                "{kind} のファイルパスを入力するか、{kind} の内容を貼り付けてください。"
-            ),
+            Self::Ja => {
+                format!("{kind} のファイルパスを入力するか、{kind} の内容を貼り付けてください。")
+            }
             Self::Ko => format!("{kind} 파일 경로를 입력하거나 {kind} 내용을 붙여 넣으세요."),
             Self::Es => format!("Introduce una ruta de archivo {kind} o pega el contenido {kind}."),
-            Self::Fr => format!("Saisissez un chemin de fichier {kind} ou collez le contenu {kind}."),
+            Self::Fr => {
+                format!("Saisissez un chemin de fichier {kind} ou collez le contenu {kind}.")
+            }
         }
     }
 
@@ -1256,7 +1276,9 @@ impl Locale {
             Self::ZhCn => format!("已从 KeePass XML 导入 {count} 条数据，密码库已保存。"),
             Self::Ja => format!("KeePass XML から {count} 件を取り込み、保管庫を保存しました。"),
             Self::Ko => format!("KeePass XML에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
-            Self::Es => format!("Se importaron {count} entradas de KeePass XML. Caja fuerte guardada."),
+            Self::Es => {
+                format!("Se importaron {count} entradas de KeePass XML. Caja fuerte guardada.")
+            }
             Self::Fr => format!("{count} entrées importées depuis KeePass XML. Coffre enregistré."),
         }
     }
@@ -1279,9 +1301,15 @@ impl Locale {
             Self::En => format!("Imported {count} entries from KeePass KDBX. Vault saved."),
             Self::ZhCn => format!("已从 KeePass KDBX 导入 {count} 条数据，密码库已保存。"),
             Self::Ja => format!("KeePass KDBX から {count} 件を取り込み、保管庫を保存しました。"),
-            Self::Ko => format!("KeePass KDBX에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
-            Self::Es => format!("Se importaron {count} entradas de KeePass KDBX. Caja fuerte guardada."),
-            Self::Fr => format!("{count} entrées importées depuis KeePass KDBX. Coffre enregistré."),
+            Self::Ko => {
+                format!("KeePass KDBX에서 항목 {count}개를 가져오고 보관함을 저장했습니다.")
+            }
+            Self::Es => {
+                format!("Se importaron {count} entradas de KeePass KDBX. Caja fuerte guardada.")
+            }
+            Self::Fr => {
+                format!("{count} entrées importées depuis KeePass KDBX. Coffre enregistré.")
+            }
         }
     }
 
@@ -1303,9 +1331,15 @@ impl Locale {
             Self::En => format!("Imported {count} entries from 1Password 1PUX. Vault saved."),
             Self::ZhCn => format!("已从 1Password 1PUX 导入 {count} 条数据，密码库已保存。"),
             Self::Ja => format!("1Password 1PUX から {count} 件を取り込み、保管庫を保存しました。"),
-            Self::Ko => format!("1Password 1PUX에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
-            Self::Es => format!("Se importaron {count} entradas de 1Password 1PUX. Caja fuerte guardada."),
-            Self::Fr => format!("{count} entrées importées depuis 1Password 1PUX. Coffre enregistré."),
+            Self::Ko => {
+                format!("1Password 1PUX에서 항목 {count}개를 가져오고 보관함을 저장했습니다.")
+            }
+            Self::Es => {
+                format!("Se importaron {count} entradas de 1Password 1PUX. Caja fuerte guardada.")
+            }
+            Self::Fr => {
+                format!("{count} entrées importées depuis 1Password 1PUX. Coffre enregistré.")
+            }
         }
     }
 
@@ -1315,9 +1349,15 @@ impl Locale {
             Self::En => format!("Imported {count} entries from 1Password CSV. Vault saved."),
             Self::ZhCn => format!("已从 1Password CSV 导入 {count} 条数据，密码库已保存。"),
             Self::Ja => format!("1Password CSV から {count} 件を取り込み、保管庫を保存しました。"),
-            Self::Ko => format!("1Password CSV에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
-            Self::Es => format!("Se importaron {count} entradas de 1Password CSV. Caja fuerte guardada."),
-            Self::Fr => format!("{count} entrées importées depuis 1Password CSV. Coffre enregistré."),
+            Self::Ko => {
+                format!("1Password CSV에서 항목 {count}개를 가져오고 보관함을 저장했습니다.")
+            }
+            Self::Es => {
+                format!("Se importaron {count} entradas de 1Password CSV. Caja fuerte guardada.")
+            }
+            Self::Fr => {
+                format!("{count} entrées importées depuis 1Password CSV. Coffre enregistré.")
+            }
         }
     }
 
@@ -1711,6 +1751,7 @@ pub(crate) fn parse_shark_preferences(raw: &str) -> (SharkMode, SharkStyle) {
 }
 
 /// Typed static string catalog so every missing translation is caught at compile time.
+#[allow(dead_code)]
 pub struct Strings {
     pub app_name: &'static str,
     pub lang_label: &'static str,
@@ -2477,22 +2518,41 @@ mod tests {
     #[test]
     fn language_preference_codes_round_trip() {
         assert_eq!(LanguagePreference::ALL.len(), 7);
-        let codes = [
-            "system", "zh-CN", "en", "ja", "ko", "es", "fr",
-        ];
+        let codes = ["system", "zh-CN", "en", "ja", "ko", "es", "fr"];
         for (pref, code) in LanguagePreference::ALL.iter().zip(codes) {
             assert_eq!(pref.code(), code);
             assert_eq!(LanguagePreference::from_code(code), *pref);
             let body = format!("{{\"language\":\"{code}\"}}");
             assert_eq!(parse_language_pref_json(&body), *pref);
         }
-        assert_eq!(LanguagePreference::from_code("zh_CN"), LanguagePreference::ZhCn);
-        assert_eq!(LanguagePreference::from_code("zh"), LanguagePreference::ZhCn);
-        assert_eq!(LanguagePreference::from_code("ja-JP"), LanguagePreference::Ja);
-        assert_eq!(LanguagePreference::from_code("ko_KR"), LanguagePreference::Ko);
-        assert_eq!(LanguagePreference::from_code("es-MX"), LanguagePreference::Es);
-        assert_eq!(LanguagePreference::from_code("fr-CA"), LanguagePreference::Fr);
-        assert_eq!(LanguagePreference::from_code("de-DE"), LanguagePreference::System);
+        assert_eq!(
+            LanguagePreference::from_code("zh_CN"),
+            LanguagePreference::ZhCn
+        );
+        assert_eq!(
+            LanguagePreference::from_code("zh"),
+            LanguagePreference::ZhCn
+        );
+        assert_eq!(
+            LanguagePreference::from_code("ja-JP"),
+            LanguagePreference::Ja
+        );
+        assert_eq!(
+            LanguagePreference::from_code("ko_KR"),
+            LanguagePreference::Ko
+        );
+        assert_eq!(
+            LanguagePreference::from_code("es-MX"),
+            LanguagePreference::Es
+        );
+        assert_eq!(
+            LanguagePreference::from_code("fr-CA"),
+            LanguagePreference::Fr
+        );
+        assert_eq!(
+            LanguagePreference::from_code("de-DE"),
+            LanguagePreference::System
+        );
         assert_eq!(parse_language_pref_json("bad"), LanguagePreference::System);
         assert_eq!(parse_language_pref_json(""), LanguagePreference::System);
     }
@@ -2503,14 +2563,32 @@ mod tests {
             LanguagePreference::System.resolve(Some("zh-CN")),
             Locale::ZhCn
         );
-        assert_eq!(LanguagePreference::System.resolve(Some("ja-JP")), Locale::Ja);
-        assert_eq!(LanguagePreference::System.resolve(Some("ko-KR")), Locale::Ko);
-        assert_eq!(LanguagePreference::System.resolve(Some("es-419")), Locale::Es);
-        assert_eq!(LanguagePreference::System.resolve(Some("fr-FR")), Locale::Fr);
-        assert_eq!(LanguagePreference::System.resolve(Some("en-GB")), Locale::En);
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("ja-JP")),
+            Locale::Ja
+        );
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("ko-KR")),
+            Locale::Ko
+        );
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("es-419")),
+            Locale::Es
+        );
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("fr-FR")),
+            Locale::Fr
+        );
+        assert_eq!(
+            LanguagePreference::System.resolve(Some("en-GB")),
+            Locale::En
+        );
         assert_eq!(LanguagePreference::System.resolve(None), Locale::En);
         assert_eq!(LanguagePreference::En.resolve(Some("zh-CN")), Locale::En);
-        assert_eq!(LanguagePreference::ZhCn.resolve(Some("en-US")), Locale::ZhCn);
+        assert_eq!(
+            LanguagePreference::ZhCn.resolve(Some("en-US")),
+            Locale::ZhCn
+        );
         assert_eq!(LanguagePreference::Ja.resolve(Some("en-US")), Locale::Ja);
         assert_eq!(LanguagePreference::Ko.resolve(Some("en-US")), Locale::Ko);
         assert_eq!(LanguagePreference::Es.resolve(Some("en-US")), Locale::Es);
@@ -2588,25 +2666,35 @@ mod tests {
             assert!(locale.entries_of_total(1, 9).contains('9'));
             assert!(locale.copied_status("Password", Some(12)).contains("12"));
             assert!(locale.copied_status("Password", None).contains("Password"));
-            assert!(locale
-                .vault_opened_status(true, "C:/vault.aropass")
-                .contains("C:/vault.aropass"));
-            assert!(locale.auto_lock_selected(AutoLockTimeout::Off).contains(':')
-                || locale.auto_lock_selected(AutoLockTimeout::Off).contains('：'));
+            assert!(
+                locale
+                    .vault_opened_status(true, "C:/vault.aropass")
+                    .contains("C:/vault.aropass")
+            );
+            assert!(
+                locale
+                    .auto_lock_selected(AutoLockTimeout::Off)
+                    .contains(':')
+                    || locale
+                        .auto_lock_selected(AutoLockTimeout::Off)
+                        .contains('：')
+            );
             assert!(locale.webdav_options_stamp("stamp").contains("stamp"));
             assert!(!locale.host_privacy_note("example.org").is_empty());
-            assert!(!locale
-                .kdf_summary(BitwardenKdf::Pbkdf2Sha256 { iterations: 600_000 })
-                .is_empty());
-            assert!(!locale
-                .bw_synced_status(1, 2, 3)
-                .is_empty());
-            assert!(!locale
-                .cloud_status_summary(true, "2026-01-01", true, true)
-                .is_empty());
-            assert!(!locale
-                .cloud_expired_notice()
-                .is_empty());
+            assert!(
+                !locale
+                    .kdf_summary(BitwardenKdf::Pbkdf2Sha256 {
+                        iterations: 600_000
+                    })
+                    .is_empty()
+            );
+            assert!(!locale.bw_synced_status(1, 2, 3).is_empty());
+            assert!(
+                !locale
+                    .cloud_status_summary(true, "2026-01-01", true, true)
+                    .is_empty()
+            );
+            assert!(!locale.cloud_expired_notice().is_empty());
         }
     }
 

@@ -74,23 +74,19 @@ fn attachments_card(
 ) -> AnyElement {
     let s = app.locale.s();
     let entry_id = entry.id.clone();
-    let mut card = widgets::card(p)
-        .w_full()
-        .min_w_0()
-        .gap_2()
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .justify_between()
-                .items_center()
-                .child(widgets::field_label(s.attachments_heading, p))
-                .child(widgets::chip(
-                    entry.attachments.len().to_string(),
-                    p.on_primary_container,
-                    p.primary_container,
-                )),
-        );
+    let mut card = widgets::card(p).w_full().min_w_0().gap_2().child(
+        h_flex()
+            .w_full()
+            .min_w_0()
+            .justify_between()
+            .items_center()
+            .child(widgets::field_label(s.attachments_heading, p))
+            .child(widgets::chip(
+                entry.attachments.len().to_string(),
+                p.on_primary_container,
+                p.primary_container,
+            )),
+    );
     if entry.attachments.is_empty() {
         card = card.child(widgets::caption(s.attachments_empty, p));
     } else {
@@ -215,23 +211,19 @@ fn passkeys_card(
 ) -> AnyElement {
     let s = app.locale.s();
     let entry_id = entry.id.clone();
-    let mut card = widgets::card(p)
-        .w_full()
-        .min_w_0()
-        .gap_2()
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .justify_between()
-                .items_center()
-                .child(widgets::field_label(s.passkeys_heading, p))
-                .child(widgets::chip(
-                    entry.passkeys.len().to_string(),
-                    p.on_primary_container,
-                    p.primary_container,
-                )),
-        );
+    let mut card = widgets::card(p).w_full().min_w_0().gap_2().child(
+        h_flex()
+            .w_full()
+            .min_w_0()
+            .justify_between()
+            .items_center()
+            .child(widgets::field_label(s.passkeys_heading, p))
+            .child(widgets::chip(
+                entry.passkeys.len().to_string(),
+                p.on_primary_container,
+                p.primary_container,
+            )),
+    );
     if entry.passkeys.is_empty() {
         card = card.child(widgets::caption(s.passkeys_empty, p));
     } else {
@@ -274,9 +266,11 @@ fn passkeys_card(
                             .xsmall()
                             .danger()
                             .label(s.btn_delete)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
-                                this.delete_passkey(&delete_entry, &delete_id, cx);
-                            })),
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _window, cx| {
+                                    this.delete_passkey(&delete_entry, &delete_id, cx);
+                                },
+                            )),
                         ),
                 ),
             );
@@ -290,17 +284,15 @@ fn passkeys_card(
         .child(Input::new(&app.passkey_user_name).id("passkey-user-name"))
         .child(Input::new(&app.passkey_cred_id).id("passkey-cred-id"))
         .child(
-            h_flex()
-                .gap_2()
-                .child(
-                    Button::new("passkey-add")
-                        .xsmall()
-                        .primary()
-                        .label(s.btn_add_passkey)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.add_passkey_to_selected(window, cx);
-                        })),
-                ),
+            h_flex().gap_2().child(
+                Button::new("passkey-add")
+                    .xsmall()
+                    .primary()
+                    .label(s.btn_add_passkey)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.add_passkey_to_selected(window, cx);
+                    })),
+            ),
         );
     if let Some(banner) = status_banner(&app.passkey_status, p) {
         card = card.child(banner);
@@ -402,8 +394,7 @@ fn empty_state(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                             .text_size(px(15.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.fg),
-                    )
-                    .child(widgets::caption(s.select_entry_hint, p)),
+                    ),
             ),
     )
     .into_any_element()
@@ -413,6 +404,7 @@ fn entry_detail(
     entry: &VaultEntry,
     app: &AropassApp,
     p: Palette,
+    layout: super::workspace::Layout,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
     let locale = app.locale;
@@ -454,6 +446,16 @@ fn entry_detail(
         .gap_3()
         .items_center()
         .justify_between()
+        .when(layout.compact(), |this| {
+            this.child(
+                Button::new("detail-back")
+                    .xsmall()
+                    .label("←")
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.clear_selection(cx);
+                    })),
+            )
+        })
         .child(
             v_flex()
                 .gap_1()
@@ -646,18 +648,73 @@ fn entry_detail(
                     .text_size(px(13.0))
                     .text_color(p.warning),
             )
-            .child(widgets::caption(s.no_authenticator_hint, p))
             .into_any_element(),
     };
 
     let generator = generator_panel(app, p, cx);
+
+    let folder_row = folder_quick_row(app, p, cx);
+    let attachments = attachments_card(entry, app, p, cx);
+    let passkeys = passkeys_card(entry, app, p, cx);
+    let body = if layout.wide() {
+        h_flex()
+            .w_full()
+            .min_w_0()
+            .justify_center()
+            .items_start()
+            .child(
+                h_flex()
+                    .w_full()
+                    .max_w(px(1400.0))
+                    .min_w_0()
+                    .items_start()
+                    .gap_4()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_3()
+                            .child(folder_row)
+                            .child(identity)
+                            .child(attachments),
+                    )
+                    .child(
+                        v_flex()
+                            .w(px(420.0))
+                            .flex_shrink_0()
+                            .gap_3()
+                            .child(otp_card)
+                            .child(passkeys)
+                            .child(generator),
+                    ),
+            )
+            .into_any_element()
+    } else {
+        v_flex()
+            .w_full()
+            .min_w_0()
+            .gap_3()
+            .child(folder_row)
+            .child(identity)
+            .child(otp_card)
+            .child(attachments)
+            .child(passkeys)
+            .child(generator)
+            .into_any_element()
+    };
 
     v_flex()
         .size_full()
         .min_w_0()
         .gap_3()
         .p_4()
-        .child(header)
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_center()
+                .child(div().w_full().max_w(px(1400.0)).min_w_0().child(header)),
+        )
         .child(widgets::divider(p))
         .child(
             div()
@@ -667,23 +724,17 @@ fn entry_detail(
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .child(
-                    v_flex()
-                        .w_full()
-                        .min_w_0()
-                        .gap_3()
-                        .child(folder_quick_row(app, p, cx))
-                        .child(identity)
-                        .child(otp_card)
-                        .child(attachments_card(entry, app, p, cx))
-                        .child(passkeys_card(entry, app, p, cx))
-                        .child(generator),
-                ),
+                .child(body),
         )
-        .child(widgets::caption(
-            locale.entry_footer(&entry_id, entry.updated_at_ms / 1000),
-            p,
-        ))
+        .child(
+            h_flex()
+                .w_full()
+                .justify_center()
+                .child(div().w_full().max_w(px(1400.0)).child(widgets::caption(
+                    locale.entry_footer(&entry_id, entry.updated_at_ms / 1000),
+                    p,
+                ))),
+        )
         .into_any_element()
 }
 
@@ -1060,7 +1111,12 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
 }
 
 /// Render the detail pane for the current selection or editor.
-pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+pub fn render(
+    app: &AropassApp,
+    p: Palette,
+    layout: super::workspace::Layout,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
     if app.editor.is_some() {
         return editor_form(app, p, cx);
     }
@@ -1070,7 +1126,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .and_then(|id| app.snapshot().and_then(|snapshot| snapshot.entries.get(id)))
         .filter(|entry| !entry.is_deleted())
     {
-        Some(entry) => entry_detail(entry, app, p, cx),
+        Some(entry) => entry_detail(entry, app, p, layout, cx),
         None => empty_state(app, p, cx),
     }
 }

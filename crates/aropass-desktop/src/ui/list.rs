@@ -249,7 +249,12 @@ fn folder_pills(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> A
 }
 
 /// Render the searchable entry list.
-pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+pub fn render(
+    app: &AropassApp,
+    p: Palette,
+    layout: super::workspace::Layout,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
     let s = app.locale.s();
     let query = app.query.read(cx).value().to_string();
     let mut rows: Vec<AnyElement> = Vec::new();
@@ -283,14 +288,14 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                         .text_size(px(12.0))
                         .text_color(p.muted_fg),
                 )
-                .child(widgets::caption(s.empty_list_hint, p))
                 .into_any_element(),
         );
     }
 
     v_flex()
         .h_full()
-        .w(px(332.0))
+        .when(layout.compact(), |this| this.w_full())
+        .when(!layout.compact(), |this| this.w(layout.list_width()))
         .min_w_0()
         .flex_shrink_0()
         .bg(if app.shark_mode == SharkMode::Ocean {

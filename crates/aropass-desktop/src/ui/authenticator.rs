@@ -25,9 +25,10 @@ fn card_row(
     let locale = app.locale;
     let entry_id = card.entry_id.clone();
     let code = card.current_code.clone();
-    let remaining = card
-        .remaining_seconds
-        .map_or_else(|| String::from(locale.s().otp_counter_label), |left| locale.seconds_short(left));
+    let remaining = card.remaining_seconds.map_or_else(
+        || String::from(locale.s().otp_counter_label),
+        |left| locale.seconds_short(left),
+    );
     let ratio = card
         .remaining_seconds
         .map_or(0.0, |left| (left as f32 / 30.0).clamp(0.0, 1.0));
@@ -41,11 +42,9 @@ fn card_row(
         .bg(p.surface_container_low)
         .cursor_pointer()
         .hover(move |style| style.bg(p.surface_container_high))
-        .on_click(
-            cx.listener(move |this, _: &ClickEvent, _window, cx| {
-                this.focus_entry(&entry_id, cx);
-            }),
-        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+            this.focus_entry(&entry_id, cx);
+        }))
         .child(
             h_flex()
                 .w_full()
@@ -103,10 +102,7 @@ fn card_row(
                                         .bg(if ratio < 0.25 { p.warning } else { p.success }),
                                 ),
                         )
-                        .child(
-                            widgets::caption(locale.next_code(next), p)
-                                .text_size(px(10.0)),
-                        ),
+                        .child(widgets::caption(locale.next_code(next), p).text_size(px(10.0))),
                 ),
         )
         .into_any_element()
@@ -134,7 +130,6 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg),
                 )
-                .child(widgets::caption(s.no_authenticators_hint, p))
                 .into_any_element(),
         );
     }
@@ -150,24 +145,20 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         h_flex()
             .justify_between()
             .items_center()
-            .child(widgets::field_label(s.import_auth_heading, p))
-            .child(widgets::caption("otpauth · migration · CSV", p)),
+            .child(widgets::field_label(s.import_auth_heading, p)),
     );
     import_card = import_card
         .child(Input::new(&app.import_text).id("otp-import"))
         .child(
-            h_flex()
-                .gap_2()
-                .child(
-                    Button::new("otp-import-run")
-                        .primary()
-                        .xsmall()
-                        .label(s.btn_import)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.import_otp(window, cx);
-                        })),
-                )
-                .child(widgets::caption(s.import_auth_caption, p)),
+            h_flex().gap_2().child(
+                Button::new("otp-import-run")
+                    .primary()
+                    .xsmall()
+                    .label(s.btn_import)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.import_otp(window, cx);
+                    })),
+            ),
         );
     if let Some(body) = import_body {
         import_card = import_card.child(body);
@@ -201,7 +192,14 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .child(v_flex().w_full().min_w_0().gap_2().children(rows).child(import_card)),
+                .child(
+                    v_flex()
+                        .w_full()
+                        .min_w_0()
+                        .gap_2()
+                        .children(rows)
+                        .child(import_card),
+                ),
         )
         .child(super::workspace::status_strip(app, p, cx))
         .into_any_element()

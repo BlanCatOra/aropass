@@ -119,13 +119,6 @@ fn field(label: &'static str, p: Palette, input: impl IntoElement) -> AnyElement
         .into_any_element()
 }
 
-fn note(text: impl Into<gpui_kit::SharedString>, p: Palette) -> AnyElement {
-    widgets::caption(text, p)
-        .w_full()
-        .min_w_0()
-        .into_any_element()
-}
-
 fn status_banner(status: &ImportStatus, p: Palette) -> Option<AnyElement> {
     match status {
         ImportStatus::Idle => None,
@@ -210,7 +203,7 @@ fn appearance_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
                 .items_center()
                 .child(widgets::field_label(s.appearance_heading, p))
                 .child(widgets::chip(
-                    "MATERIAL 3",
+                    "LOCAL-FIRST",
                     p.on_primary_container,
                     p.primary_container,
                 )),
@@ -346,7 +339,6 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
         )
         .child(widgets::divider(p))
         // KeePass XML (file or inline document) + KeePass XML export.
-        .child(note(s.import_keepass_note, p))
         .child(field(
             s.label_keepass_xml_file,
             p,
@@ -385,7 +377,6 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
         )
         .child(widgets::divider(p))
         // KeePass KDBX (encrypted database).
-        .child(note(s.import_kdbx_note, p))
         .child(field(
             s.label_kdbx_file,
             p,
@@ -410,7 +401,6 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
         )
         .child(widgets::divider(p))
         // 1Password 1PUX archive and CSV export.
-        .child(note(s.import_1password_note, p))
         .child(field(
             s.label_1pux_file,
             p,
@@ -644,7 +634,6 @@ fn security_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> 
         .child(widgets::divider(p))
         .child(widgets::field_label(s.autolock_heading, p))
         .child(lock_row)
-        .child(note(locale.auto_lock_caption(app.auto_lock), p))
         .child(widgets::divider(p))
         .child(
             Switch::new("tools-clipboard")

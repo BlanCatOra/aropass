@@ -131,7 +131,7 @@ data class VaultUiState(
     val syncBackendLabel: String = "",
     val biometricAvailable: Boolean = false,
     val biometricEnrolled: Boolean = false,
-    val dynamicColorEnabled: Boolean = true,
+    val dynamicColorEnabled: Boolean = false,
     val liquidGlassEnabled: Boolean = true,
     val sharkMode: SharkMode = SharkMode.OCEAN,
     val sharkStyle: SharkStyle = SharkStyle.PRISM,
@@ -184,8 +184,8 @@ class VaultViewModel : ViewModel() {
         val exists = file.exists()
         val isOpen = runCatching { handle.isUnlocked() }.getOrDefault(false)
         val prefs = appCtx.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
-        val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
-        val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
+        val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, false)
         val sharkMode = SharkMode.fromPreferences(
             primary = prefs.all[KEY_SHARK_MODE],
             legacy = prefs.all[KEY_SHARK_LEGACY] ?: prefs.all[KEY_SHARK_LEGACY_ALT],

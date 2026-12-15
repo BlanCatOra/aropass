@@ -185,12 +185,6 @@ fun QrScannerDialog(
         title = { Text(stringResource(R.string.qr_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.qr_dialog_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
                 if (hasCameraPermission) {
                     val previewView = remember { PreviewView(context) }
                     val delivered = remember { AtomicBoolean(false) }
@@ -265,10 +259,6 @@ fun QrScannerDialog(
                             .clip(RoundedCornerShape(16.dp)),
                     )
                 } else {
-                    Text(
-                        text = stringResource(R.string.qr_permission_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
                     Button(
                         onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                         modifier = Modifier.fillMaxWidth(),
