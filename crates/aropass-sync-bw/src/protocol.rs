@@ -13,7 +13,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::crypto::{SymmetricKey, validate_kdf_safety_floor};
+use crate::crypto::{SymmetricKey, encrypt_aes256_cbc_hmac, validate_kdf_safety_floor};
 use crate::mapper::{
     BitwardenCipherDto, BitwardenFolderDto, cipher_to_vault_entry, decrypt_folders,
     vault_entry_to_cipher_request,
@@ -22,6 +22,56 @@ use crate::{BitwardenError, BitwardenKdf, ServerEndpoints};
 
 const KDF_TYPE_PBKDF2_SHA256: u32 = 0;
 const KDF_TYPE_ARGON2ID: u32 = 1;
+
+/// Bounded retry policy for transient Bitwarden/Vaultwarden throttling responses (`429` / `503`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BwRetryPolicy {
+    pub max_retries: u32,
+    pub base_delay: Duration,
+    pub max_delay: Duration,
+}
+
+impl Default for BwRetryPolicy {
+    fn default() -> Self {
+        Self {
+            max_retries: 3,
+            base_delay: Duration::from_millis(250),
+            max_delay: Duration::from_secs(5),
+        }
+    }
+}
+
+fn parse_retry_after_secs(header_val: &str) -> Option<u64> {
+    let trimmed = header_val.trim();
+    if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    trimmed.parse::<u64>().ok()
+}
+
+fn retry_delay_from_headers(
+    policy: &BwRetryPolicy,
+    headers: &reqwest::header::HeaderMap,
+    attempt: u32,
+) -> Duration {
+    if let Some(secs) = headers
+        .get("retry-after")
+        .and_then(|v| v.to_str().ok())
+        .and_then(parse_retry_after_secs)
+    {
+        return Duration::from_secs(secs).min(policy.max_delay);
+    }
+    let multiplier = 1u32.checked_shl(attempt.min(16)).unwrap_or(u32::MAX);
+    policy
+        .base_delay
+        .saturating_mul(multiplier)
+        .min(policy.max_delay)
+}
+
+#[derive(Serialize)]
+struct CreateFolderRequest<'a> {
+    name: &'a str,
+}
 
 /// Two-factor authentication proof attached to `/identity/connect/token`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -230,23 +280,83 @@ fn extract_two_factor_providers(err: &TokenErrorResponse) -> Vec<u32> {
 pub struct BitwardenClient {
     endpoints: ServerEndpoints,
     http: Client,
+    retry_policy: BwRetryPolicy,
 }
 
 impl BitwardenClient {
     /// Creates a client with redirect following disabled so auth tokens never cross origins.
     pub fn new(endpoints: ServerEndpoints) -> Result<Self, BitwardenError> {
+        Self::with_retry_policy(endpoints, BwRetryPolicy::default())
+    }
+
+    /// Creates a client with an explicit bounded retry policy for transient
+    /// `429` / `503` throttling responses.
+    pub fn with_retry_policy(
+        endpoints: ServerEndpoints,
+        retry_policy: BwRetryPolicy,
+    ) -> Result<Self, BitwardenError> {
         let http = Client::builder()
             .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
             .build()
             .map_err(|e| BitwardenError::Http(e.to_string()))?;
-        Ok(Self { endpoints, http })
+        Ok(Self {
+            endpoints,
+            http,
+            retry_policy,
+        })
     }
 
     #[must_use]
     pub const fn endpoints(&self) -> &ServerEndpoints {
         &self.endpoints
+    }
+
+    #[must_use]
+    pub const fn retry_policy(&self) -> BwRetryPolicy {
+        self.retry_policy
+    }
+
+    async fn send_with_retry<F>(&self, build: F) -> Result<reqwest::Response, BitwardenError>
+    where
+        F: Fn() -> reqwest::RequestBuilder,
+    {
+        let mut attempt = 0u32;
+        loop {
+            let resp = build()
+                .send()
+                .await
+                .map_err(|e| BitwardenError::Http(e.to_string()))?;
+            let status = resp.status().as_u16();
+            if matches!(status, 429 | 503) && attempt < self.retry_policy.max_retries {
+                let delay = retry_delay_from_headers(&self.retry_policy, resp.headers(), attempt);
+                drop(resp);
+                attempt = attempt.saturating_add(1);
+                if !delay.is_zero() {
+                    tokio::time::sleep(delay).await;
+                }
+                continue;
+            }
+            return Ok(resp);
+        }
+    }
+
+    async fn ensure_success(
+        resp: reqwest::Response,
+    ) -> Result<reqwest::Response, BitwardenError> {
+        let status = resp.status();
+        if status.as_u16() == 401 {
+            return Err(BitwardenError::Unauthorized);
+        }
+        if !status.is_success() {
+            let text = resp.text().await.unwrap_or_default();
+            return Err(BitwardenError::Api {
+                status: status.as_u16(),
+                message: text,
+            });
+        }
+        Ok(resp)
     }
 
     fn identity_path(&self, suffix: &str) -> String {
@@ -274,17 +384,18 @@ impl BitwardenClient {
     ) -> Result<reqwest::Response, BitwardenError> {
         let body =
             serde_json::to_vec(payload).map_err(|e| BitwardenError::Decode(e.to_string()))?;
-        let mut req = self
-            .http
-            .request(method, url)
-            .header(CONTENT_TYPE, "application/json")
-            .body(body);
-        if let Some(token) = access_token {
-            req = req.bearer_auth(token);
-        }
-        req.send()
-            .await
-            .map_err(|e| BitwardenError::Http(e.to_string()))
+        self.send_with_retry(|| {
+            let mut req = self
+                .http
+                .request(method.clone(), url.clone())
+                .header(CONTENT_TYPE, "application/json")
+                .body(body.clone());
+            if let Some(token) = access_token {
+                req = req.bearer_auth(token);
+            }
+            req
+        })
+        .await
     }
 
     async fn read_json_response<T: DeserializeOwned>(
@@ -436,12 +547,8 @@ impl BitwardenClient {
     ) -> Result<SyncedBitwardenVault, BitwardenError> {
         let url = self.api_path("sync");
         let resp = self
-            .http
-            .get(url)
-            .bearer_auth(access_token)
-            .send()
-            .await
-            .map_err(|e| BitwardenError::Http(e.to_string()))?;
+            .send_with_retry(|| self.http.get(url.clone()).bearer_auth(access_token))
+            .await?;
 
         let status = resp.status();
         if status.as_u16() == 401 {
@@ -475,6 +582,25 @@ impl BitwardenClient {
         })
     }
 
+    /// Encrypts and creates a folder on the server via `POST /api/folders`.
+    pub async fn create_folder(
+        &self,
+        access_token: &str,
+        vault_key: &SymmetricKey,
+        folder_name: &str,
+    ) -> Result<BitwardenFolderDto, BitwardenError> {
+        let encrypted_name = encrypt_aes256_cbc_hmac(vault_key, folder_name.as_bytes())?;
+        let payload = CreateFolderRequest {
+            name: &encrypted_name,
+        };
+        let url = self.api_path("folders");
+        let resp = self
+            .send_json_request(Method::POST, url, Some(access_token), &payload)
+            .await?;
+        let resp = Self::ensure_success(resp).await?;
+        Self::read_json_response(resp).await
+    }
+
     /// Encrypts and creates a cipher on the server via `POST /api/ciphers`, returning remote ID.
     pub async fn create_cipher(
         &self,
@@ -482,24 +608,24 @@ impl BitwardenClient {
         vault_key: &SymmetricKey,
         entry: &VaultEntry,
     ) -> Result<String, BitwardenError> {
-        let payload = vault_entry_to_cipher_request(vault_key, entry, None)?;
+        self.create_cipher_in_folder(access_token, vault_key, entry, None)
+            .await
+    }
+
+    /// Encrypts and creates a cipher possibly filed under `folder_id`.
+    pub async fn create_cipher_in_folder(
+        &self,
+        access_token: &str,
+        vault_key: &SymmetricKey,
+        entry: &VaultEntry,
+        folder_id: Option<String>,
+    ) -> Result<String, BitwardenError> {
+        let payload = vault_entry_to_cipher_request(vault_key, entry, folder_id)?;
         let url = self.api_path("ciphers");
         let resp = self
             .send_json_request(Method::POST, url, Some(access_token), &payload)
             .await?;
-
-        let status = resp.status();
-        if status.as_u16() == 401 {
-            return Err(BitwardenError::Unauthorized);
-        }
-        if !status.is_success() {
-            let text = resp.text().await.unwrap_or_default();
-            return Err(BitwardenError::Api {
-                status: status.as_u16(),
-                message: text,
-            });
-        }
-
+        let resp = Self::ensure_success(resp).await?;
         let created: CipherIdResponse = Self::read_json_response(resp).await?;
         Ok(created.id)
     }
@@ -512,23 +638,25 @@ impl BitwardenClient {
         remote_id: &str,
         entry: &VaultEntry,
     ) -> Result<(), BitwardenError> {
-        let payload = vault_entry_to_cipher_request(vault_key, entry, None)?;
+        self.update_cipher_in_folder(access_token, vault_key, remote_id, entry, None)
+            .await
+    }
+
+    /// Encrypts and updates a remote cipher possibly reassigning its `folder_id`.
+    pub async fn update_cipher_in_folder(
+        &self,
+        access_token: &str,
+        vault_key: &SymmetricKey,
+        remote_id: &str,
+        entry: &VaultEntry,
+        folder_id: Option<String>,
+    ) -> Result<(), BitwardenError> {
+        let payload = vault_entry_to_cipher_request(vault_key, entry, folder_id)?;
         let url = self.api_path(&format!("ciphers/{remote_id}"));
         let resp = self
             .send_json_request(Method::PUT, url, Some(access_token), &payload)
             .await?;
-
-        let status = resp.status();
-        if status.as_u16() == 401 {
-            return Err(BitwardenError::Unauthorized);
-        }
-        if !status.is_success() {
-            let text = resp.text().await.unwrap_or_default();
-            return Err(BitwardenError::Api {
-                status: status.as_u16(),
-                message: text,
-            });
-        }
+        let _ = Self::ensure_success(resp).await?;
         Ok(())
     }
 
@@ -539,26 +667,22 @@ impl BitwardenClient {
         remote_id: &str,
         soft_delete: bool,
     ) -> Result<(), BitwardenError> {
-        let resp = if soft_delete {
-            let url = self.api_path(&format!("ciphers/{remote_id}/delete"));
-            self.http.put(url).bearer_auth(access_token).send().await
+        let (method, url) = if soft_delete {
+            (
+                Method::PUT,
+                self.api_path(&format!("ciphers/{remote_id}/delete")),
+            )
         } else {
-            let url = self.api_path(&format!("ciphers/{remote_id}"));
-            self.http.delete(url).bearer_auth(access_token).send().await
-        }
-        .map_err(|e| BitwardenError::Http(e.to_string()))?;
-
-        let status = resp.status();
-        if status.as_u16() == 401 {
-            return Err(BitwardenError::Unauthorized);
-        }
-        if !status.is_success() {
-            let text = resp.text().await.unwrap_or_default();
-            return Err(BitwardenError::Api {
-                status: status.as_u16(),
-                message: text,
-            });
-        }
+            (Method::DELETE, self.api_path(&format!("ciphers/{remote_id}")))
+        };
+        let resp = self
+            .send_with_retry(|| {
+                self.http
+                    .request(method.clone(), url.clone())
+                    .bearer_auth(access_token)
+            })
+            .await?;
+        let _ = Self::ensure_success(resp).await?;
         Ok(())
     }
 }

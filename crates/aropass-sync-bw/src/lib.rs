@@ -19,7 +19,7 @@ pub use mapper::{
     parse_rfc3339_utc_ms, vault_entry_to_cipher_request,
 };
 pub use protocol::{
-    AuthOutcome, AuthSession, BitwardenClient, LoginRequest, SyncedBitwardenVault,
+    AuthOutcome, AuthSession, BitwardenClient, BwRetryPolicy, LoginRequest, SyncedBitwardenVault,
     TwoFactorSubmission,
 };
 

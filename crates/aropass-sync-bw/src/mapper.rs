@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use aropass_core::{VaultEntry, VaultSnapshot, merge_snapshots};
+use aropass_core::{VaultEntry, VaultSnapshot};
 use aropass_otp::{OtpAccount, OtpAlgorithm, OtpKind, decode_base32_secret, parse_otpauth_uri};
 use serde::{Deserialize, Serialize};
 
@@ -93,12 +93,18 @@ pub struct BitwardenCipherUpsertDto {
     pub secure_note: Option<BitwardenSecureNoteDto>,
 }
 
-/// Parses standard RFC 3339 UTC strings (`YYYY-MM-DDTHH:MM:SS(.sss)?Z`) to epoch milliseconds.
+/// Parses RFC 3339 timestamps with `Z`/`z` or numeric `±HH:MM` offsets and
+/// `1..=9` fractional second digits into epoch milliseconds.
+///
+/// Sub-millisecond fractional digits after the third digit are truncated.
 #[must_use]
 pub fn parse_rfc3339_utc_ms(ts: &str) -> Option<u64> {
     let s = ts.trim();
-    let core = s.strip_suffix('Z')?;
-    let (date_part, time_part) = core.split_once('T')?;
+    if s.is_empty() {
+        return None;
+    }
+    let (date_part, rest) = s.split_once('T').or_else(|| s.split_once('t'))?;
+
     let mut d_parts = date_part.split('-');
     let year: i64 = d_parts.next()?.parse().ok()?;
     let month: u32 = d_parts.next()?.parse().ok()?;
@@ -106,6 +112,34 @@ pub fn parse_rfc3339_utc_ms(ts: &str) -> Option<u64> {
     if d_parts.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
+
+    let (time_part, offset_secs): (&str, i64) =
+        if let Some(stripped) = rest.strip_suffix('Z').or_else(|| rest.strip_suffix('z')) {
+            (stripped, 0)
+        } else {
+            let sign_idx = rest.rfind('+').or_else(|| rest.rfind('-'))?;
+            let (time_slice, offset_part) = rest.split_at(sign_idx);
+            let offset_bytes = offset_part.as_bytes();
+            if offset_bytes.len() != 6
+                || offset_bytes[3] != b':'
+                || !offset_bytes[1..3].iter().all(u8::is_ascii_digit)
+                || !offset_bytes[4..6].iter().all(u8::is_ascii_digit)
+            {
+                return None;
+            }
+            let sign: i64 = if offset_bytes[0] == b'+' { 1 } else { -1 };
+            let off_hour = i64::from(offset_bytes[1] - b'0') * 10
+                + i64::from(offset_bytes[2] - b'0');
+            let off_minute = i64::from(offset_bytes[4] - b'0') * 10
+                + i64::from(offset_bytes[5] - b'0');
+            if off_hour > 23 || off_minute > 59 {
+                return None;
+            }
+            (
+                time_slice,
+                sign.checked_mul(off_hour.checked_mul(3600)?.checked_add(off_minute.checked_mul(60)?)?)?,
+            )
+        };
 
     let (hms, frac) = match time_part.split_once('.') {
         Some((h, f)) => (h, Some(f)),
@@ -120,9 +154,12 @@ pub fn parse_rfc3339_utc_ms(ts: &str) -> Option<u64> {
     }
 
     let millis: u64 = if let Some(f) = frac {
-        let digits: String = f.chars().take(3).collect();
-        let val: u64 = digits.parse().ok()?;
-        match digits.len() {
+        if f.is_empty() || f.len() > 9 || !f.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let first: String = f.chars().take(3).collect();
+        let val: u64 = first.parse().ok()?;
+        match first.len() {
             1 => val * 100,
             2 => val * 10,
             _ => val,
@@ -132,12 +169,17 @@ pub fn parse_rfc3339_utc_ms(ts: &str) -> Option<u64> {
     };
 
     let days_since_epoch = days_from_civil(year, month, day)?;
-    if days_since_epoch < 0 {
+    let hms_secs = hour
+        .checked_mul(3600)?
+        .checked_add(minute.checked_mul(60)?)?
+        .checked_add(second)?;
+    let hms_secs = i64::try_from(hms_secs).ok()?;
+    let local_secs = days_since_epoch.checked_mul(86_400)?.checked_add(hms_secs)?;
+    let utc_secs = local_secs.checked_sub(offset_secs)?;
+    if utc_secs < 0 {
         return None;
     }
-    let total_secs = (days_since_epoch as u64)
-        .checked_mul(86_400)?
-        .checked_add(hour * 3600 + minute * 60 + second)?;
+    let total_secs = u64::try_from(utc_secs).ok()?;
     total_secs.checked_mul(1000)?.checked_add(millis)
 }
 
@@ -372,17 +414,199 @@ pub fn vault_entry_to_cipher_request(
 }
 
 /// Merges decrypted Bitwarden/Vaultwarden entries into an Aropass [`VaultSnapshot`] via LWW + tombstones.
+///
+/// When a non-deleted remote entry wins by timestamp, local Aropass-only
+/// metadata (`attachments` and `passkeys`) is carried forward if the remote
+/// entry has no metadata of its own. Tombstones still overwrite per LWW rules.
 #[must_use]
 pub fn merge_bitwarden_into_snapshot(
     local: &VaultSnapshot,
     remote_entries: &[VaultEntry],
 ) -> VaultSnapshot {
+    let mut merged_entries = BTreeMap::new();
     let mut remote_snap = VaultSnapshot {
         schema_version: local.schema_version,
         entries: BTreeMap::new(),
     };
+
     for entry in remote_entries {
         remote_snap.entries.insert(entry.id.clone(), entry.clone());
     }
-    merge_snapshots(local, &remote_snap)
+
+    // Start with local entries so local-only items and metadata survive.
+    for (id, entry) in &local.entries {
+        merged_entries.insert(id.clone(), entry.clone());
+    }
+
+    for (id, r_entry) in &remote_snap.entries {
+        match merged_entries.get(id) {
+            None => {
+                merged_entries.insert(id.clone(), r_entry.clone());
+            }
+            Some(l_entry) => {
+                let l_ts = l_entry.effective_timestamp_ms();
+                let r_ts = r_entry.effective_timestamp_ms();
+                let remote_wins =
+                    r_ts > l_ts || (r_ts == l_ts && r_entry.is_deleted() && !l_entry.is_deleted());
+                if !remote_wins {
+                    continue;
+                }
+                if r_entry.is_deleted() {
+                    merged_entries.insert(id.clone(), r_entry.clone());
+                    continue;
+                }
+                let mut winner = r_entry.clone();
+                if winner.attachments.is_empty() {
+                    winner.attachments = l_entry.attachments.clone();
+                }
+                if winner.passkeys.is_empty() {
+                    winner.passkeys = l_entry.passkeys.clone();
+                }
+                merged_entries.insert(id.clone(), winner);
+            }
+        }
+    }
+
+    VaultSnapshot {
+        schema_version: local.schema_version.max(remote_snap.schema_version),
+        entries: merged_entries,
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+    use aropass_core::{PasskeyCredential, VaultAttachment};
+
+    #[test]
+    fn parses_rfc3339_offsets_lowercase_z_and_fractional_digits() {
+        let utc = parse_rfc3339_utc_ms("2026-12-09T10:00:00Z").unwrap();
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T12:00:00+02:00"),
+            Some(utc)
+        );
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T05:00:00-05:00"),
+            Some(utc)
+        );
+        assert_eq!(parse_rfc3339_utc_ms("2026-12-09T10:00:00z"), Some(utc));
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T10:00:00.1234567Z"),
+            Some(utc + 123)
+        );
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T10:00:00.1Z"),
+            Some(utc + 100)
+        );
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T10:00:00.12Z"),
+            Some(utc + 120)
+        );
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T10:00:00.123999999Z"),
+            Some(utc + 123)
+        );
+        assert_eq!(parse_rfc3339_utc_ms("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(
+            parse_rfc3339_utc_ms("1970-01-01T02:00:00+02:00"),
+            Some(0)
+        );
+        assert_eq!(parse_rfc3339_utc_ms("2026-12-09T10:00:00.1234567890Z"), None);
+        assert_eq!(parse_rfc3339_utc_ms("2026-12-09T10:00:00.Z"), None);
+        assert_eq!(parse_rfc3339_utc_ms("2026-12-09T10:00:00+24:00"), None);
+        assert_eq!(parse_rfc3339_utc_ms("2026-12-09T10:00:00+02"), None);
+        assert_eq!(parse_rfc3339_utc_ms("not-a-timestamp"), None);
+        assert_eq!(parse_rfc3339_utc_ms("1969-12-31T23:59:59Z"), None);
+        assert_eq!(
+            parse_rfc3339_utc_ms("2026-12-09T10:00:00-05:00"),
+            Some(utc + 5 * 3600 * 1000)
+        );
+    }
+
+    fn map_entry(id: &str, title: &str, ts: u64) -> VaultEntry {
+        VaultEntry {
+            id: id.to_owned(),
+            title: title.to_owned(),
+            username: "user".to_owned(),
+            password: "pw".to_owned(),
+            url: None,
+            notes: String::new(),
+            otp: None,
+            folder: None,
+            favorite: false,
+            updated_at_ms: ts,
+            deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn merge_preserves_local_attachments_and_passkeys_when_remote_wins() {
+        let mut local = VaultSnapshot::default();
+        let mut local_entry = map_entry("same", "Local Old", 100);
+        local_entry.attachments.push(
+            VaultAttachment::from_bytes(
+                "att-1".to_owned(),
+                "secret.txt".to_owned(),
+                "text/plain".to_owned(),
+                b"payload",
+                100,
+            )
+            .unwrap(),
+        );
+        local_entry.passkeys.push(PasskeyCredential {
+            id: "pk-1".to_owned(),
+            rp_id: "example.test".to_owned(),
+            rp_name: "Example".to_owned(),
+            user_handle_b64: "dXNlcg==".to_owned(),
+            user_name: "alice".to_owned(),
+            credential_id_b64: "Y3JlZA==".to_owned(),
+            private_key_pkcs8_b64: "a2V5".to_owned(),
+            sign_count: 1,
+            created_at_ms: 100,
+        });
+        local.entries.insert("same".to_owned(), local_entry);
+        let mut deleted_local = map_entry("tomb", "Local Tomb", 100);
+        deleted_local.deleted_at_ms = Some(100);
+        local.entries.insert("tomb".to_owned(), deleted_local);
+
+        let mut remote_winner = map_entry("same", "Remote New", 200);
+        remote_winner.password = "rotated".to_owned();
+        let mut remote_tomb = map_entry("same2", "Remote Tomb", 50);
+        remote_tomb.deleted_at_ms = Some(300);
+        let mut local_same2 = map_entry("same2", "Local", 100);
+        local_same2.attachments.push(
+            VaultAttachment::from_bytes(
+                "att-2".to_owned(),
+                "file.bin".to_owned(),
+                "application/octet-stream".to_owned(),
+                b"abc",
+                100,
+            )
+            .unwrap(),
+        );
+
+        let merged = merge_bitwarden_into_snapshot(
+            &local,
+            &[remote_winner, map_entry("tomb", "Remote Live", 50)],
+        );
+        let winner = merged.entries.get("same").unwrap();
+        assert_eq!(winner.title, "Remote New");
+        assert_eq!(winner.password, "rotated");
+        assert_eq!(winner.attachments.len(), 1);
+        assert_eq!(winner.passkeys.len(), 1);
+        assert_eq!(winner.attachments[0].decode_bytes().unwrap(), b"payload");
+        assert_eq!(winner.passkeys[0].rp_id, "example.test");
+        // Remote live entry with older timestamp does not resurrect tombstone.
+        assert!(merged.entries["tomb"].is_deleted());
+
+        let mut local2 = local.clone();
+        local2.entries.insert("same2".to_owned(), local_same2);
+        let merged2 = merge_bitwarden_into_snapshot(&local2, &[remote_tomb]);
+        assert!(merged2.entries["same2"].is_deleted());
+        assert!(merged2.entries["same2"].attachments.is_empty());
+        assert!(merged2.entries["same2"].passkeys.is_empty());
+    }
 }
