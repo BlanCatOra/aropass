@@ -17,7 +17,13 @@ fn print_help() {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = env::args().skip(1).collect();
+    // Chrome/Edge on Windows append `--parent-window=<hwnd>` when launching
+    // native messaging hosts. Treat that as a launcher argument, not a CLI
+    // command, so the stdio loop still starts.
+    let args: Vec<String> = env::args()
+        .skip(1)
+        .filter(|arg| !arg.starts_with("--parent-window="))
+        .collect();
     let binary_path = env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "aropass-native-host".to_owned());
