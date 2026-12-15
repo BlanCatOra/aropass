@@ -246,7 +246,14 @@ pub fn render(
                     cx,
                 )),
         )
-        .child(heading(s.unlock_heading, p))
+        .child(heading(
+            if app.unlock_create_mode {
+                s.btn_create_vault
+            } else {
+                s.unlock_heading
+            },
+            p,
+        ))
         .when(app.active_help_topic == Some("unlock"), |this| {
             this.child(help_popover_box(
                 &[
@@ -277,14 +284,33 @@ pub fn render(
         v_flex()
             .w_full()
             .min_w_0()
-            .gap_2()
+            .gap_4()
             .child(
                 Button::new("unlock-submit")
                     .primary()
-                    .label(s.btn_unlock_or_create)
+                    .label(if app.unlock_create_mode {
+                        s.btn_create_vault
+                    } else {
+                        s.btn_unlock_or_create
+                    })
                     .w_full()
                     .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                         this.unlock_clicked(cx);
+                    })),
+            )
+            .child(
+                Button::new("unlock-mode-toggle")
+                    .label(if app.unlock_create_mode {
+                        s.btn_unlock_or_create
+                    } else {
+                        s.btn_create_vault
+                    })
+                    .outline()
+                    .w_full()
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.unlock_create_mode = !this.unlock_create_mode;
+                        this.unlock_error = None;
+                        cx.notify();
                     })),
             )
             .child(
@@ -340,6 +366,7 @@ pub fn render(
     if !compact {
         layout_row = layout_row.child(
             v_flex()
+                .relative()
                 .flex_1()
                 .min_w_0()
                 .h_full()
@@ -348,26 +375,23 @@ pub fn render(
                 .pb(px(84.0))
                 .bg(p.bg.opacity(0.78))
                 .child(
+                    div()
+                        .absolute()
+                        .left(px(44.0))
+                        .bottom(px(28.0))
+                        .opacity(0.08)
+                        .child(
+                            gpui_kit::svg()
+                                .path("brand/aropass-shield-mono.svg")
+                                .size(px(220.0))
+                                .text_color(p.primary),
+                        ),
+                )
+                .child(
                     v_flex().gap_4().child(
                         h_flex()
                             .gap_3()
                             .items_center()
-                            .child(
-                                div()
-                                    .w(px(44.0))
-                                    .h(px(44.0))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(px(14.0))
-                                    .bg(p.primary)
-                                    .child(
-                                        gpui_kit::svg()
-                                            .path("brand/aropass-shield-mono.svg")
-                                            .size(px(24.0))
-                                            .text_color(p.primary_fg),
-                                    ),
-                            )
                             .child(
                                 super::widgets::txt("Aropass")
                                     .text_size(px(40.0))
@@ -406,17 +430,58 @@ pub fn render(
     }
 
     screen = screen.child(
-        div().absolute().left(px(20.0)).bottom(px(20.0)).child(
-            Button::new("unlock-language-button")
-                .xsmall()
-                .outline()
-                .label(format!("🌐  {}", app.lang_pref.label(app.locale)))
-                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                    this.unlock_lang_open = !this.unlock_lang_open;
-                    cx.notify();
-                })),
-        ),
+        h_flex()
+            .absolute()
+            .left(px(20.0))
+            .bottom(px(20.0))
+            .gap_2()
+            .child(
+                Button::new("unlock-language-button")
+                    .xsmall()
+                    .outline()
+                    .label(format!("🌐  {}", app.lang_pref.label(app.locale)))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.unlock_lang_open = !this.unlock_lang_open;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                Button::new("unlock-github-button")
+                    .xsmall()
+                    .outline()
+                    .label("★  GitHub")
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.star_toast_until = Some(this.now + 4);
+                        cx.open_url("https://github.com/BlanCatOra/aropass");
+                        cx.notify();
+                    })),
+            ),
     );
+
+    if app.star_toast_until.is_some_and(|until| app.now < until) {
+        screen = screen.child(
+            div()
+                .absolute()
+                .bottom(px(22.0))
+                .w_full()
+                .flex()
+                .justify_center()
+                .child(
+                    div()
+                        .px_4()
+                        .py_2()
+                        .rounded(px(10.0))
+                        .bg(p.surface_container_high)
+                        .border_1()
+                        .border_color(p.outline_variant)
+                        .child(
+                            super::widgets::txt(s.star_toast)
+                                .text_size(px(12.0))
+                                .text_color(p.fg),
+                        ),
+                ),
+        );
+    }
 
     if menu_open {
         screen = screen.child(

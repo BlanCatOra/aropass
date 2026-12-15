@@ -17,11 +17,10 @@ mod windows_hello;
 
 use gpui_kit::{
     AnyElement, App, AppContext as _, Bounds, ClickEvent, Context, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, ParentElement, Render, Styled, TaskExt as _, TitlebarOptions,
-    Window, WindowBounds, WindowOptions, div, point, px, size,
+    MouseButton, MouseDownEvent, ParentElement, Render, StatefulInteractiveElement, Styled,
+    TaskExt as _, TitlebarOptions, Window, WindowBounds, WindowOptions, div, point, px, size,
 };
-use gpui_kit::component::button::Button;
-use gpui_kit::component::{Sizable, h_flex};
+use gpui_kit::component::h_flex;
 
 use app::{
     AropassApp, CancelEntryEditShortcut, FocusSearchShortcut, LockVaultShortcut, NewEntryShortcut,
@@ -79,28 +78,66 @@ impl Render for AropassApp {
             .child(
                 h_flex()
                     .items_center()
-                    .gap_1()
                     .pr_2()
                     .child(
-                        Button::new("win-minimize")
-                            .xsmall()
-                            .label("—")
+                        div()
+                            .id("win-minimize")
+                            .size(px(46.0))
+                            .h(px(32.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(6.0))
+                            .cursor_pointer()
+                            .hover(|style| style.bg(palette.hover))
+                            .child(
+                                div()
+                                    .text_size(px(17.0))
+                                    .text_color(palette.fg)
+                                    .child("—"),
+                            )
                             .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
                                 window.minimize_window();
                             })),
                     )
                     .child(
-                        Button::new("win-maximize")
-                            .xsmall()
-                            .label("□")
+                        div()
+                            .id("win-maximize")
+                            .size(px(46.0))
+                            .h(px(32.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(6.0))
+                            .cursor_pointer()
+                            .hover(|style| style.bg(palette.hover))
+                            .child(
+                                div()
+                                    .text_size(px(17.0))
+                                    .text_color(palette.fg)
+                                    .child("□"),
+                            )
                             .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
                                 window.zoom_window();
                             })),
                     )
                     .child(
-                        Button::new("win-close")
-                            .xsmall()
-                            .label("×")
+                        div()
+                            .id("win-close")
+                            .size(px(46.0))
+                            .h(px(32.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(6.0))
+                            .cursor_pointer()
+                            .hover(|style| style.bg(palette.hover))
+                            .child(
+                                div()
+                                    .text_size(px(19.0))
+                                    .text_color(palette.fg)
+                                    .child("×"),
+                            )
                             .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
                                 window.remove_window();
                             })),

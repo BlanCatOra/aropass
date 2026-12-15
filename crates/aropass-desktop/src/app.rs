@@ -766,6 +766,10 @@ pub struct AropassApp {
     pub lang_pref: LanguagePreference,
     /// Whether the unlock screen's language popover is open.
     pub unlock_lang_open: bool,
+    /// Whether the unlock screen is in "new vault" mode.
+    pub unlock_create_mode: bool,
+    /// Auto-dismiss deadline for the GitHub star toast.
+    pub star_toast_until: Option<u64>,
     /// Resolved UI locale driven by `lang_pref` and OS locale.
     pub locale: Locale,
     pub status: Option<SharedString>,
@@ -973,6 +977,8 @@ impl AropassApp {
             theme_seed,
             lang_pref,
             unlock_lang_open: false,
+            unlock_create_mode: false,
+            star_toast_until: None,
             locale,
             status: None,
             now: now_secs(),
@@ -1370,6 +1376,17 @@ impl AropassApp {
         }
         let path = PathBuf::from(&path_text);
         let exists = path.exists();
+        if self.unlock_create_mode {
+            if exists {
+                self.unlock_error = Some(s.err_vault_exists.into());
+                cx.notify();
+                return;
+            }
+        } else if !exists {
+            self.unlock_error = Some(s.err_vault_not_found.into());
+            cx.notify();
+            return;
+        }
         self.unlock_error = None;
         self.busy = Some(
             if exists {
@@ -1433,6 +1450,7 @@ impl AropassApp {
                         .vault_opened_status(created, &path.display().to_string())
                         .into(),
                 );
+                self.unlock_create_mode = false;
             }
             Err(err) => {
                 self.unlock_error = Some(err.into());
@@ -1532,6 +1550,8 @@ impl AropassApp {
         self.view = View::Passwords;
         self.active_help_topic = None;
         self.unlock_lang_open = false;
+        self.unlock_create_mode = false;
+        self.star_toast_until = None;
         self.unlock_error = None;
         self.hello_enrolled = false;
         self.mark_activity();

@@ -1,7 +1,5 @@
 package io.github.blancatora.aropass.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +26,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -103,11 +106,16 @@ fun AuthenticatorScreen(
                 items(otpCards, key = { it.entryId }) { card ->
                     val period = card.periodSeconds.toFloat().coerceAtLeast(1f)
                     val targetProgress = (card.remainingSeconds.toFloat() / period).coerceIn(0f, 1f)
-                    val animatedProgress by animateFloatAsState(
-                        targetValue = targetProgress,
-                        animationSpec = tween(durationMillis = 350),
-                        label = "otpProgress_${card.entryId}",
-                    )
+                    var animatedProgress by remember(card.entryId) { mutableFloatStateOf(targetProgress) }
+                    LaunchedEffect(card.entryId, card.remainingSeconds) {
+                        val startedAt = withFrameMillis { it }
+                        while (true) {
+                            withFrameMillis { now ->
+                                val elapsedSeconds = (now - startedAt) / 1000f
+                                animatedProgress = (targetProgress - elapsedSeconds / period).coerceAtLeast(0f)
+                            }
+                        }
+                    }
                     val expiringSoon = card.remainingSeconds <= 5uL
                     val ringColor = if (expiringSoon) {
                         MaterialTheme.colorScheme.error
