@@ -4,7 +4,7 @@
     <string name="unlock_subtitle_create">Create a private vault for your passwords.</string>
     <string name="pw_strength_short">Too short</string><string name="pw_strength_fair">Fair</string><string name="pw_strength_strong">Strong</string><string name="pw_mismatch_hint">Passwords do not match.</string>
     <string name="folder_all">All</string><string name="folder_unfiled">Unfiled</string>
-    <string name="detail_username">Username</string><string name="detail_password">Password</string><string name="detail_url">Website</string><string name="detail_notes">Notes</string><string name="detail_folder">Folder</string><string name="detail_2fa_active">Two-factor authentication is active</string><string name="detail_edit">Edit</string><string name="detail_delete_confirm_title">Delete this entry?</string><string name="detail_delete_confirm_body">This entry will be permanently removed from your vault.</string><string name="field_folder_optional">Folder (optional)</string><string name="field_notes_optional">Notes (optional)</string><string name="field_favorite">Favorite</string><string name="cd_toggle_password">Show or hide password</string><string name="cd_generate_password">Generate password</string><string name="banner_copied_value">Copied to clipboard</string>
+    <string name="detail_username">Username</string><string name="detail_password">Password</string><string name="detail_url">Website</string><string name="detail_notes">Notes</string><string name="detail_folder">Folder</string><string name="detail_2fa_active">2FA</string><string name="detail_edit">Edit</string><string name="detail_delete_confirm_title">Delete this entry?</string><string name="detail_delete_confirm_body">This entry will be permanently removed from your vault.</string><string name="field_folder_optional">Folder (optional)</string><string name="field_notes_optional">Notes (optional)</string><string name="field_favorite">Favorite</string><string name="cd_toggle_password">Show or hide password</string><string name="cd_generate_password">Generate password</string><string name="banner_copied_value">Copied to clipboard</string>
     <string name="section_attachments">Attachments</string><string name="btn_attach_file">Attach file</string><string name="empty_attachments">No attachments yet</string><string name="cd_export_attachment">Export attachment</string><string name="cd_delete_attachment">Delete attachment</string><string name="err_attachment_too_large">Attachments must be 10 MiB or smaller.</string><string name="banner_attachment_added">Attachment added</string><string name="banner_attachment_exported">Attachment exported</string><string name="banner_attachment_deleted">Attachment deleted</string>
     <string name="section_passkeys">Passkeys</string><string name="btn_add_passkey">Add passkey</string><string name="empty_passkeys">No passkeys yet</string><string name="dialog_add_passkey_title">Add passkey</string><string name="field_passkey_rp_id">Relying party ID</string><string name="field_passkey_rp_name">Relying party name</string><string name="field_passkey_user_name">Username</string><string name="field_passkey_cred_id">Credential ID (Base64)</string><string name="passkey_sign_count">Sign count: %1$d</string><string name="err_passkey_required">Relying party ID and credential ID are required.</string><string name="banner_passkey_added">Passkey added</string><string name="banner_passkey_deleted">Passkey deleted</string>
     <string name="watchtower_metric_weak">Weak</string><string name="watchtower_metric_reused">Reused</string><string name="watchtower_metric_no_2fa">Missing 2FA</string><string name="watchtower_all_clear">Your vault looks good</string>
@@ -124,7 +124,7 @@
     <string name="settings_cloud_optin_desc">Off by default. An account ID and device digest are created only if you turn it on.</string>
     <string name="settings_account_uuid">Account ID: %1$s</string>
     <string name="settings_section_appearance_security">Appearance &amp; security</string>
-    <string name="settings_dynamic_color_title">Wallpaper colors</string>
+    <string name="settings_dynamic_color_title">Match wallpaper</string>
     <string name="settings_dynamic_color_desc">Match the app\'s colors to your wallpaper. Needs Android 12 or newer.</string>
     <string name="settings_biometric_title">Biometric unlock</string>
     <string name="settings_biometric_desc_available">Unlock with your fingerprint or face. The key stays in your phone\'s secure hardware.</string>
@@ -220,14 +220,14 @@
     <string name="hero_summary_cloud">%1$d · Cloud on</string>
     <string name="hero_action_sync">Verify</string>
     <string name="hero_action_check">Review</string>
-    <string name="settings_liquid_glass_title">Liquid Glass</string>
+    <string name="settings_liquid_glass_title">Glass effect</string>
     <string name="cd_help">Help</string>
     <string name="action_got_it">Got it</string>
     <string name="help_cloud_sync_title">Cloud sync</string>
     <string name="help_cloud_sync_body">Off by default. Once you turn it on, your phone joins end-to-end encrypted sync, and everything is encrypted before it leaves this phone.</string>
-    <string name="help_dynamic_color_title">Wallpaper colors</string>
+    <string name="help_dynamic_color_title">Match wallpaper</string>
     <string name="help_dynamic_color_body">Matches the app\'s colors to your wallpaper on Android 12 and newer. Turn it off to keep the default Aropass colors.</string>
-    <string name="help_liquid_glass_title">Liquid Glass</string>
+    <string name="help_liquid_glass_title">Glass effect</string>
     <string name="help_liquid_glass_body">Gives the top and bottom floating bars a translucent glass look. Turn it off for solid surfaces.</string>
     <string name="help_biometric_title">Biometric unlock</string>
     <string name="help_biometric_body">Stores your unlock key in the phone\'s secure hardware so you can open the vault with your fingerprint or face. If your biometrics change, you\'ll need the master password again.</string>

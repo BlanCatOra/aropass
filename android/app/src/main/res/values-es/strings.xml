@@ -256,7 +256,7 @@
     <string name="detail_url">Sitio web</string>
     <string name="detail_notes">Notas</string>
     <string name="detail_folder">Carpeta</string>
-    <string name="detail_2fa_active">La autenticación 2FA está activa</string>
+    <string name="detail_2fa_active">2FA</string>
     <string name="detail_edit">Editar</string>
     <string name="detail_delete_confirm_title">¿Eliminar esta entrada?</string>
     <string name="detail_delete_confirm_body">Esta entrada se eliminará de forma permanente de tu caja fuerte.</string>

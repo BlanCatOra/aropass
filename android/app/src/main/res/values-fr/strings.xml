@@ -256,7 +256,7 @@
     <string name="detail_url">Site web</string>
     <string name="detail_notes">Notes</string>
     <string name="detail_folder">Dossier</string>
-    <string name="detail_2fa_active">La validation 2FA est active</string>
+    <string name="detail_2fa_active">2FA</string>
     <string name="detail_edit">Modifier</string>
     <string name="detail_delete_confirm_title">Supprimer cette entrée ?</string>
     <string name="detail_delete_confirm_body">Cette entrée sera définitivement supprimée de votre coffre.</string>

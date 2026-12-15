@@ -155,7 +155,7 @@ fun VaultHeroCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(196.dp)
+                .height(160.dp)
                 .clipToBounds()
                 .clickable(onClick = onVerify),
         ) {
@@ -171,7 +171,7 @@ fun VaultHeroCard(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(start = 20.dp, top = 20.dp, end = 84.dp),
+                    .padding(start = 18.dp, top = 16.dp, end = 72.dp),
             ) {
                 Text(
                     text = stringResource(titleRes),
@@ -193,7 +193,7 @@ fun VaultHeroCard(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 20.dp, bottom = 20.dp)
+                    .padding(start = 18.dp, bottom = 16.dp)
                     .clip(CircleShape)
                     .clickable(onClick = if (needsAttention) onReview else onVerify),
                 shape = CircleShape,
@@ -213,9 +213,9 @@ fun VaultHeroCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = 20.dp)
-                    .offset(x = 10.dp, y = 14.dp)
-                    .size(116.dp),
+                    .padding(end = 16.dp, bottom = 12.dp)
+                    .offset(x = 8.dp, y = 10.dp)
+                    .size(96.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_brand_shield_mono),

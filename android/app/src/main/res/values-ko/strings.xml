@@ -256,7 +256,7 @@
     <string name="detail_url">웹사이트</string>
     <string name="detail_notes">메모</string>
     <string name="detail_folder">폴더</string>
-    <string name="detail_2fa_active">2FA가 활성화되어 있습니다</string>
+    <string name="detail_2fa_active">2FA</string>
     <string name="detail_edit">편집</string>
     <string name="detail_delete_confirm_title">이 항목을 삭제할까요?</string>
     <string name="detail_delete_confirm_body">이 항목은 보관함에서 영구적으로 삭제됩니다.</string>
