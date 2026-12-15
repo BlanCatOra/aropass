@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aropass privacy policy — offline-first guarantee, zero telemetry, and the separation between WebDAV / Bitwarden sync and opt-in Cloud Identity.">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacy — Aropass</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="assets/aropass-shield.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/aropass-shield.svg" alt="">
+        </span>
+        Aropass
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="faq.html">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header">
+        <h1>Privacy policy</h1>
+        <p>Aropass is built on zero-knowledge and privacy-by-default principles. This page describes what the open-source clients do — and, more importantly, what they never do.</p>
+      </div>
+
+      <div class="prose">
+        <div class="note">
+          <strong>The offline-first guarantee.</strong> A fresh install works forever without a network connection. Your vault is created, unlocked, searched, edited, exported, and locked entirely on your device. Network activity only occurs when you explicitly configure a sync provider and press a sync action.
+        </div>
+
+        <h2>Default mode: offline, WebDAV, or Bitwarden / Vaultwarden</h2>
+        <p>When you use Aropass locally, with your own WebDAV storage, or with a third-party or self-hosted Bitwarden / Vaultwarden server:</p>
+        <ul>
+          <li><strong>Zero telemetry:</strong> no analytics, crash trackers, usage counters, or behavioral logging.</li>
+          <li><strong>No identity UUID:</strong> no Aropass account UUID is created, requested, or stored. <code>CloudIdentityState::Disabled</code> is the compiled-in default and is enforced in code.</li>
+          <li><strong>No device fingerprinting:</strong> hardware identifiers are never read, hashed, or transmitted.</li>
+          <li><strong>Zero background requests:</strong> Aropass only connects to endpoints you explicitly configure. No update pings, no ads, no remote configuration.</li>
+          <li><strong>Vaults are sealed before upload:</strong> WebDAV sync encrypts your vault on this computer with a domain-separated key before any byte reaches your server, so the server only stores ciphertext.</li>
+          <li><strong>Bitwarden stays remote-only for writes:</strong> the Bitwarden client pulls and decrypts on this device; nothing is written back to Bitwarden.</li>
+        </ul>
+
+        <h2>What stays on your device</h2>
+        <ul>
+          <li>Master password, derived vault keys, and HKDF subkeys.</li>
+          <li>Decrypted entries, TOTP secrets, encrypted attachment payloads, and passkey records.</li>
+          <li>Windows Hello enrollments: the master password is protected with Windows DPAPI <code>DataProtectionScope::CurrentUser</code> and stored only in <code>%APPDATA%\Aropass\hello_unlock.bin</code>. It is never transmitted, and it cannot be decrypted under another Windows account or machine.</li>
+          <li>Desktop preferences: <code>%APPDATA%\Aropass\desktop_prefs.json</code> stores only the two tray booleans; <code>ui_prefs.json</code> and <code>shark_prefs.json</code> remain separate.</li>
+          <li>Browser companion data: the Native Messaging host performs zero network requests, no background page scraping, and zeroizes unlocked entries on <code>Lock</code> or process exit.</li>
+        </ul>
+
+        <h2>WebDAV, Bitwarden, and opt-in Cloud Identity are separate</h2>
+        <p>Aropass deliberately separates third-party sync from its own optional cloud service. Using WebDAV or Bitwarden never opts you into Aropass Cloud, and never causes an Aropass identity to be created.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Mode</th>
+                <th>Aropass account UUID</th>
+                <th>Device digest</th>
+                <th>What is uploaded</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Offline local</td>
+                <td>None</td>
+                <td>None</td>
+                <td>Nothing</td>
+              </tr>
+              <tr>
+                <td>WebDAV (yours)</td>
+                <td>None</td>
+                <td>None</td>
+                <td><code>AROP</code> v1 ciphertext to your server</td>
+              </tr>
+              <tr>
+                <td>Bitwarden / Vaultwarden</td>
+                <td>None created by Aropass</td>
+                <td>None</td>
+                <td>Only the Bitwarden login hash to Bitwarden</td>
+              </tr>
+              <tr>
+                <td>Cloud Sync (opt-in)</td>
+                <td>Created only after explicit opt-in</td>
+                <td>One-way BLAKE3 digest, only after explicit opt-in</td>
+                <td>Locally sealed <code>AROP</code> v1 ciphertext</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Opt-in Aropass Cloud Sync</h2>
+        <p>Device binding and account identity are <strong>disabled by default</strong> and activate only when you explicitly turn on Aropass Cloud Sync:</p>
+        <ul>
+          <li>Vault contents remain end-to-end encrypted locally with Argon2id + HKDF + XChaCha20-Poly1305 before upload; the server cannot read passwords, TOTP secrets, attachments, passkeys, or notes.</li>
+          <li>Only after explicit opt-in does the app derive a local account UUID and a one-way BLAKE3 digest from coarse, non-PII local signals.</li>
+          <li>Turning the switch off removes the account ID and device digest from the session immediately and discards any cached ETag or entitlement state on lock.</li>
+          <li>Checking geo-pricing sends no sign-in, personal, or device data.</li>
+          <li><strong>No lock-in:</strong> if a Cloud Sync trial or subscription expires, your local vault and read/export access remain available so you can export or switch to WebDAV or Bitwarden at any time. Cloud writes pause; pulling still works.</li>
+        </ul>
+
+        <h2>Mobile and desktop protections</h2>
+        <ul>
+          <li><strong>Android screen protection:</strong> the main activity enables <code>FLAG_SECURE</code> by default so screenshots and task-switcher thumbnails cannot expose unlocked secrets.</li>
+          <li><strong>No Android backups or cleartext:</strong> <code>android:allowBackup="false"</code> and <code>android:usesCleartextTraffic="false"</code> are enforced in the manifest.</li>
+          <li><strong>Pure-FOSS offline QR scanner:</strong> <code>otpauth://</code> and <code>otpauth-migration://</code> scanning uses local ZXing with zero network calls.</li>
+          <li><strong>Opt-in notification OTP (F-Droid and GitHub editions only):</strong> off by default and omitted entirely from the Play edition. When enabled, incoming codes are parsed locally in memory only (120-second TTL), never logged or written to disk, and wiped on vault lock or consumption.</li>
+          <li><strong>Opt-in Accessibility OTP fallback (GitHub edition only):</strong> off by default and omitted from Play and F-Droid. It acts only while an unconsumed in-memory code is active and clears the buffer after filling.</li>
+          <li><strong>In-memory scrubbing:</strong> unlocked passwords, master keys, derived subkeys, attachments, passkeys, and OTP secrets use <code>zeroize</code> and clear on lock or session drop.</li>
+        </ul>
+
+        <h2>Open source and auditable</h2>
+        <p>Aropass is licensed under AGPL-3.0-or-later. The cryptography core, storage envelope, sync clients, native messaging host, desktop client, and Android app are all open to inspection in the public repository.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Aropass · AGPL-3.0-or-later · BlanCatOra</span>
+      <nav aria-label="Footer navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="faq.html">FAQ</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

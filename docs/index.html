@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en" data-zh="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aropass — zero-knowledge password manager and 2FA authenticator with a shared Rust core for Windows, Android, and the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Aropass — Zero-Knowledge Password Manager &amp; 2FA Authenticator</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="assets/aropass-shield.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">
+    <span data-lang="en">Skip to content</span>
+    <span data-lang="zh">跳到正文</span>
+  </a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/aropass-shield.svg" alt="">
+        </span>
+        Aropass
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html" aria-current="page">
+          <span data-lang="en">Overview</span>
+          <span data-lang="zh">概览</span>
+        </a>
+        <a href="security.html">
+          <span data-lang="en">Security</span>
+          <span data-lang="zh">安全</span>
+        </a>
+        <a href="privacy.html">
+          <span data-lang="en">Privacy</span>
+          <span data-lang="zh">隐私</span>
+        </a>
+        <a href="faq.html">
+          <span data-lang="en">FAQ</span>
+          <span data-lang="zh">常见问题</span>
+        </a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language / 语言">
+        <button type="button" data-lang-toggle="zh" aria-pressed="false">简体中文</button>
+        <button type="button" data-lang-toggle="en" aria-pressed="true">English</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <p class="eyebrow">
+            <span data-lang="en">Zero-Knowledge · Offline-First</span>
+            <span data-lang="zh">零知识 · 离线优先</span>
+          </p>
+          <h1 id="hero-title">
+            <span data-lang="en">Your passwords stay <span class="accent">yours</span>.</span>
+            <span data-lang="zh">你的密码，<span class="accent">只属于你</span>。</span>
+          </h1>
+          <p class="lead">
+            <span data-lang="en">Aropass is an open-source password manager and 2FA authenticator built on one audited Rust core, with a native Windows desktop client, Android Jetpack Compose app, and a Manifest V3 browser companion.</span>
+            <span data-lang="zh">Aropass 是一款开源密码管理器与两步验证（2FA）工具，基于同一套可审计的 Rust 核心，提供原生 Windows 桌面客户端、Android Jetpack Compose 应用与 Manifest V3 浏览器扩展。</span>
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#download">
+              <span data-lang="en">Download Aropass</span>
+              <span data-lang="zh">下载 Aropass</span>
+            </a>
+            <a class="btn btn-tonal" href="security.html">
+              <span data-lang="en">Read the security model</span>
+              <span data-lang="zh">了解安全模型</span>
+            </a>
+            <a class="btn btn-outline" href="https://github.com/blancatora/aropass" rel="noopener">
+              <span data-lang="en">Source on GitHub</span>
+              <span data-lang="zh">GitHub 源码</span>
+            </a>
+          </div>
+          <ul class="trust-list">
+            <li><span data-lang="en">AGPL-3.0-or-later</span><span data-lang="zh">AGPL-3.0-or-later 开源</span></li>
+            <li><span data-lang="en">Zero telemetry</span><span data-lang="zh">零遥测</span></li>
+            <li><span data-lang="en">No account required</span><span data-lang="zh">无需注册账号</span></li>
+            <li><span data-lang="en">6 locales</span><span data-lang="zh">支持 6 种语言</span></li>
+          </ul>
+        </div>
+
+        <aside class="hero-card" aria-label="At a glance">
+          <h2><span data-lang="en">At a glance</span><span data-lang="zh">一览</span></h2>
+          <ul>
+            <li><span data-lang="en">Local vault encrypted with Argon2id, HKDF-SHA256, and XChaCha20-Poly1305.</span><span data-lang="zh">本地密码库采用 Argon2id、HKDF-SHA256 与 XChaCha20-Poly1305 加密。</span></li>
+            <li><span data-lang="en">Optional WebDAV or Bitwarden / Vaultwarden sync — no Aropass identity.</span><span data-lang="zh">可选 WebDAV 或 Bitwarden / Vaultwarden 同步，不创建 Aropass 身份标识。</span></li>
+            <li><span data-lang="en">Folders, encrypted attachments, passkeys, and 2FA codes in one vault.</span><span data-lang="zh">文件夹、加密附件、通行密钥与 2FA 验证码集中在同一密码库。</span></li>
+            <li><span data-lang="en">Import from Bitwarden, KeePass XML / KDBX, 1Password 1PUX / CSV, and browser CSV.</span><span data-lang="zh">支持从 Bitwarden、KeePass XML / KDBX、1Password 1PUX / CSV 与浏览器 CSV 导入。</span></li>
+          </ul>
+        </aside>
+      </section>
+
+      <section id="download" aria-labelledby="download-title">
+        <div class="section-head">
+          <h2 id="download-title">
+            <span data-lang="en">Download editions</span>
+            <span data-lang="zh">下载版本</span>
+          </h2>
+          <p>
+            <span data-lang="en">All Android editions share the same application ID and core vault format. Choose the channel that matches how you install and audit apps.</span>
+            <span data-lang="zh">所有 Android 版本共用同一应用 ID 与密码库格式，请按你的安装与审计习惯选择渠道。</span>
+          </p>
+        </div>
+        <div class="download-grid">
+          <a class="download-card" href="https://play.google.com/store/apps/details?id=io.github.blancatora.aropass" rel="noopener">
+            <span class="tag">Android</span>
+            <strong>Google Play</strong>
+            <span data-lang="en">Play edition · Autofill included · Notification OTP and Accessibility excluded.</span>
+            <span data-lang="zh">Play 版 · 含自动填充 · 不含通知验证码与无障碍回退。</span>
+          </a>
+          <a class="download-card" href="https://f-droid.org/packages/io.github.blancatora.aropass/" rel="noopener">
+            <span class="tag">Android · FOSS</span>
+            <strong>F-Droid</strong>
+            <span data-lang="en">100% FOSS build · Opt-in local notification OTP (off by default).</span>
+            <span data-lang="zh">100% 自由软件构建 · 可选本地通知验证码（默认关闭）。</span>
+          </a>
+          <a class="download-card" href="https://github.com/blancatora/aropass/releases" rel="noopener">
+            <span class="tag">Android</span>
+            <strong>GitHub Releases</strong>
+            <span data-lang="en">GitHub edition · Opt-in notification OTP and Accessibility fallback.</span>
+            <span data-lang="zh">GitHub 版 · 可选通知验证码与无障碍回退。</span>
+          </a>
+          <a class="download-card" href="https://github.com/blancatora/aropass/releases" rel="noopener">
+            <span class="tag">Windows x64</span>
+            <strong>Windows Desktop</strong>
+            <span data-lang="en">Portable ZIP and Inno Setup installer · GPUI client · Native Messaging host.</span>
+            <span data-lang="zh">便携 ZIP 与 Inno Setup 安装包 · GPUI 客户端 · 本地原生消息宿主。</span>
+          </a>
+        </div>
+      </section>
+
+      <section id="features" aria-labelledby="features-title">
+        <div class="section-head">
+          <h2 id="features-title">
+            <span data-lang="en">Everything in one vault</span>
+            <span data-lang="zh">一个密码库，满足全部需要</span>
+          </h2>
+          <p>
+            <span data-lang="en">Security, day-to-day convenience, and data portability are built into the same encrypted snapshot.</span>
+            <span data-lang="zh">安全性、日常易用性与数据可迁移性都建立在同一份加密快照之上。</span>
+          </p>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <div class="icon" aria-hidden="true">🔐</div>
+            <h3><span data-lang="en">Zero-knowledge E2EE</span><span data-lang="zh">零知识端到端加密</span></h3>
+            <p>
+              <span data-lang="en">Keys are derived on your device. Vaults are sealed before they touch disk or a sync server, so only ciphertext is ever stored remotely.</span>
+              <span data-lang="zh">密钥只在你的设备上派生，密码库落盘或上传前即完成加密，远端永远只保存密文。</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">🌐</div>
+            <h3><span data-lang="en">6 locales</span><span data-lang="zh">6 种界面语言</span></h3>
+            <p>
+              <span data-lang="en">English, 简体中文, 日本語, 한국어, Español, and Français — every label and status message is translated across desktop and Android.</span>
+              <span data-lang="zh">English、简体中文、日本語、한국어、Español 与 Français，桌面与 Android 上每个标签和状态消息均完整翻译。</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">📁</div>
+            <h3><span data-lang="en">Folders, Attachments &amp; Passkeys</span><span data-lang="zh">文件夹、附件与 Passkey</span></h3>
+            <p>
+              <span data-lang="en">Organize entries into folders, attach files up to 10 MiB inside the encrypted vault, and keep WebAuthn passkey metadata alongside logins.</span>
+              <span data-lang="zh">用文件夹整理条目，在加密库中保存最大 10 MiB 的附件，并与登录信息一同管理 WebAuthn Passkey 元数据。</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">🔁</div>
+            <h3><span data-lang="en">Bring your data with you</span><span data-lang="zh">数据自由迁移</span></h3>
+            <p>
+              <span data-lang="en">Import from Bitwarden JSON, KeePass XML and KDBX, 1Password 1PUX and CSV, plus Chrome / Edge / Firefox CSV. Export to Bitwarden JSON or KeePass XML at any time.</span>
+              <span data-lang="zh">支持导入 Bitwarden JSON、KeePass XML 与 KDBX、1Password 1PUX 与 CSV，以及 Chrome / Edge / Firefox CSV；随时可导出为 Bitwarden JSON 或 KeePass XML。</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">🪟</div>
+            <h3><span data-lang="en">Windows desktop polish</span><span data-lang="zh">Windows 桌面体验</span></h3>
+            <p>
+              <span data-lang="en">Resident system tray mode with quick lock, Windows Hello DPAPI-scoped unlock, and a local Native Messaging host for the browser extension.</span>
+              <span data-lang="zh">常驻系统托盘与快速锁定、基于 DPAPI 作用域的 Windows Hello 解锁，以及供浏览器扩展使用的本地原生消息宿主。</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">🧭</div>
+            <h3><span data-lang="en">Offline-first by default</span><span data-lang="zh">默认离线优先</span></h3>
+            <p>
+              <span data-lang="en">No telemetry, no analytics, no device fingerprint. Network access only happens to endpoints you configure yourself.</span>
+              <span data-lang="zh">无遥测、无分析、无设备指纹；仅在你主动配置了同步端点时才会联网。</span>
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="shark" aria-labelledby="shark-title">
+        <div class="section-head">
+          <h2 id="shark-title">
+            <span data-lang="en">ASCII Shark 2×2</span>
+            <span data-lang="zh">ASCII 鲨鱼 2×2</span>
+          </h2>
+          <p>
+            <span data-lang="en">A quiet companion for the empty panes: four of the six analytic silhouettes rendered purely in ASCII, with Mono and Prism styles.</span>
+            <span data-lang="zh">空白面板里的安静陪伴：六种解析轮廓中的四种纯 ASCII 渲染，支持 Mono 与 Prism 两种风格。</span>
+          </p>
+        </div>
+        <div class="shark-grid">
+          <figure class="shark-cell">
+            <pre aria-label="Classic shark ASCII art">
+       /\
+      /  \____
+     /        \____
+    /  o           \____
+    \                ___ \
+     \____      _____/   /
+          \    /        /
+           \__/ \______/
+</pre>
+            <figcaption>Classic</figcaption>
+          </figure>
+          <figure class="shark-cell">
+            <pre aria-label="Hammerhead shark ASCII art">
+   __          __
+  /  \________/  \
+  \   o      o   /
+   \            /
+    \    ____  /
+     \__/    \/
+        \    /
+         \__/
+</pre>
+            <figcaption>Hammerhead</figcaption>
+          </figure>
+          <figure class="shark-cell">
+            <pre aria-label="Mako shark ASCII art">
+        /\
+       /  \_
+      /  o  \____
+     /           \____
+     \____     ____  \
+          \   /    \_/
+           \_/
+</pre>
+            <figcaption>Mako</figcaption>
+          </figure>
+          <figure class="shark-cell">
+            <pre aria-label="Whale shark ASCII art">
+         .------.
+       .'   o     '.
+      /             \____
+     |   ________   ___ \
+      \ /        \_/     \
+       '----------------'
+</pre>
+            <figcaption>Whale</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="portability" aria-labelledby="portability-title">
+        <div class="section-head">
+          <h2 id="portability-title">
+            <span data-lang="en">Built for portability, not lock-in</span>
+            <span data-lang="zh">为可迁移而生，绝不锁定</span>
+          </h2>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3><span data-lang="en">Import</span><span data-lang="zh">导入</span></h3>
+            <ul class="pill-list">
+              <li>Bitwarden JSON</li>
+              <li>KeePass XML</li>
+              <li>KeePass KDBX</li>
+              <li>1Password 1PUX</li>
+              <li>1Password CSV</li>
+              <li>Chrome / Edge / Firefox CSV</li>
+              <li>otpauth:// &amp; otpauth-migration://</li>
+              <li>Microsoft Authenticator CSV</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span data-lang="en">Export</span><span data-lang="zh">导出</span></h3>
+            <ul class="pill-list">
+              <li>Bitwarden JSON</li>
+              <li>KeePass XML</li>
+            </ul>
+            <p style="margin-top:0.6rem">
+              <span data-lang="en">Encrypted vault files (<code>.aropass</code>) remain readable on every Aropass platform, and exports never require an internet connection.</span>
+              <span data-lang="zh">加密密码库文件（<code>.aropass</code>）可在所有 Aropass 平台读取，导出全程无需联网。</span>
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Aropass · AGPL-3.0-or-later · BlanCatOra</span>
+      <nav aria-label="Footer navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="faq.html">FAQ</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-lang-toggle]'));
+      function apply(zh) {
+        root.setAttribute('data-zh', zh ? 'true' : 'false');
+        root.setAttribute('lang', zh ? 'zh-CN' : 'en');
+        buttons.forEach(function (button) {
+          var active = button.getAttribute('data-lang-toggle') === (zh ? 'zh' : 'en');
+          button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        try {
+          window.localStorage.setItem('aropass-docs-lang', zh ? 'zh' : 'en');
+        } catch (error) {
+          /* Storage may be unavailable in private mode. */
+        }
+      }
+      var saved = null;
+      try {
+        saved = window.localStorage.getItem('aropass-docs-lang');
+      } catch (error) {
+        saved = null;
+      }
+      var browserLang = (navigator.language || 'en').toLowerCase();
+      var initial = saved || (browserLang.indexOf('zh') === 0 ? 'zh' : 'en');
+      apply(initial === 'zh');
+      buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          apply(button.getAttribute('data-lang-toggle') === 'zh');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aropass FAQ — Android 13–15 restricted settings and ADB SMS grant, WebDAV tips for Jianguoyun, Alist, and Nextcloud, and migrating from KeePass, 1Password, or Bitwarden.">
+  <meta name="color-scheme" content="light dark">
+  <title>FAQ — Aropass</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="assets/aropass-shield.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/aropass-shield.svg" alt="">
+        </span>
+        Aropass
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="faq.html" aria-current="page">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header">
+        <h1>Frequently asked questions</h1>
+        <p>Platform permissions, self-hosted sync recipes, and switching from another password manager.</p>
+      </div>
+
+      <div class="prose">
+        <h2 id="android-restricted-settings">Android 13–15: restricted settings for sideloaded builds</h2>
+        <p>Android 13 and newer block sensitive permissions for apps installed outside an app store until you explicitly allow them. If you installed the GitHub or F-Droid build directly (for example, a downloaded APK), Accessibility and Notification Listener access stay greyed out until you lift the restriction.</p>
+        <ol>
+          <li>Open <strong>Settings → Apps → Aropass → App info</strong> (or long-press the Aropass icon and tap <em>App info</em>).</li>
+          <li>Tap the <strong>⋮</strong> overflow menu in the top-right corner.</li>
+          <li>Choose <strong>Allow restricted settings</strong> and confirm with your device lock.</li>
+          <li>Return to Aropass → Settings and enable only the optional OTP features you actually want. Both are off by default: Notification OTP exists only in the F-Droid and GitHub editions, and Accessibility OTP fallback only in the GitHub edition.</li>
+        </ol>
+        <div class="callout">
+          <strong>Play edition:</strong> the Play build compiles both the notification listener and the accessibility service out completely, so it never asks for these permissions.
+        </div>
+
+        <h3>Granting SMS OTP permission with ADB</h3>
+        <p>Android does not offer a regular runtime prompt for reading verification codes from SMS unless the app is the default SMS handler. For development or sideloaded testing on a device you control, you can grant the SMS app-op directly over ADB:</p>
+        <pre class="code-block">adb shell appops set io.github.blancatora.aropass RECEIVE_SMS allow
+adb shell pm grant io.github.blancatora.aropass android.permission.RECEIVE_SMS</pre>
+        <p>You can revoke it at any time with <code>appops set ... RECEIVE_SMS deny</code> or by uninstalling the app. Notification OTP does not need SMS permission at all — it reads codes from notifications only when you opt in, keeps them in RAM with a 120-second TTL, and never writes them to disk.</p>
+
+        <h2 id="webdav-tips">WebDAV tips: Jianguoyun, Alist, Nextcloud</h2>
+        <p>Aropass encrypts the vault locally before upload, so any standards-compliant WebDAV server works. A few practical notes:</p>
+
+        <h3>Jianguoyun (坚果云)</h3>
+        <ul>
+          <li>Use an <strong>app password</strong>, not your account login password: Jianguoyun → Account info → Security → Add application password.</li>
+          <li>Server URL: <code>https://dav.jianguoyun.com/dav/</code></li>
+          <li>Set the app folder to <code>Aropass</code> and keep the file name <code>vault.aropass</code>. Jianguoyun may create the folder on the first successful sync; if it does not, create it once in the web UI.</li>
+          <li>Jianguoyun rejects some WebDAV verbs on free accounts. If a sync fails, check the error banner in the Sync Center and confirm the folder already exists.</li>
+        </ul>
+
+        <h3>Alist</h3>
+        <ul>
+          <li>Enable the WebDAV server in Alist and sign in with your Alist username and password (or a dedicated user token).</li>
+          <li>Server URL is usually <code>https://your-host/dav/</code>; on a LAN-only deployment you can allow plain HTTP in the WebDAV tab to test <code>http://192.168.x.x:5244/dav/</code>.</li>
+          <li>Aropass uses HTTPS by default and scopes <code>ETag</code> conflict handling to the configured origin; self-signed certificates should be replaced with a trusted certificate or exposed through a reverse proxy.</li>
+        </ul>
+
+        <h3>Nextcloud / ownCloud</h3>
+        <ul>
+          <li>Server URL: <code>https://cloud.example.org/remote.php/dav/files/&lt;username&gt;/</code></li>
+          <li>Create an app password under <strong>Settings → Security → Devices &amp; sessions</strong> and use it as the WebDAV password.</li>
+          <li>Put the vault in a dedicated folder such as <code>Aropass</code> and avoid storing the same file in a synced desktop folder that might race with uploads.</li>
+          <li>Nextcloud supports <code>ETag</code> and <code>If-Match</code>; Aropass uses <code>412</code> conflicts to run a last-write-wins merge per item with tombstones, so editing on two devices never clobbers unrelated entries.</li>
+        </ul>
+
+        <h2 id="migrating">Migrating from KeePass, 1Password, or Bitwarden</h2>
+        <p>Every importer decrypts or parses files locally on your device. Nothing is uploaded to a remote server during import.</p>
+
+        <h3>From KeePass</h3>
+        <ol>
+          <li><strong>KeePass XML:</strong> in KeePass, choose <em>File → Export → KeePass XML (2.x)</em>. In Aropass open <em>Settings → Vault &amp; Tools → Import &amp; export</em>, paste the path (or the XML text) and press <strong>Import KeePass XML</strong>. Groups are kept as folders.</li>
+          <li><strong>KDBX (direct):</strong> put the <code>.kdbx</code> path and its master password in the KDBX fields and press <strong>Import KeePass KDBX</strong>. KDBX 3 and 4 files are decrypted on this computer; the password is sent only through the local UI.</li>
+          <li>After importing, entries are merged into the open vault and saved. You can also export back with <strong>Export KeePass XML</strong>.</li>
+        </ol>
+
+        <h3>From 1Password</h3>
+        <ol>
+          <li>Export a <code>.1pux</code> archive from 1Password (Desktop → File → Export → 1PUX). In Aropass, enter its path and press <strong>Import 1Password 1PUX</strong>.</li>
+          <li>Or export CSV from 1Password and either paste the path or the CSV text into the 1Password CSV fields, then press <strong>Import 1Password CSV</strong>.</li>
+        </ol>
+
+        <h3>From Bitwarden</h3>
+        <ol>
+          <li>Export an unencrypted Bitwarden JSON (individual or organization vault) and import it with <strong>Import Bitwarden JSON</strong>. Browser CSV exports from Chrome, Edge, Brave, and Firefox are supported too.</li>
+          <li>Alternatively, use the <strong>Sync</strong> screen with Bitwarden or a self-hosted Vaultwarden server: enter the server URL, email, master password, and optional 2FA code, then press <strong>Sync Bitwarden</strong>. Entries are pulled and decrypted on this device only.</li>
+        </ol>
+
+        <h3>TOTP and authenticator codes</h3>
+        <p>On the Authenticator screen you can paste <code>otpauth://</code> links, Google Authenticator <code>otpauth-migration://</code> exports, or Microsoft Authenticator CSV. Imported authenticators are created as entries and saved with the vault.</p>
+
+        <h2 id="desktop-notes">Windows desktop notes</h2>
+        <ul>
+          <li><strong>System tray:</strong> off by default. Enable <em>System tray resident mode</em> in Settings to get a tray icon with <em>Show Aropass</em>, <em>Quick Lock</em>, and <em>Quit</em>; <em>Minimize to tray on quick-lock / hide</em> controls whether a quick lock minimizes the window.</li>
+          <li><strong>Windows Hello:</strong> open a saved vault, go to Settings → Session security, press <em>Enable Windows Hello</em>, and confirm the Windows prompt. The master password is protected with Windows DPAPI for the current user only. Changing the master password clears the enrollment so you can re-enable it.</li>
+          <li><strong>Browser extension:</strong> use the Browser extension card to generate and copy the Chrome / Edge or Firefox manifest, then place it in the browser's <code>NativeMessagingHosts</code> folder. The connector only accepts requests from the extension ID you configure.</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Aropass · AGPL-3.0-or-later · BlanCatOra</span>
+      <nav aria-label="Footer navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="faq.html">FAQ</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

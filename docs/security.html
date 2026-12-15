@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aropass security architecture — Argon2id, HKDF, XChaCha20-Poly1305, zeroize-on-drop, Native Messaging origin isolation, and Windows Hello DPAPI scoping.">
+  <meta name="color-scheme" content="light dark">
+  <title>Security Architecture — Aropass</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="assets/aropass-shield.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/aropass-shield.svg" alt="">
+        </span>
+        Aropass
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html" aria-current="page">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="faq.html">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header">
+        <h1>Security architecture</h1>
+        <p>How Aropass derives keys, seals vaults, isolates the browser bridge, and keeps Windows Hello secrets scoped to your Windows account.</p>
+      </div>
+
+      <div class="prose">
+        <div class="note">
+          <strong>Report vulnerabilities privately.</strong> Please do not open public issues for cryptography, authentication, memory-safety, or sync-protocol problems. Use GitHub Security Advisories (private vulnerability reporting) with the affected component, reproduction steps, and expected versus observed impact.
+        </div>
+
+        <h2>Vault envelope (<code>AROP</code> v1)</h2>
+        <p>Every local vault and every synced snapshot is a self-describing binary envelope. Its 50-byte header carries the magic bytes, format version, validated <code>KdfParams</code>, and a 32-byte random salt.</p>
+        <ul>
+          <li><strong>Key derivation:</strong> Argon2id stretches your master password with the header salt and parameters. Memory cost must stay within <code>64..=1_048_576</code> KiB, iterations within <code>1..=64</code>, lanes within <code>1..=64</code>, and <code>memory_kib &gt;= 8 * parallelism</code>.</li>
+          <li><strong>Domain-separated subkeys:</strong> HKDF-SHA256 derives independent subkeys per purpose — local vault key, WebDAV envelope key, and opt-in cloud key — so two ciphertexts never share a key.</li>
+          <li><strong>AEAD:</strong> XChaCha20-Poly1305 seals the snapshot. The full 50-byte header is bound verbatim as associated data (AAD), so tampering with KDF parameters or the salt fails authentication.</li>
+          <li><strong>Untrusted parameters:</strong> <code>EnvelopeHeader::parse</code> and <code>derive_master_key_argon2id</code> both validate header parameters before allocating, preventing integer overflow and memory-exhaustion denial of service.</li>
+          <li><strong>Atomic writes:</strong> Sealed bytes are written atomically and master password rotation keeps an encrypted backup of the previous envelope.</li>
+        </ul>
+
+        <h2>Memory hygiene and zeroize-on-drop</h2>
+        <p>Unlocked secrets are treated as short-lived material:</p>
+        <ul>
+          <li>Passwords, TOTP secrets, attachments, passkeys, and derived keys implement <code>zeroize</code> / <code>ZeroizeOnDrop</code>.</li>
+          <li>The master password is held in a <code>Zeroizing&lt;String&gt;</code> and wiped when the session is locked or the session object is dropped.</li>
+          <li>Locking clears the decrypted snapshot, the open editor, clipboard countdown state, cloud identity, and the generator output from memory.</li>
+          <li>Workspace lints forbid <code>unsafe</code> across core crates and deny <code>.unwrap()</code> / <code>.expect()</code> in production code.</li>
+        </ul>
+
+        <h2>Sync protocol hardening</h2>
+        <table>
+          <thead>
+            <tr><th>Backend</th><th>Encryption</th><th>Identity</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Offline local vault</td>
+              <td><code>AROP</code> v1 with HKDF domain separation</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>WebDAV (user-owned)</td>
+              <td><code>AROP</code> v1 + <code>WebDavEnvelopeKey</code>; sealed before upload</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>Bitwarden / Vaultwarden</td>
+              <td>Server KDF floor checks, constant-time HMAC before AES-256-CBC decryption</td>
+              <td>None created by Aropass</td>
+            </tr>
+            <tr>
+              <td>Aropass Cloud (opt-in)</td>
+              <td><code>AROP</code> v1 sealed locally before upload</td>
+              <td>Local opt-in UUID + one-way BLAKE3 device digest</td>
+            </tr>
+          </tbody>
+        </table>
+        <ul>
+          <li>HTTPS is enforced by default; cleartext HTTP is limited to explicit loopback or LAN opt-ins.</li>
+          <li>HTTP clients disable cross-origin redirect following so <code>Authorization</code> headers and account identifiers never leak to another host.</li>
+          <li>WebDAV sync enforces same-origin redirects, <code>206</code> range validation, and <code>ETag</code> / <code>412</code> last-write-wins conflict merging with tombstones.</li>
+          <li>Bitwarden / Vaultwarden server KDF parameters are bounds-checked against downgrade attacks (<code>PBKDF2 &gt;= 100,000</code>, <code>Argon2id &gt;= 2 iterations / 16 MiB</code>).</li>
+        </ul>
+
+        <h2>Native Messaging origin isolation</h2>
+        <p>The browser companion never opens a network socket or a local HTTP port. It talks to <code>aropass-native-host</code> (<code>io.github.blancatora.aropass</code>) through the browser's Native Messaging stdio channel:</p>
+        <ul>
+          <li>Messages use 4-byte little-endian framing capped at <code>1_048_576</code> bytes.</li>
+          <li>Credential matching is restricted to <code>https://</code> origins or loopback (<code>http://localhost</code>, <code>http://127.0.0.1</code>) on exact host or subdomain boundaries.</li>
+          <li>The host performs zero network requests and zero background page scraping, matches only origins the extension explicitly queries, and zeroizes unlocked entries on <code>Lock</code> or process exit.</li>
+          <li>The generated manifest pins the allowed Chromium extension origin or Firefox add-on ID, so other pages cannot ask the host for credentials.</li>
+        </ul>
+
+        <h2>Windows Hello DPAPI scoping</h2>
+        <p>Windows Hello is an optional convenience unlock layered on top of the encrypted vault file; it never replaces the master password or stores it in the clear.</p>
+        <ul>
+          <li>Enabling it prompts <code>UserConsentVerifier::RequestVerificationAsync</code>. Only after a verified result does Aropass protect the current session's master password with Windows DPAPI <code>ProtectedData.Protect(..., DataProtectionScope::CurrentUser)</code>.</li>
+          <li>The protected Base64 blob is written to <code>%APPDATA%\Aropass\hello_unlock.bin</code> as <code>{ "vault_path_hash": "&lt;sha256 hex&gt;", "protected_b64": "&lt;dpapi&gt;" }</code>. The normalized lowercase SHA-256 path hash binds the enrollment to one vault, so a copied enrollment file cannot unlock a different vault.</li>
+          <li>No secret ever appears on a command line. The helper PowerShell process is started with <code>CREATE_NO_WINDOW</code> and receives the password (during enrollment) or the protected blob (during unlock) only through piped <code>stdin</code>; the recovered password returns through <code>stdout</code> directly into a <code>Zeroizing&lt;String&gt;</code>.</li>
+          <li>Because DPAPI ciphertext is scoped to the current Windows user on this machine, copying <code>hello_unlock.bin</code> to another account or PC cannot decrypt it.</li>
+          <li>Cancelled prompts, missing configuration, path mismatches, and tampered files return descriptive errors and fall back to the master password field.</li>
+          <li>Changing the master password automatically clears the enrollment so a stale password is never left protected on disk; disabling removes the file after overwriting it.</li>
+        </ul>
+
+        <h2>Windows tray helper isolation</h2>
+        <ul>
+          <li>The tray icon is hosted by a hidden <code>powershell.exe -NoProfile -NonInteractive -STA -Command -</code> child process using <code>System.Windows.Forms.NotifyIcon</code>; the Rust parent calls no Win32 APIs directly and contains no <code>unsafe</code> code.</li>
+          <li>Preferences live in <code>%APPDATA%\Aropass\desktop_prefs.json</code>, a sibling of the UI and theme preference files, and both tray switches default to off.</li>
+          <li>The child is killed and waited on when the controller drops, so closing, locking, or crashing the app leaves no orphan PowerShell process behind.</li>
+        </ul>
+
+        <h2>Android distribution boundary</h2>
+        <ul>
+          <li>Flavor isolation compiles notification-listener and accessibility components out of the <code>play</code> edition (and accessibility out of <code>fdroid</code>).</li>
+          <li>Opt-in notification OTP extraction keeps codes strictly in RAM with a 120-second TTL, marks auto-copied clipboard entries with <code>ClipDescription.EXTRA_IS_SENSITIVE</code> on Android 13+, and detects Android 15+ system redaction without bypassing OS controls.</li>
+          <li>Screenshots and task-switcher thumbnails are blocked with <code>FLAG_SECURE</code>, backups and cleartext traffic are disabled, and QR scanning uses local ZXing with zero network calls.</li>
+        </ul>
+
+        <h2>Adversarial parser testing</h2>
+        <p>Dedicated regression suites verify that truncated or tampered envelopes, hostile KDF header parameters, malformed <code>otpauth://</code> / Google migration / Microsoft CSV payloads, and corrupt KeePass / 1Password / Bitwarden imports fail cleanly without panicking.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Aropass · AGPL-3.0-or-later · BlanCatOra</span>
+      <nav aria-label="Footer navigation">
+        <a href="index.html">Overview</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="faq.html">FAQ</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
