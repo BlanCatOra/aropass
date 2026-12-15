@@ -1,5 +1,8 @@
 package io.github.blancatora.aropass.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -40,6 +44,7 @@ fun AuthenticatorScreen(
     onScanQrClick: () -> Unit,
     onImportGoogleClick: () -> Unit,
     onImportMsCsvClick: () -> Unit,
+    onShowCopied: () -> Unit = {},
 ) {
     val clipboard = LocalClipboardManager.current
 
@@ -97,17 +102,35 @@ fun AuthenticatorScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(top = 4.dp, bottom = 108.dp),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(otpCards, key = { it.entryId }) { card ->
                     val period = card.periodSeconds.toFloat().coerceAtLeast(1f)
-                    val progress = (card.remainingSeconds.toFloat() / period).coerceIn(0f, 1f)
+                    val targetProgress = (card.remainingSeconds.toFloat() / period).coerceIn(0f, 1f)
+                    val animatedProgress by animateFloatAsState(
+                        targetValue = targetProgress,
+                        animationSpec = tween(durationMillis = 350),
+                        label = "otpProgress_${card.entryId}",
+                    )
+                    val expiringSoon = card.remainingSeconds <= 5uL
+                    val ringColor = if (expiringSoon) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    val formattedCode = formatOtpCodeDisplay(card.code, card.isSteam)
+                    val formattedNext = card.nextCode?.let { formatOtpCodeDisplay(it, card.isSteam) }
 
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                clipboard.setText(AnnotatedString(card.code))
+                                onShowCopied()
+                            },
                     ) {
                         Row(
                             modifier = Modifier
@@ -116,7 +139,8 @@ fun AuthenticatorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CircularProgressIndicator(
-                                progress = { progress },
+                                progress = { animatedProgress },
+                                color = ringColor,
                                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 modifier = Modifier.padding(end = 14.dp),
                             )
@@ -134,11 +158,11 @@ fun AuthenticatorScreen(
                                     )
                                 }
                                 Text(
-                                    text = card.code,
+                                    text = formattedCode,
                                     style = OtpCodeTextStyle,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = ringColor,
                                 )
-                                card.nextCode?.let { next ->
+                                formattedNext?.let { next ->
                                     Text(
                                         text = stringResource(
                                             R.string.auth_next_countdown,
@@ -153,6 +177,7 @@ fun AuthenticatorScreen(
                             IconButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(card.code))
+                                    onShowCopied()
                                 },
                             ) {
                                 Icon(

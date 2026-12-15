@@ -1,6 +1,10 @@
 package io.github.blancatora.aropass.ui
 
+import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,9 +28,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -37,7 +43,20 @@ import io.github.blancatora.aropass.i18n.AppLanguage
 import io.github.blancatora.aropass.state.SharkMode
 import io.github.blancatora.aropass.state.SharkStyle
 import io.github.blancatora.aropass.theme.segmentedGroupShape
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import uniffi.aropass_ffi.FfiCloudIdentityStatus
+import java.nio.charset.StandardCharsets
+
+private enum class VaultImportFormat(val labelRes: Int) {
+    BITWARDEN_JSON(R.string.import_fmt_bw_json),
+    KEEPASS_XML(R.string.import_fmt_keepass_xml),
+    KEEPASS_KDBX(R.string.import_fmt_keepass_kdbx),
+    ONEPASSWORD_1PUX(R.string.import_fmt_1p_1pux),
+    ONEPASSWORD_CSV(R.string.import_fmt_1p_csv),
+    BROWSER_CSV(R.string.import_fmt_browser_csv),
+}
 
 @Composable
 fun SettingsScreen(
@@ -58,12 +77,88 @@ fun SettingsScreen(
     onToggleCloudSync: (Boolean) -> Unit,
     onEnableBiometric: (String) -> Unit,
     onDisableBiometric: () -> Unit,
+    onImportBitwardenJson: (String) -> Unit = {},
+    onImportKeepassXml: (String) -> Unit = {},
+    onImportKeepassKdbx: (ByteArray, String) -> Unit = { _, _ -> },
+    onImport1password1pux: (ByteArray) -> Unit = {},
+    onImport1passwordCsv: (String) -> Unit = {},
+    onImportBrowserCsv: (String) -> Unit = {},
+    onExportBitwardenJson: ((String) -> Unit) -> Unit = {},
+    onExportKeepassXml: ((String) -> Unit) -> Unit = {},
+    onShowBanner: (String) -> Unit = {},
     onOpenAutofillSettings: () -> Unit,
     onRotateMasterPassword: (String, String) -> Unit,
     onLockVault: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showRekeyDialog by remember { mutableStateOf(false) }
     var showBiometricEnrollDialog by remember { mutableStateOf(false) }
+    var showImportFormatDialog by remember { mutableStateOf(false) }
+    var pendingImportFormat by remember { mutableStateOf<VaultImportFormat?>(null) }
+    var pendingKdbxBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingExportText by remember { mutableStateOf<String?>(null) }
+
+    val exportedBanner = stringResource(R.string.banner_exported_vault)
+
+    val importDocLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        val format = pendingImportFormat
+        pendingImportFormat = null
+        if (uri == null || format == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+            } ?: return@launch
+            when (format) {
+                VaultImportFormat.BITWARDEN_JSON -> onImportBitwardenJson(bytes.toString(StandardCharsets.UTF_8))
+                VaultImportFormat.KEEPASS_XML -> onImportKeepassXml(bytes.toString(StandardCharsets.UTF_8))
+                VaultImportFormat.KEEPASS_KDBX -> pendingKdbxBytes = bytes
+                VaultImportFormat.ONEPASSWORD_1PUX -> onImport1password1pux(bytes)
+                VaultImportFormat.ONEPASSWORD_CSV -> onImport1passwordCsv(bytes.toString(StandardCharsets.UTF_8))
+                VaultImportFormat.BROWSER_CSV -> onImportBrowserCsv(bytes.toString(StandardCharsets.UTF_8))
+            }
+        }
+    }
+
+    val exportJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri: Uri? ->
+        val payload = pendingExportText
+        pendingExportText = null
+        if (uri == null || payload == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(payload.toByteArray(StandardCharsets.UTF_8))
+                    }
+                }.isSuccess
+            }
+            if (ok) onShowBanner(exportedBanner)
+        }
+    }
+
+    val exportXmlLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/xml"),
+    ) { uri: Uri? ->
+        val payload = pendingExportText
+        pendingExportText = null
+        if (uri == null || payload == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(payload.toByteArray(StandardCharsets.UTF_8))
+                    }
+                }.isSuccess
+            }
+            if (ok) onShowBanner(exportedBanner)
+        }
+    }
 
     val editionLabel = when (BuildConfig.DISTRIBUTION_CHANNEL) {
         "play" -> stringResource(R.string.edition_play)
@@ -81,7 +176,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -354,6 +449,61 @@ fun SettingsScreen(
         }
 
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_section_portability),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(
+                            onClick = { showImportFormatDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.btn_import_vault))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    onExportBitwardenJson { json ->
+                                        pendingExportText = json
+                                        exportJsonLauncher.launch("aropass-bitwarden.json")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.btn_export_bw_json), maxLines = 1)
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    onExportKeepassXml { xml ->
+                                        pendingExportText = xml
+                                        exportXmlLauncher.launch("aropass-keepass.xml")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.btn_export_keepass_xml), maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilledTonalButton(
                     onClick = onOpenAutofillSettings,
@@ -377,6 +527,76 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showImportFormatDialog) {
+        AlertDialog(
+            onDismissRequest = { showImportFormatDialog = false },
+            title = { Text(stringResource(R.string.dialog_import_format_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    VaultImportFormat.entries.forEach { fmt ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showImportFormatDialog = false
+                                    pendingImportFormat = fmt
+                                    importDocLauncher.launch(arrayOf("*/*"))
+                                },
+                        ) {
+                            Text(
+                                text = stringResource(fmt.labelRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showImportFormatDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    pendingKdbxBytes?.let { kdbxBytes ->
+        var kdbxPassword by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { pendingKdbxBytes = null },
+            title = { Text(stringResource(R.string.dialog_kdbx_password_title)) },
+            text = {
+                OutlinedTextField(
+                    value = kdbxPassword,
+                    onValueChange = { kdbxPassword = it },
+                    label = { Text(stringResource(R.string.field_kdbx_password)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val pw = kdbxPassword
+                        pendingKdbxBytes = null
+                        onImportKeepassKdbx(kdbxBytes, pw)
+                    },
+                ) {
+                    Text(stringResource(R.string.action_import))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingKdbxBytes = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     if (showRekeyDialog) {

@@ -1,8 +1,11 @@
 package io.github.blancatora.aropass.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,20 +14,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,17 +55,30 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.state.SharkMode
 import io.github.blancatora.aropass.state.SharkStyle
+import uniffi.aropass_ffi.FfiPasskeyCredential
+import uniffi.aropass_ffi.FfiVaultAttachment
 import uniffi.aropass_ffi.FfiVaultEntry
 import uniffi.aropass_ffi.FfiVaultEntryInput
 import uniffi.aropass_ffi.FfiWatchtowerReport
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VaultScreen(
+    allEntries: List<FfiVaultEntry>,
     entries: List<FfiVaultEntry>,
+    folders: List<String>,
+    selectedFolder: String?,
+    unfiledExists: Boolean,
+    selectedEntryId: String?,
+    selectedEntryAttachments: List<FfiVaultAttachment>,
+    selectedEntryPasskeys: List<FfiPasskeyCredential>,
     watchtower: FfiWatchtowerReport?,
     cloudEnabled: Boolean,
     verifySeq: Long,
@@ -58,11 +88,23 @@ fun VaultScreen(
     sharkStyle: SharkStyle,
     onVerifyVault: () -> Unit,
     onOpenSecurity: () -> Unit,
+    onSelectFolder: (String?) -> Unit,
+    onOpenEntryDetail: (String?) -> Unit,
     onUpsertEntry: (FfiVaultEntryInput) -> Unit,
+    onToggleFavorite: (FfiVaultEntry) -> Unit,
     onDeleteEntry: (String) -> Unit,
+    onGenerateInlinePassword: ((String) -> Unit) -> Unit,
+    onAddAttachment: (String, String, String, ByteArray) -> Unit,
+    onExportAttachment: (String, String, (String, String, ByteArray) -> Unit) -> Unit,
+    onDeleteAttachment: (String, String) -> Unit,
+    onAddPasskey: (String, String, String, String, String) -> Unit,
+    onDeletePasskey: (String, String) -> Unit,
+    onShowCopied: () -> Unit,
+    onShowBanner: (String) -> Unit,
 ) {
     val clipboard = LocalClipboardManager.current
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showEditorDialog by remember { mutableStateOf(false) }
+    var editingEntry by remember { mutableStateOf<FfiVaultEntry?>(null) }
     val needsAttention = watchtower?.let {
         it.weakPasswords.isNotEmpty() || it.reusedPasswords.isNotEmpty() || it.missingTwoFactor.isNotEmpty()
     } ?: false
@@ -78,7 +120,7 @@ fun VaultScreen(
             if (showHero) {
                 item {
                     VaultHeroCard(
-                        itemCount = entries.size,
+                        itemCount = allEntries.size,
                         cloudEnabled = cloudEnabled,
                         needsAttention = needsAttention,
                         verifySeq = verifySeq,
@@ -88,6 +130,39 @@ fun VaultScreen(
                         onVerify = onVerifyVault,
                         onReview = onOpenSecurity,
                     )
+                }
+            }
+
+            if (folders.isNotEmpty()) {
+                item {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 2.dp),
+                    ) {
+                        item {
+                            FilterChip(
+                                selected = selectedFolder == null,
+                                onClick = { onSelectFolder(null) },
+                                label = { Text(stringResource(R.string.folder_all), maxLines = 1) },
+                            )
+                        }
+                        items(folders, key = { "folder_$it" }) { folderName ->
+                            FilterChip(
+                                selected = selectedFolder == folderName,
+                                onClick = { onSelectFolder(folderName) },
+                                label = { Text(folderName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            )
+                        }
+                        if (unfiledExists) {
+                            item {
+                                FilterChip(
+                                    selected = selectedFolder == "",
+                                    onClick = { onSelectFolder("") },
+                                    label = { Text(stringResource(R.string.folder_unfiled), maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -143,27 +218,50 @@ fun VaultScreen(
                         alpha = if (sharkMode == SharkMode.OCEAN) 0.88f else 1f,
                     ),
                     shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenEntryDetail(entry.id) },
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = CircleShape,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                val initial = entry.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                                Text(
+                                    text = initial,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = entry.title,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
                                 if (entry.favorite) {
                                     Icon(
                                         imageVector = Icons.Rounded.Star,
                                         contentDescription = stringResource(R.string.cd_favorite),
                                         tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.padding(start = 6.dp),
+                                        modifier = Modifier
+                                            .padding(start = 6.dp)
+                                            .size(16.dp),
                                     )
                                 }
                             }
@@ -172,20 +270,52 @@ fun VaultScreen(
                                     text = entry.username,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            if (!entry.url.isNullOrBlank()) {
-                                Text(
-                                    text = entry.url ?: "",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                            val hasMeta = !entry.folder.isNullOrBlank() ||
+                                entry.hasOtp ||
+                                entry.attachmentCount > 0u ||
+                                entry.passkeyCount > 0u
+                            if (hasMeta) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    if (!entry.folder.isNullOrBlank()) {
+                                        MiniMetaChip(
+                                            icon = Icons.Rounded.Folder,
+                                            text = entry.folder ?: "",
+                                        )
+                                    }
+                                    if (entry.hasOtp) {
+                                        MiniMetaChip(
+                                            icon = Icons.Rounded.VerifiedUser,
+                                            text = "2FA",
+                                        )
+                                    }
+                                    if (entry.attachmentCount > 0u) {
+                                        MiniMetaChip(
+                                            icon = Icons.Rounded.AttachFile,
+                                            text = entry.attachmentCount.toString(),
+                                        )
+                                    }
+                                    if (entry.passkeyCount > 0u) {
+                                        MiniMetaChip(
+                                            icon = Icons.Rounded.Key,
+                                            text = entry.passkeyCount.toString(),
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (entry.password.isNotEmpty()) {
                             IconButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(entry.password))
+                                    onShowCopied()
                                 },
                             ) {
                                 Icon(
@@ -194,19 +324,16 @@ fun VaultScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                            Icon(
-                                Icons.Rounded.Delete,
-                                contentDescription = stringResource(R.string.cd_delete_item),
-                            )
-                        }
                     }
                 }
             }
         }
 
         FloatingActionButton(
-            onClick = { showAddDialog = true },
+            onClick = {
+                editingEntry = null
+                showEditorDialog = true
+            },
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
                 alpha = if (sharkMode == SharkMode.OCEAN) 0.92f else 1f,
             ),
@@ -224,39 +351,116 @@ fun VaultScreen(
         }
     }
 
-    if (showAddDialog) {
-        AddEntryDialog(
-            onDismiss = { showAddDialog = false },
+    val detailEntry = selectedEntryId?.let { targetId ->
+        allEntries.firstOrNull { it.id == targetId }
+    }
+    if (detailEntry != null) {
+        EntryDetailSheet(
+            entry = detailEntry,
+            attachments = selectedEntryAttachments,
+            passkeys = selectedEntryPasskeys,
+            onDismiss = { onOpenEntryDetail(null) },
+            onEdit = { entry ->
+                editingEntry = entry
+                showEditorDialog = true
+            },
+            onToggleFavorite = onToggleFavorite,
+            onDeleteEntry = onDeleteEntry,
+            onAddAttachment = onAddAttachment,
+            onExportAttachment = onExportAttachment,
+            onDeleteAttachment = onDeleteAttachment,
+            onAddPasskey = onAddPasskey,
+            onDeletePasskey = onDeletePasskey,
+            onShowCopied = onShowCopied,
+            onShowBanner = onShowBanner,
+        )
+    }
+
+    if (showEditorDialog) {
+        EntryEditorDialog(
+            initialEntry = editingEntry,
+            existingFolders = folders,
+            onDismiss = { showEditorDialog = false },
+            onGeneratePassword = onGenerateInlinePassword,
             onConfirm = { input ->
                 onUpsertEntry(input)
-                showAddDialog = false
+                showEditorDialog = false
             },
         )
     }
 }
 
 @Composable
-private fun AddEntryDialog(
+private fun MiniMetaChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(11.dp),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EntryEditorDialog(
+    initialEntry: FfiVaultEntry?,
+    existingFolders: List<String>,
     onDismiss: () -> Unit,
+    onGeneratePassword: ((String) -> Unit) -> Unit,
     onConfirm: (FfiVaultEntryInput) -> Unit,
 ) {
-    var title by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
-    var otpUri by remember { mutableStateOf("") }
+    var title by remember(initialEntry?.id) { mutableStateOf(initialEntry?.title ?: "") }
+    var username by remember(initialEntry?.id) { mutableStateOf(initialEntry?.username ?: "") }
+    var password by remember(initialEntry?.id) { mutableStateOf(initialEntry?.password ?: "") }
+    var showPassword by remember(initialEntry?.id) { mutableStateOf(false) }
+    var url by remember(initialEntry?.id) { mutableStateOf(initialEntry?.url ?: "") }
+    var folder by remember(initialEntry?.id) { mutableStateOf(initialEntry?.folder ?: "") }
+    var otpUri by remember(initialEntry?.id) { mutableStateOf(initialEntry?.otpauthUri ?: "") }
+    var notes by remember(initialEntry?.id) { mutableStateOf(initialEntry?.notes ?: "") }
+    var favorite by remember(initialEntry?.id) { mutableStateOf(initialEntry?.favorite ?: false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_new_entry_title)) },
+        title = {
+            Text(
+                stringResource(
+                    if (initialEntry == null) R.string.dialog_new_entry_title else R.string.detail_edit,
+                ),
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.field_title_example)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = username,
@@ -264,6 +468,7 @@ private fun AddEntryDialog(
                     label = { Text(stringResource(R.string.field_username_email)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = password,
@@ -271,6 +476,24 @@ private fun AddEntryDialog(
                     label = { Text(stringResource(R.string.field_password)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        Row {
+                            IconButton(onClick = { showPassword = !showPassword }) {
+                                Icon(
+                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = stringResource(R.string.cd_toggle_password),
+                                )
+                            }
+                            IconButton(onClick = { onGeneratePassword { generated -> password = generated } }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = stringResource(R.string.cd_generate_password),
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = url,
@@ -278,14 +501,57 @@ private fun AddEntryDialog(
                     label = { Text(stringResource(R.string.field_website_url)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = folder,
+                    onValueChange = { folder = it },
+                    label = { Text(stringResource(R.string.field_folder_optional)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (existingFolders.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        existingFolders.take(6).forEach { f ->
+                            FilterChip(
+                                selected = folder.trim() == f,
+                                onClick = { folder = if (folder.trim() == f) "" else f },
+                                label = { Text(f, maxLines = 1) },
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = otpUri,
                     onValueChange = { otpUri = it },
                     label = { Text(stringResource(R.string.field_otp_uri_optional)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(stringResource(R.string.field_notes_optional)) },
+                    maxLines = 4,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.field_favorite),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Switch(checked = favorite, onCheckedChange = { favorite = it })
+                }
             }
         },
         confirmButton = {
@@ -294,15 +560,15 @@ private fun AddEntryDialog(
                 onClick = {
                     onConfirm(
                         FfiVaultEntryInput(
-                            id = null,
+                            id = initialEntry?.id,
                             title = title.trim(),
                             username = username.trim(),
                             password = password,
                             url = url.trim().ifEmpty { null },
-                            notes = "",
+                            notes = notes,
                             otpauthUri = otpUri.trim().ifEmpty { null },
-                            folder = null,
-                            favorite = false,
+                            folder = folder.trim().ifEmpty { null },
+                            favorite = favorite,
                         ),
                     )
                 },

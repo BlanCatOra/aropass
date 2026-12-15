@@ -4,20 +4,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -33,6 +42,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.i18n.AppLanguage
@@ -51,6 +62,11 @@ fun UnlockScreen(
 ) {
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var showConfirmPassword by remember { mutableStateOf(false) }
+
+    val strengthLevel = if (!vaultExists) evaluateMasterPasswordStrength(password) else 0
+    val hasMismatch = !vaultExists && confirmPassword.isNotEmpty() && password != confirmPassword
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -59,7 +75,10 @@ fun UnlockScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             LanguageSelectorPills(
@@ -72,27 +91,37 @@ fun UnlockScreen(
 
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(72.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                             shape = CircleShape,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_brand_shield_mono),
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_brand_shield_mono),
+                            contentDescription = null,
+                            modifier = Modifier.size(30.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
@@ -100,7 +129,16 @@ fun UnlockScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(
+                        if (vaultExists) R.string.unlock_subtitle_unlock else R.string.unlock_subtitle_create,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(22.dp))
 
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -114,11 +152,44 @@ fun UnlockScreen(
                             label = { Text(stringResource(R.string.master_password_label)) },
                             singleLine = true,
                             shape = MaterialTheme.shapes.small,
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = stringResource(R.string.cd_toggle_password),
+                                    )
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
 
                         if (!vaultExists) {
+                            if (password.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                val (strengthTextRes, strengthFraction, strengthColor) = when (strengthLevel) {
+                                    1 -> Triple(R.string.pw_strength_short, 0.33f, MaterialTheme.colorScheme.error)
+                                    2 -> Triple(R.string.pw_strength_fair, 0.66f, MaterialTheme.colorScheme.tertiary)
+                                    else -> Triple(R.string.pw_strength_strong, 1.0f, MaterialTheme.colorScheme.primary)
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    LinearProgressIndicator(
+                                        progress = { strengthFraction },
+                                        color = strengthColor,
+                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = stringResource(strengthTextRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = strengthColor,
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.height(12.dp))
                             OutlinedTextField(
                                 value = confirmPassword,
@@ -126,9 +197,26 @@ fun UnlockScreen(
                                 label = { Text(stringResource(R.string.confirm_master_password_label)) },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
-                                visualTransformation = PasswordVisualTransformation(),
+                                visualTransformation = if (showConfirmPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(onClick = { showConfirmPassword = !showConfirmPassword }) {
+                                        Icon(
+                                            imageVector = if (showConfirmPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                            contentDescription = stringResource(R.string.cd_toggle_password),
+                                        )
+                                    }
+                                },
+                                isError = hasMismatch,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            if (hasMismatch) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = stringResource(R.string.pw_mismatch_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         }
 
                         if (!errorMessage.isNullOrBlank()) {
@@ -150,7 +238,7 @@ fun UnlockScreen(
                         Spacer(modifier = Modifier.height(18.dp))
 
                         Button(
-                            enabled = !busy && password.isNotEmpty() && (vaultExists || password == confirmPassword),
+                            enabled = !busy && password.isNotEmpty() && (vaultExists || (password == confirmPassword && strengthLevel >= 2)),
                             onClick = {
                                 val pw = password
                                 password = ""

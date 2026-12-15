@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -20,6 +23,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -32,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -51,6 +56,7 @@ fun SecurityScreen(
     onRefreshWatchtower: () -> Unit,
     onGeneratePassword: (Int, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onGeneratePassphrase: (Int, Boolean, Boolean) -> Unit,
+    onShowCopied: () -> Unit = {},
 ) {
     val clipboard = LocalClipboardManager.current
     var passphraseMode by remember { mutableStateOf(false) }
@@ -68,7 +74,7 @@ fun SecurityScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -107,20 +113,71 @@ fun SecurityScreen(
             val no2faCount = watchtower?.missingTwoFactor?.size ?: 0
             val scanned = watchtower?.scannedEntries?.toInt() ?: 0
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    MetricTile(stringResource(R.string.metric_weak), weakCount, Modifier.weight(1f))
-                    MetricTile(stringResource(R.string.metric_reused), reusedCount, Modifier.weight(1f))
+                    MetricTile(
+                        label = stringResource(R.string.watchtower_metric_weak),
+                        value = weakCount,
+                        containerColor = if (weakCount > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = if (weakCount > 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricTile(
+                        label = stringResource(R.string.watchtower_metric_reused),
+                        value = reusedCount,
+                        containerColor = if (reusedCount > 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = if (reusedCount > 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    MetricTile(stringResource(R.string.metric_no_2fa), no2faCount, Modifier.weight(1f))
-                    MetricTile(stringResource(R.string.metric_scanned), scanned, Modifier.weight(1f))
+                    MetricTile(
+                        label = stringResource(R.string.watchtower_metric_no_2fa),
+                        value = no2faCount,
+                        containerColor = if (no2faCount > 0) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = if (no2faCount > 0) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricTile(
+                        label = stringResource(R.string.metric_scanned),
+                        value = scanned,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                if (watchtower != null && watchtower.flaggedEntryCount == 0u && watchtower.scannedEntries > 0u) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.watchtower_all_clear),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -299,43 +356,55 @@ fun SecurityScreen(
                 }
 
                 if (generatedSecret != null) {
+                    val entropyRatio = (generatedSecret.entropyBits / 128.0).toFloat().coerceIn(0f, 1f)
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = generatedSecret.value,
-                                    style = SecretMonoTextStyle,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(
-                                        R.string.gen_entropy_bits,
-                                        generatedSecret.entropyBits.roundToInt(),
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(generatedSecret.value))
-                                },
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    Icons.Rounded.ContentCopy,
-                                    contentDescription = stringResource(R.string.cd_copy_generated_secret),
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = generatedSecret.value,
+                                        style = SecretMonoTextStyle,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(
+                                            R.string.gen_entropy_bits,
+                                            generatedSecret.entropyBits.roundToInt(),
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(generatedSecret.value))
+                                        onShowCopied()
+                                    },
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.ContentCopy,
+                                        contentDescription = stringResource(R.string.cd_copy_generated_secret),
+                                    )
+                                }
                             }
+                            LinearProgressIndicator(
+                                progress = { entropyRatio },
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
@@ -345,9 +414,15 @@ fun SecurityScreen(
 }
 
 @Composable
-private fun MetricTile(label: String, value: Int, modifier: Modifier = Modifier) {
+private fun MetricTile(
+    label: String,
+    value: Int,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = containerColor,
         shape = MaterialTheme.shapes.medium,
         modifier = modifier,
     ) {
@@ -359,7 +434,7 @@ private fun MetricTile(label: String, value: Int, modifier: Modifier = Modifier)
                 text = value.toString(),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = contentColor,
             )
             Text(
                 text = label,

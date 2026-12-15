@@ -1,6 +1,8 @@
 package io.github.blancatora.aropass.ui
 
 import android.os.Build
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -187,96 +189,134 @@ fun AropassApp(viewModel: VaultViewModel) {
                 }
 
                 Box(modifier = Modifier.weight(1f)) {
-                    when (state.selectedTab) {
-                        AropassTab.VAULT -> VaultScreen(
-                            entries = state.entries,
-                            watchtower = state.watchtowerReport,
-                            cloudEnabled = state.cloudIdentity.enabled,
-                            verifySeq = state.vaultVerifySeq,
-                            verifiedRecently = state.vaultVerifiedRecently,
-                            showHero = state.searchQuery.isBlank(),
-                            sharkMode = state.sharkMode,
-                            sharkStyle = state.sharkStyle,
-                            onVerifyVault = { viewModel.verifyVaultStatus() },
-                            onOpenSecurity = { viewModel.selectTab(AropassTab.SECURITY) },
-                            onUpsertEntry = { viewModel.upsertEntry(it) },
-                            onDeleteEntry = { viewModel.deleteEntry(it) },
-                        )
-
-                        AropassTab.AUTHENTICATOR -> AuthenticatorScreen(
-                            otpCards = state.otpCards,
-                            onScanQrClick = { showQrScannerDialog = true },
-                            onImportGoogleClick = { showGoogleImportDialog = true },
-                            onImportMsCsvClick = { showMsCsvDialog = true },
-                        )
-
-                        AropassTab.SECURITY -> SecurityScreen(
-                            watchtower = state.watchtowerReport,
-                            generatedSecret = state.generatedSecret,
-                            onRefreshWatchtower = { viewModel.refreshWatchtower() },
-                            onGeneratePassword = { len, u, l, d, s, ex ->
-                                viewModel.generatePassword(len, u, l, d, s, ex)
-                            },
-                            onGeneratePassphrase = { words, cap, num ->
-                                viewModel.generatePassphrase(words, cap, num)
-                            },
-                        )
-
-                        AropassTab.SETTINGS -> if (showAutofillSettings) {
-                            OtpAutofillSettingsScreen(
-                                onBack = { showAutofillSettings = false },
-                                onBanner = { viewModel.reportBanner(it) },
-                            )
-                        } else {
-                            SettingsScreen(
-                                syncBackendLabel = state.syncBackendLabel,
-                                cloudIdentity = state.cloudIdentity,
-                                biometricAvailable = state.biometricAvailable,
-                                biometricEnrolled = state.biometricEnrolled,
-                                dynamicColorEnabled = state.dynamicColorEnabled,
-                                liquidGlassEnabled = state.liquidGlassEnabled,
+                    val copiedMsg = resContext.getString(R.string.banner_copied_value)
+                    Crossfade(
+                        targetState = state.selectedTab,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "tabCrossfade",
+                    ) { tab ->
+                        when (tab) {
+                            AropassTab.VAULT -> VaultScreen(
+                                allEntries = state.allEntries,
+                                entries = state.entries,
+                                folders = state.folders,
+                                selectedFolder = state.selectedFolder,
+                                unfiledExists = state.unfiledExists,
+                                selectedEntryId = state.selectedEntryId,
+                                selectedEntryAttachments = state.selectedEntryAttachments,
+                                selectedEntryPasskeys = state.selectedEntryPasskeys,
+                                watchtower = state.watchtowerReport,
+                                cloudEnabled = state.cloudIdentity.enabled,
+                                verifySeq = state.vaultVerifySeq,
+                                verifiedRecently = state.vaultVerifiedRecently,
+                                showHero = state.searchQuery.isBlank(),
                                 sharkMode = state.sharkMode,
                                 sharkStyle = state.sharkStyle,
-                                selectedLanguage = state.appLanguage,
-                                onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
-                                onToggleDynamicColor = { viewModel.setDynamicColorEnabled(it) },
-                                onToggleLiquidGlass = { viewModel.setLiquidGlassEnabled(it) },
-                                onSelectSharkMode = { viewModel.setSharkMode(it) },
-                                onSelectSharkStyle = { viewModel.setSharkStyle(it) },
-                                onToggleCloudSync = { enabled ->
-                                    viewModel.setCloudSyncOptIn(
-                                        enabled,
-                                        listOf(Build.MANUFACTURER, Build.MODEL, Build.BRAND),
-                                    )
+                                onVerifyVault = { viewModel.verifyVaultStatus() },
+                                onOpenSecurity = { viewModel.selectTab(AropassTab.SECURITY) },
+                                onSelectFolder = { viewModel.selectFolder(it) },
+                                onOpenEntryDetail = { viewModel.openEntryDetail(it) },
+                                onUpsertEntry = { viewModel.upsertEntry(it) },
+                                onToggleFavorite = { viewModel.toggleFavorite(it) },
+                                onDeleteEntry = { viewModel.deleteEntry(it) },
+                                onGenerateInlinePassword = { cb -> viewModel.generateInlinePassword(cb) },
+                                onAddAttachment = { id, name, mime, bytes -> viewModel.addAttachment(id, name, mime, bytes) },
+                                onExportAttachment = { id, attId, cb -> viewModel.exportAttachment(id, attId, cb) },
+                                onDeleteAttachment = { id, attId -> viewModel.deleteAttachment(id, attId) },
+                                onAddPasskey = { id, rpId, rpName, userName, credId ->
+                                    viewModel.addPasskey(id, rpId, rpName, userName, credId)
                                 },
-                                onEnableBiometric = { pw ->
-                                    viewModel.verifyMasterPasswordForBiometric(pw) {
-                                        if (activity != null) {
-                                            BiometricVaultHelper.enrollWithBiometricPrompt(
-                                                activity = activity,
-                                                masterPassword = pw,
-                                                onSuccess = {
-                                                    viewModel.refreshBiometricState()
-                                                    viewModel.reportBanner(
-                                                        resContext.getString(R.string.banner_biometric_enabled),
-                                                    )
-                                                },
-                                                onError = { err -> viewModel.reportError(err) },
-                                            )
-                                        } else {
-                                            viewModel.reportError(
-                                                resContext.getString(R.string.err_biometric_host_unavailable),
-                                            )
-                                        }
-                                    }
-                                },
-                                onDisableBiometric = { viewModel.disableBiometricUnlock() },
-                                onOpenAutofillSettings = { showAutofillSettings = true },
-                                onRotateMasterPassword = { oldPw, newPw ->
-                                    viewModel.rotateMasterPassword(oldPw, newPw)
-                                },
-                                onLockVault = { viewModel.lock() },
+                                onDeletePasskey = { id, pkId -> viewModel.deletePasskey(id, pkId) },
+                                onShowCopied = { viewModel.reportBanner(copiedMsg) },
+                                onShowBanner = { viewModel.reportBanner(it) },
                             )
+
+                            AropassTab.AUTHENTICATOR -> AuthenticatorScreen(
+                                otpCards = state.otpCards,
+                                onScanQrClick = { showQrScannerDialog = true },
+                                onImportGoogleClick = { showGoogleImportDialog = true },
+                                onImportMsCsvClick = { showMsCsvDialog = true },
+                                onShowCopied = { viewModel.reportBanner(copiedMsg) },
+                            )
+
+                            AropassTab.SECURITY -> SecurityScreen(
+                                watchtower = state.watchtowerReport,
+                                generatedSecret = state.generatedSecret,
+                                onRefreshWatchtower = { viewModel.refreshWatchtower() },
+                                onGeneratePassword = { len, u, l, d, s, ex ->
+                                    viewModel.generatePassword(len, u, l, d, s, ex)
+                                },
+                                onGeneratePassphrase = { words, cap, num ->
+                                    viewModel.generatePassphrase(words, cap, num)
+                                },
+                                onShowCopied = { viewModel.reportBanner(copiedMsg) },
+                            )
+
+                            AropassTab.SETTINGS -> if (showAutofillSettings) {
+                                OtpAutofillSettingsScreen(
+                                    onBack = { showAutofillSettings = false },
+                                    onBanner = { viewModel.reportBanner(it) },
+                                )
+                            } else {
+                                SettingsScreen(
+                                    syncBackendLabel = state.syncBackendLabel,
+                                    cloudIdentity = state.cloudIdentity,
+                                    biometricAvailable = state.biometricAvailable,
+                                    biometricEnrolled = state.biometricEnrolled,
+                                    dynamicColorEnabled = state.dynamicColorEnabled,
+                                    liquidGlassEnabled = state.liquidGlassEnabled,
+                                    sharkMode = state.sharkMode,
+                                    sharkStyle = state.sharkStyle,
+                                    selectedLanguage = state.appLanguage,
+                                    onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
+                                    onToggleDynamicColor = { viewModel.setDynamicColorEnabled(it) },
+                                    onToggleLiquidGlass = { viewModel.setLiquidGlassEnabled(it) },
+                                    onSelectSharkMode = { viewModel.setSharkMode(it) },
+                                    onSelectSharkStyle = { viewModel.setSharkStyle(it) },
+                                    onToggleCloudSync = { enabled ->
+                                        viewModel.setCloudSyncOptIn(
+                                            enabled,
+                                            listOf(Build.MANUFACTURER, Build.MODEL, Build.BRAND),
+                                        )
+                                    },
+                                    onEnableBiometric = { pw ->
+                                        viewModel.verifyMasterPasswordForBiometric(pw) {
+                                            if (activity != null) {
+                                                BiometricVaultHelper.enrollWithBiometricPrompt(
+                                                    activity = activity,
+                                                    masterPassword = pw,
+                                                    onSuccess = {
+                                                        viewModel.refreshBiometricState()
+                                                        viewModel.reportBanner(
+                                                            resContext.getString(R.string.banner_biometric_enabled),
+                                                        )
+                                                    },
+                                                    onError = { err -> viewModel.reportError(err) },
+                                                )
+                                            } else {
+                                                viewModel.reportError(
+                                                    resContext.getString(R.string.err_biometric_host_unavailable),
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onDisableBiometric = { viewModel.disableBiometricUnlock() },
+                                    onImportBitwardenJson = { viewModel.importBitwardenJson(it) },
+                                    onImportKeepassXml = { viewModel.importKeepassXml(it) },
+                                    onImportKeepassKdbx = { bytes, pw -> viewModel.importKeepassKdbx(bytes, pw) },
+                                    onImport1password1pux = { viewModel.import1password1pux(it) },
+                                    onImport1passwordCsv = { viewModel.import1passwordCsv(it) },
+                                    onImportBrowserCsv = { viewModel.importBrowserCsv(it) },
+                                    onExportBitwardenJson = { cb -> viewModel.exportBitwardenJson(cb) },
+                                    onExportKeepassXml = { cb -> viewModel.exportKeepassXml(cb) },
+                                    onShowBanner = { viewModel.reportBanner(it) },
+                                    onOpenAutofillSettings = { showAutofillSettings = true },
+                                    onRotateMasterPassword = { oldPw, newPw ->
+                                        viewModel.rotateMasterPassword(oldPw, newPw)
+                                    },
+                                    onLockVault = { viewModel.lock() },
+                                )
+                            }
                         }
                     }
                 }

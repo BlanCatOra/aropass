@@ -27,11 +27,15 @@ import uniffi.aropass_ffi.FfiPassphraseOptions
 import uniffi.aropass_ffi.FfiPasswordGenOptions
 import uniffi.aropass_ffi.FfiVaultEntry
 import uniffi.aropass_ffi.FfiVaultEntryInput
+import uniffi.aropass_ffi.FfiVaultAttachment
+import uniffi.aropass_ffi.FfiPasskeyCredential
+import uniffi.aropass_ffi.FfiPasskeyInput
 import uniffi.aropass_ffi.FfiWatchtowerReport
 import uniffi.aropass_ffi.generateStrongPassphrase
 import uniffi.aropass_ffi.generateStrongPassword
 import java.io.File
 import java.util.UUID
+import android.util.Base64
 
 object AropassSessionHolder {
     val handle: AropassVaultHandle by lazy { AropassVaultHandle() }
@@ -109,6 +113,13 @@ data class VaultUiState(
     val searchQuery: String = "",
     val selectedTab: AropassTab = AropassTab.VAULT,
     val entries: List<FfiVaultEntry> = emptyList(),
+    val allEntries: List<FfiVaultEntry> = emptyList(),
+    val folders: List<String> = emptyList(),
+    val unfiledExists: Boolean = false,
+    val selectedFolder: String? = null,
+    val selectedEntryId: String? = null,
+    val selectedEntryAttachments: List<FfiVaultAttachment> = emptyList(),
+    val selectedEntryPasskeys: List<FfiPasskeyCredential> = emptyList(),
     val otpCards: List<FfiOtpCodeView> = emptyList(),
     val watchtowerReport: FfiWatchtowerReport? = null,
     val generatedSecret: FfiGeneratedSecret? = null,
@@ -384,6 +395,13 @@ class VaultViewModel : ViewModel() {
             it.copy(
                 unlocked = false,
                 entries = emptyList(),
+                allEntries = emptyList(),
+                folders = emptyList(),
+                selectedFolder = null,
+                unfiledExists = false,
+                selectedEntryId = null,
+                selectedEntryAttachments = emptyList(),
+                selectedEntryPasskeys = emptyList(),
                 otpCards = emptyList(),
                 watchtowerReport = null,
                 generatedSecret = null,
@@ -419,12 +437,135 @@ class VaultViewModel : ViewModel() {
             runCatching {
                 handle.deleteEntry(entryId)
             }.onSuccess {
+                if (_uiState.value.selectedEntryId == entryId) {
+                    _uiState.update {
+                        it.copy(
+                            selectedEntryId = null,
+                            selectedEntryAttachments = emptyList(),
+                            selectedEntryPasskeys = emptyList(),
+                        )
+                    }
+                }
                 refreshUnlockedData()
             }.onFailure { err ->
                 _uiState.update { it.copy(errorMessage = err.message) }
             }
         }
     }
+
+    fun selectFolder(folder: String?) {
+        _uiState.update { it.copy(selectedFolder = folder) }
+        viewModelScope.launch(Dispatchers.IO) {
+            refreshUnlockedData()
+        }
+    }
+
+    fun openEntryDetail(entryId: String?) {
+        if (entryId == null) {
+            _uiState.update { it.copy(selectedEntryId = null, selectedEntryAttachments = emptyList(), selectedEntryPasskeys = emptyList()) }
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { handle.listAttachments(entryId) to handle.listPasskeys(entryId) }
+                .onSuccess { (attachments, passkeys) -> _uiState.update { it.copy(selectedEntryId = entryId, selectedEntryAttachments = attachments, selectedEntryPasskeys = passkeys) } }
+                .onFailure { err -> _uiState.update { it.copy(errorMessage = err.message) } }
+        }
+    }
+
+    fun toggleFavorite(entry: FfiVaultEntry) = upsertEntry(FfiVaultEntryInput(entry.id, entry.title, entry.username, entry.password, entry.url, entry.notes, entry.otpauthUri, entry.folder, !entry.favorite))
+
+    fun addAttachment(entryId: String, filename: String, mimeType: String, bytes: ByteArray) {
+        if (bytes.size.toLong() > io.github.blancatora.aropass.ui.MAX_ANDROID_ATTACHMENT_BYTES) {
+            _uiState.update { it.copy(errorMessage = str(R.string.err_attachment_too_large)) }
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                handle.addAttachment(entryId, filename, mimeType, Base64.encodeToString(bytes, Base64.NO_WRAP))
+            }.onSuccess {
+                openEntryDetail(entryId)
+                refreshUnlockedData()
+                _uiState.update { it.copy(statusBanner = str(R.string.banner_attachment_added)) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = err.message) }
+            }
+        }
+    }
+
+    fun exportAttachment(entryId: String, attachmentId: String, onReady: (String, String, ByteArray) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { handle.getAttachment(entryId, attachmentId) }
+                .onSuccess { p ->
+                    val decoded = Base64.decode(p.dataBase64, Base64.DEFAULT)
+                    withContext(Dispatchers.Main) {
+                        onReady(p.attachment.filename, p.attachment.mimeType, decoded)
+                    }
+                }
+                .onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } }
+        }
+    }
+
+    fun deleteAttachment(entryId: String, attachmentId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { handle.deleteAttachment(entryId, attachmentId) }
+                .onSuccess {
+                    openEntryDetail(entryId)
+                    refreshUnlockedData()
+                    _uiState.update { it.copy(statusBanner = str(R.string.banner_attachment_deleted)) }
+                }
+                .onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } }
+        }
+    }
+
+    fun addPasskey(entryId: String, rpId: String, rpName: String, userName: String, credentialIdB64: String) {
+        if (rpId.isBlank() || credentialIdB64.isBlank()) {
+            _uiState.update { it.copy(errorMessage = str(R.string.err_passkey_required)) }
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                handle.addPasskey(
+                    entryId,
+                    FfiPasskeyInput(
+                        rpId = rpId.trim(),
+                        rpName = rpName.trim().ifEmpty { rpId.trim() },
+                        userHandleB64 = Base64.encodeToString(UUID.randomUUID().toString().toByteArray(), Base64.NO_WRAP),
+                        userName = userName.trim(),
+                        credentialIdB64 = credentialIdB64.trim(),
+                        privateKeyPkcs8B64 = "",
+                    ),
+                )
+            }.onSuccess {
+                openEntryDetail(entryId)
+                refreshUnlockedData()
+                _uiState.update { it.copy(statusBanner = str(R.string.banner_passkey_added)) }
+            }.onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } }
+        }
+    }
+
+    fun deletePasskey(entryId: String, passkeyId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { handle.deletePasskey(entryId, passkeyId) }
+                .onSuccess {
+                    openEntryDetail(entryId)
+                    refreshUnlockedData()
+                    _uiState.update { it.copy(statusBanner = str(R.string.banner_passkey_deleted)) }
+                }
+                .onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } }
+        }
+    }
+
+    fun generateInlinePassword(onGenerated: (String) -> Unit) { viewModelScope.launch(Dispatchers.IO) { runCatching { generateStrongPassword(FfiPasswordGenOptions(20u, true, true, true, true, true)).value }.onSuccess { value -> withContext(Dispatchers.Main) { onGenerated(value) } }.onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } } } }
+
+    private fun importResult(block: () -> UInt) { viewModelScope.launch(Dispatchers.IO) { runCatching(block).onSuccess { n -> refreshUnlockedData(); _uiState.update { it.copy(statusBanner = str(R.string.banner_imported_items, n.toInt())) } }.onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } } } }
+    fun importBitwardenJson(text: String) = importResult { handle.importBitwardenJson(text) }
+    fun importBrowserCsv(text: String) = importResult { handle.importBrowserCsv(text) }
+    fun importKeepassXml(text: String) = importResult { handle.importKeepassXml(text) }
+    fun importKeepassKdbx(bytes: ByteArray, password: String) = importResult { handle.importKeepassKdbx(Base64.encodeToString(bytes, Base64.NO_WRAP), password) }
+    fun import1password1pux(bytes: ByteArray) = importResult { handle.import1password1pux(Base64.encodeToString(bytes, Base64.NO_WRAP)) }
+    fun import1passwordCsv(text: String) = importResult { handle.import1passwordCsv(text) }
+    fun exportBitwardenJson(onReady: (String) -> Unit) { viewModelScope.launch(Dispatchers.IO) { runCatching { handle.exportBitwardenJson() }.onSuccess { value -> withContext(Dispatchers.Main) { onReady(value) } }.onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } } } }
+    fun exportKeepassXml(onReady: (String) -> Unit) { viewModelScope.launch(Dispatchers.IO) { runCatching { handle.exportKeepassXml() }.onSuccess { value -> withContext(Dispatchers.Main) { onReady(value) } }.onFailure { e -> _uiState.update { it.copy(errorMessage = e.message) } } } }
 
     fun importGoogleMigration(uri: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -497,7 +638,7 @@ class VaultViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             val nowSec = (System.currentTimeMillis() / 1000L).toULong()
             runCatching {
-                val entries = handle.listEntries(query)
+                val entries = io.github.blancatora.aropass.ui.filterVaultEntries(handle.listEntries(query), query, _uiState.value.selectedFolder)
                 val otps = handle.authenticatorCards(nowSec, query)
                 val cloud = handle.cloudIdentityStatus()
                 val watchtower = handle.runWatchtower()
@@ -616,13 +757,26 @@ class VaultViewModel : ViewModel() {
         val q = _uiState.value.searchQuery
         val nowSec = (System.currentTimeMillis() / 1000L).toULong()
         runCatching {
-            val entries = handle.listEntries(q)
+            val allEntries = handle.listEntries("")
+            val folders = handle.listFolders()
+            val selectedFolder = _uiState.value.selectedFolder?.takeIf { it.isEmpty() || it in folders }
+            val entries = io.github.blancatora.aropass.ui.filterVaultEntries(handle.listEntries(q), q, selectedFolder)
+            val selectedId = _uiState.value.selectedEntryId
+            val detailEntry = allEntries.firstOrNull { it.id == selectedId }
+            val attachments = if (detailEntry != null) handle.listAttachments(detailEntry.id) else emptyList()
+            val passkeys = if (detailEntry != null) handle.listPasskeys(detailEntry.id) else emptyList()
             val otps = handle.authenticatorCards(nowSec, q)
             val cloud = handle.cloudIdentityStatus()
             val watchtower = handle.runWatchtower()
             _uiState.update {
                 it.copy(
                     entries = entries,
+                    allEntries = allEntries,
+                    folders = folders,
+                    selectedFolder = selectedFolder,
+                    unfiledExists = io.github.blancatora.aropass.ui.hasUnfiledEntries(allEntries),
+                    selectedEntryAttachments = attachments,
+                    selectedEntryPasskeys = passkeys,
                     otpCards = otps,
                     cloudIdentity = cloud,
                     syncBackendLabel = str(
