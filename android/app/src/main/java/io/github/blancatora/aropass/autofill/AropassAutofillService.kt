@@ -1,6 +1,7 @@
 package io.github.blancatora.aropass.autofill
 
 import android.app.PendingIntent
+import android.app.assist.AssistStructure
 import android.content.Intent
 import android.os.Build
 import android.os.CancellationSignal
@@ -25,6 +26,7 @@ import io.github.blancatora.aropass.MainActivity
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.state.AropassSessionHolder
+import uniffi.aropass_ffi.FfiVaultEntryInput
 
 class AropassAutofillService : AutofillService() {
 
@@ -183,7 +185,51 @@ class AropassAutofillService : AutofillService() {
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
+        val structure = request.fillContexts.lastOrNull()?.structure
+        if (structure != null) {
+            val parsed = AutofillFieldHeuristics.extractForm(structure)
+            val values = collectAutofillValues(structure)
+            val password = parsed.passwordId?.let { values[it] }.orEmpty()
+            val username = parsed.usernameId?.let { values[it] }.orEmpty()
+            val handle = AropassSessionHolder.handle
+            val unlocked = runCatching { handle.isUnlocked() }.getOrDefault(false)
+            if (unlocked && password.isNotEmpty()) {
+                val title = parsed.webDomain ?: parsed.packageName ?: "Aropass"
+                val url = parsed.webDomain?.let { "https://$it" }
+                runCatching {
+                    handle.upsertEntry(
+                        FfiVaultEntryInput(
+                            id = null,
+                            title = title,
+                            username = username,
+                            password = password,
+                            url = url.orEmpty(),
+                            notes = "",
+                            otpauthUri = "",
+                            folder = "",
+                            favorite = false,
+                        ),
+                    )
+                }
+            }
+        }
         callback.onSuccess()
+    }
+
+    private fun collectAutofillValues(structure: AssistStructure): Map<AutofillId, String> {
+        val out = mutableMapOf<AutofillId, String>()
+        fun visit(node: AssistStructure.ViewNode) {
+            val id = node.autofillId
+            val value = node.autofillValue?.textValue?.toString()
+            if (id != null && !value.isNullOrEmpty()) out[id] = value
+            for (index in 0 until node.childCount) {
+                visit(node.getChildAt(index))
+            }
+        }
+        for (index in 0 until structure.windowNodeCount) {
+            visit(structure.getWindowNodeAt(index).rootViewNode)
+        }
+        return out
     }
 
     private fun buildMenuView(label: String): RemoteViews =
