@@ -30,6 +30,8 @@ pub enum FfiError {
     InvalidInput(String),
     #[error("internal lock state unavailable")]
     LockPoisoned,
+    #[error("import/export error: {0}")]
+    ImportExport(String),
 }
 
 /// Decrypted vault item surfaced to Kotlin UI lists and editors.
@@ -46,6 +48,49 @@ pub struct FfiVaultEntry {
     pub folder: Option<String>,
     pub favorite: bool,
     pub updated_at_ms: u64,
+    pub attachment_count: u32,
+    pub passkey_count: u32,
+}
+
+/// Attachment metadata (the payload is fetched separately on demand).
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiVaultAttachment {
+    pub id: String,
+    pub filename: String,
+    pub mime_type: String,
+    pub size_bytes: u64,
+    pub updated_at_ms: u64,
+}
+
+/// Attachment metadata plus its Base64-encoded payload.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiAttachmentPayload {
+    pub attachment: FfiVaultAttachment,
+    pub data_base64: String,
+}
+
+/// Stored passkey credential metadata (private key material never crosses the boundary).
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiPasskeyCredential {
+    pub id: String,
+    pub rp_id: String,
+    pub rp_name: String,
+    pub user_handle_b64: String,
+    pub user_name: String,
+    pub credential_id_b64: String,
+    pub sign_count: u32,
+    pub created_at_ms: u64,
+}
+
+/// New passkey credential payload supplied by the mobile UI.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiPasskeyInput {
+    pub rp_id: String,
+    pub rp_name: String,
+    pub user_handle_b64: String,
+    pub user_name: String,
+    pub credential_id_b64: String,
+    pub private_key_pkcs8_b64: String,
 }
 
 /// Input payload when creating or updating a vault item from Android Compose.
@@ -195,6 +240,94 @@ impl AropassVaultHandle {
 
     pub fn delete_entry(&self, entry_id: String) -> Result<(), FfiError> {
         self.controller.delete_entry(&entry_id)
+    }
+
+    pub fn list_folders(&self) -> Result<Vec<String>, FfiError> {
+        self.controller.list_folders()
+    }
+
+    pub fn rename_folder(&self, old_name: String, new_name: String) -> Result<u32, FfiError> {
+        self.controller.rename_folder(&old_name, &new_name)
+    }
+
+    pub fn delete_folder(&self, folder_name: String) -> Result<u32, FfiError> {
+        self.controller.delete_folder(&folder_name)
+    }
+
+    pub fn list_attachments(&self, entry_id: String) -> Result<Vec<FfiVaultAttachment>, FfiError> {
+        self.controller.list_attachments(&entry_id)
+    }
+
+    pub fn get_attachment(
+        &self,
+        entry_id: String,
+        attachment_id: String,
+    ) -> Result<FfiAttachmentPayload, FfiError> {
+        self.controller.get_attachment(&entry_id, &attachment_id)
+    }
+
+    pub fn add_attachment(
+        &self,
+        entry_id: String,
+        filename: String,
+        mime_type: String,
+        data_base64: String,
+    ) -> Result<FfiVaultAttachment, FfiError> {
+        self.controller
+            .add_attachment(&entry_id, &filename, &mime_type, &data_base64)
+    }
+
+    pub fn delete_attachment(
+        &self,
+        entry_id: String,
+        attachment_id: String,
+    ) -> Result<(), FfiError> {
+        self.controller.delete_attachment(&entry_id, &attachment_id)
+    }
+
+    pub fn list_passkeys(&self, entry_id: String) -> Result<Vec<FfiPasskeyCredential>, FfiError> {
+        self.controller.list_passkeys(&entry_id)
+    }
+
+    pub fn add_passkey(
+        &self,
+        entry_id: String,
+        input: FfiPasskeyInput,
+    ) -> Result<FfiPasskeyCredential, FfiError> {
+        self.controller.add_passkey(&entry_id, input)
+    }
+
+    pub fn delete_passkey(
+        &self,
+        entry_id: String,
+        passkey_id: String,
+    ) -> Result<(), FfiError> {
+        self.controller.delete_passkey(&entry_id, &passkey_id)
+    }
+
+    pub fn import_keepass_xml(&self, xml_text: String) -> Result<u32, FfiError> {
+        self.controller.import_keepass_xml(&xml_text)
+    }
+
+    pub fn export_keepass_xml(&self) -> Result<String, FfiError> {
+        self.controller.export_keepass_xml()
+    }
+
+    pub fn import_keepass_kdbx(
+        &self,
+        data_base64: String,
+        master_password: String,
+    ) -> Result<u32, FfiError> {
+        self.controller
+            .import_keepass_kdbx(&data_base64, &master_password)
+    }
+
+    pub fn import_1password_1pux(&self, data_base64: String) -> Result<u32, FfiError> {
+        self.controller.import_1password_1pux(&data_base64)
+    }
+
+    pub fn import_1password_csv(&self, csv_text: String) -> Result<u32, FfiError> {
+        self.controller.import_1password_csv(&csv_text)
     }
 
     pub fn authenticator_cards(
@@ -539,6 +672,268 @@ mod tests {
             }),
             Err(FfiError::InvalidInput(_))
         ));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn folders_attachments_passkeys_and_portability_importers_via_ffi_handle() {
+        use base64::Engine as _;
+        use base64::engine::general_purpose::STANDARD as B64;
+
+        let (dir, file) = temp_vault_path("stage3a");
+        let path_str = file.to_string_lossy().into_owned();
+
+        let handle = AropassVaultHandle::new();
+        handle
+            .controller
+            .create_new_vault_with_kdf(
+                &path_str,
+                "master-pass-2026!",
+                KdfParams {
+                    memory_kib: 1024,
+                    iterations: 1,
+                    parallelism: 1,
+                },
+            )
+            .unwrap();
+
+        // --- Folders -------------------------------------------------------
+        let work_a = handle
+            .upsert_entry(FfiVaultEntryInput {
+                id: None,
+                title: "Work A".to_owned(),
+                username: "a".to_owned(),
+                password: "pw-a".to_owned(),
+                url: None,
+                notes: String::new(),
+                otpauth_uri: None,
+                folder: Some("Work".to_owned()),
+                favorite: false,
+            })
+            .unwrap();
+        let work_b = handle
+            .upsert_entry(FfiVaultEntryInput {
+                id: None,
+                title: "Work B".to_owned(),
+                username: "b".to_owned(),
+                password: "pw-b".to_owned(),
+                url: None,
+                notes: String::new(),
+                otpauth_uri: None,
+                folder: Some(" Work ".to_owned()),
+                favorite: false,
+            })
+            .unwrap();
+        let personal = handle
+            .upsert_entry(FfiVaultEntryInput {
+                id: None,
+                title: "Personal".to_owned(),
+                username: "c".to_owned(),
+                password: "pw-c".to_owned(),
+                url: None,
+                notes: String::new(),
+                otpauth_uri: None,
+                folder: Some("Personal".to_owned()),
+                favorite: false,
+            })
+            .unwrap();
+
+        assert_eq!(
+            handle.list_folders().unwrap(),
+            vec!["Personal".to_owned(), "Work".to_owned()]
+        );
+        assert_eq!(handle.rename_folder("Work".to_owned(), "Office".to_owned()).unwrap(), 2);
+        assert_eq!(
+            handle.list_entries("Work B".to_owned()).unwrap()[0]
+                .folder
+                .as_deref(),
+            Some("Office")
+        );
+        assert!(work_b.id != work_a.id);
+        assert_eq!(
+            handle.list_folders().unwrap(),
+            vec!["Office".to_owned(), "Personal".to_owned()]
+        );
+        assert_eq!(handle.delete_folder("Office".to_owned()).unwrap(), 2);
+        assert_eq!(handle.list_folders().unwrap(), vec!["Personal".to_owned()]);
+        assert_eq!(handle.rename_folder("Missing".to_owned(), "Nope".to_owned()).unwrap(), 0);
+
+        // --- Attachments ---------------------------------------------------
+        let attachment = handle
+            .add_attachment(
+                work_a.id.clone(),
+                "notes.txt".to_owned(),
+                "text/plain".to_owned(),
+                B64.encode(b"hello world"),
+            )
+            .unwrap();
+        assert_eq!(attachment.filename, "notes.txt");
+        assert_eq!(attachment.size_bytes, 11);
+        assert_eq!(handle.list_attachments(work_a.id.clone()).unwrap().len(), 1);
+        let payload = handle
+            .get_attachment(work_a.id.clone(), attachment.id.clone())
+            .unwrap();
+        assert_eq!(payload.data_base64, B64.encode(b"hello world"));
+        assert_eq!(
+            handle.list_entries("Work A".to_owned()).unwrap()[0].attachment_count,
+            1
+        );
+
+        // Editing the entry must NOT drop the attachment.
+        let edited = handle
+            .upsert_entry(FfiVaultEntryInput {
+                id: Some(work_a.id.clone()),
+                title: "Work A".to_owned(),
+                username: "a".to_owned(),
+                password: "rotated-pw-a".to_owned(),
+                url: Some("https://work.example.com".to_owned()),
+                notes: String::new(),
+                otpauth_uri: None,
+                folder: Some("Work".to_owned()),
+                favorite: true,
+            })
+            .unwrap();
+        assert_eq!(edited.attachment_count, 1);
+        assert_eq!(edited.password, "rotated-pw-a");
+        assert_eq!(handle.list_attachments(work_a.id.clone()).unwrap().len(), 1);
+
+        // Oversized payload is rejected, not silently truncated.
+        assert!(matches!(
+            handle.add_attachment(
+                work_a.id.clone(),
+                "big.bin".to_owned(),
+                "application/octet-stream".to_owned(),
+                B64.encode(vec![0_u8; aropass_core::MAX_ATTACHMENT_BYTES + 1]),
+            ),
+            Err(FfiError::ImportExport(_))
+        ));
+        assert!(matches!(
+            handle.add_attachment(
+                "missing-entry".to_owned(),
+                "x.bin".to_owned(),
+                "application/octet-stream".to_owned(),
+                B64.encode(b"x"),
+            ),
+            Err(FfiError::EntryNotFound(_))
+        ));
+
+        handle
+            .delete_attachment(work_a.id.clone(), attachment.id.clone())
+            .unwrap();
+        assert!(handle.list_attachments(work_a.id.clone()).unwrap().is_empty());
+        assert!(matches!(
+            handle.delete_attachment(work_a.id.clone(), attachment.id.clone()),
+            Err(FfiError::EntryNotFound(_))
+        ));
+
+        // --- Passkeys ------------------------------------------------------
+        let passkey = handle
+            .add_passkey(
+                personal.id.clone(),
+                FfiPasskeyInput {
+                    rp_id: "GitHub.com".to_owned(),
+                    rp_name: "GitHub".to_owned(),
+                    user_handle_b64: B64.encode(b"user-handle"),
+                    user_name: "octocat".to_owned(),
+                    credential_id_b64: B64.encode(b"credential-id"),
+                    private_key_pkcs8_b64: B64.encode(b"pkcs8-key"),
+                },
+            )
+            .unwrap();
+        assert_eq!(passkey.rp_id, "github.com");
+        assert_eq!(passkey.sign_count, 0);
+        assert_eq!(handle.list_passkeys(personal.id.clone()).unwrap().len(), 1);
+        assert_eq!(
+            handle.list_entries("Personal".to_owned()).unwrap()[0].passkey_count,
+            1
+        );
+
+        // Editing must NOT drop the passkey either.
+        let personal_edited = handle
+            .upsert_entry(FfiVaultEntryInput {
+                id: Some(personal.id.clone()),
+                title: "Personal".to_owned(),
+                username: "c".to_owned(),
+                password: "pw-c2".to_owned(),
+                url: None,
+                notes: "note".to_owned(),
+                otpauth_uri: None,
+                folder: Some("Personal".to_owned()),
+                favorite: false,
+            })
+            .unwrap();
+        assert_eq!(personal_edited.passkey_count, 1);
+
+        assert!(matches!(
+            handle.add_passkey(
+                personal.id.clone(),
+                FfiPasskeyInput {
+                    rp_id: "   ".to_owned(),
+                    rp_name: String::new(),
+                    user_handle_b64: String::new(),
+                    user_name: String::new(),
+                    credential_id_b64: "Yw==".to_owned(),
+                    private_key_pkcs8_b64: "aw==".to_owned(),
+                },
+            ),
+            Err(FfiError::InvalidInput(_))
+        ));
+
+        // Removing the passkey works.
+        handle
+            .delete_passkey(personal.id.clone(), passkey.id.clone())
+            .unwrap();
+        assert!(handle.list_passkeys(personal.id.clone()).unwrap().is_empty());
+        assert!(matches!(
+            handle.delete_passkey(personal.id.clone(), passkey.id.clone()),
+            Err(FfiError::EntryNotFound(_))
+        ));
+
+        // --- Portability importers ----------------------------------------
+        let exported_xml = handle.export_keepass_xml().unwrap();
+        assert!(exported_xml.contains("Work A"));
+        assert!(exported_xml.contains("Personal"));
+        let reimported = handle.import_keepass_xml(exported_xml.clone()).unwrap();
+        assert!(reimported >= 3);
+        assert!(handle.list_folders().unwrap().contains(&"Personal".to_owned()));
+        // KeePass XML carries no passkey material, and re-importing an entry
+        // with the same UUID replaces it.
+        assert_eq!(
+            handle.list_entries("Work A".to_owned()).unwrap()[0].passkey_count,
+            0
+        );
+
+        let csv = "Title,Url,Username,Password,OTPAuth,Notes,Vault\n\
+OnePasswordItem,https://example.org,alice,secret,GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ,note,Imported\n";
+        assert_eq!(handle.import_1password_csv(csv.to_owned()).unwrap(), 1);
+        assert!(
+            handle
+                .list_entries("OnePasswordItem".to_owned())
+                .unwrap()
+                .iter()
+                .any(|e| e.has_otp)
+        );
+
+        // The 1PUX importer must fail cleanly (not panic) on a non-archive.
+        assert!(matches!(
+            handle.import_1password_1pux(B64.encode(b"not a zip archive")),
+            Err(FfiError::ImportExport(_))
+        ));
+        // Same for KDBX with a wrong password / non-database payload.
+        assert!(matches!(
+            handle.import_keepass_kdbx(B64.encode(b"not a kdbx file"), "pw".to_owned()),
+            Err(FfiError::ImportExport(_))
+        ));
+        assert!(matches!(
+            handle.import_keepass_kdbx("!!!not base64!!!".to_owned(), "pw".to_owned()),
+            Err(FfiError::InvalidInput(_))
+        ));
+
+        handle.lock().unwrap();
+        handle.unlock(path_str, "master-pass-2026!".to_owned()).unwrap();
+        assert!(handle.list_folders().unwrap().contains(&"Imported".to_owned()));
+        assert_eq!(handle.list_entries("Work A".to_owned()).unwrap().len(), 1);
 
         let _ = fs::remove_dir_all(&dir);
     }

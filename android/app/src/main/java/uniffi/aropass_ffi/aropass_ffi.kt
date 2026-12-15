@@ -764,6 +764,36 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -787,13 +817,23 @@ fun uniffi_aropass_ffi_checksum_func_parse_otpauth_preview(
 ): Short
 fun uniffi_aropass_ffi_checksum_func_validate_otpauth_uri(
 ): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_add_attachment(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_add_passkey(
+): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_authenticator_cards(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_cloud_identity_status(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_create_new_vault(
 ): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_attachment(
+): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_entry(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_folder(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_passkey(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_disable_cloud_identity(
 ): Short
@@ -801,23 +841,43 @@ fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_export_bitwarden_json(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_export_google_migration_uri(
 ): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_export_keepass_xml(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_get_attachment(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_1password_1pux(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_1password_csv(
+): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_bitwarden_json(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_browser_csv(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_google_migration_uri(
 ): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_keepass_kdbx(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_keepass_xml(
+): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_microsoft_csv(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_is_unlocked(
 ): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_attachments(
+): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_entries(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_folders(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_passkeys(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_lock(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_match_autofill_candidates(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_opt_in_cloud_identity(
+): Short
+fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_rename_folder(
 ): Short
 fun uniffi_aropass_ffi_checksum_method_aropassvaulthandle_rotate_master_password(
 ): Short
@@ -884,13 +944,23 @@ fun uniffi_aropass_ffi_fn_free_aropassvaulthandle(`ptr`: Pointer,uniffi_out_err:
 ): Unit
 fun uniffi_aropass_ffi_fn_constructor_aropassvaulthandle_new(uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_add_attachment(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,`filename`: RustBuffer.ByValue,`mimeType`: RustBuffer.ByValue,`dataBase64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_add_passkey(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_authenticator_cards(`ptr`: Pointer,`unixTimestamp`: Long,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_cloud_identity_status(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_create_new_vault(`ptr`: Pointer,`path`: RustBuffer.ByValue,`masterPassword`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_attachment(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,`attachmentId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_entry(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_folder(`ptr`: Pointer,`folderName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_passkey(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,`passkeyId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_disable_cloud_identity(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -898,17 +968,35 @@ fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_export_bitwarden_json(`ptr`:
 ): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_export_google_migration_uri(`ptr`: Pointer,`batchId`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_export_keepass_xml(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_get_attachment(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,`attachmentId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_1password_1pux(`ptr`: Pointer,`dataBase64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_1password_csv(`ptr`: Pointer,`csvText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_bitwarden_json(`ptr`: Pointer,`jsonText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_browser_csv(`ptr`: Pointer,`csvText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_google_migration_uri(`ptr`: Pointer,`uri`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_keepass_kdbx(`ptr`: Pointer,`dataBase64`: RustBuffer.ByValue,`masterPassword`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_keepass_xml(`ptr`: Pointer,`xmlText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_microsoft_csv(`ptr`: Pointer,`csvText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_is_unlocked(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_attachments(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_entries(`ptr`: Pointer,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_folders(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_passkeys(`ptr`: Pointer,`entryId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_lock(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -916,6 +1004,8 @@ fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_match_autofill_candidates(`p
 ): RustBuffer.ByValue
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_opt_in_cloud_identity(`ptr`: Pointer,`accountUuid`: RustBuffer.ByValue,`deviceSignals`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_rename_folder(`ptr`: Pointer,`oldName`: RustBuffer.ByValue,`newName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_rotate_master_password(`ptr`: Pointer,`oldPassword`: RustBuffer.ByValue,`newPassword`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_aropass_ffi_fn_method_aropassvaulthandle_run_watchtower(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1070,6 +1160,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_aropass_ffi_checksum_func_validate_otpauth_uri() != 46315.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_add_attachment() != 18701.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_add_passkey() != 12688.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_authenticator_cards() != 36021.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1079,7 +1175,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_create_new_vault() != 51718.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_attachment() != 16646.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_entry() != 60810.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_folder() != 14170.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_delete_passkey() != 62063.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_disable_cloud_identity() != 6356.toShort()) {
@@ -1091,6 +1196,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_export_google_migration_uri() != 3248.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_export_keepass_xml() != 24134.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_get_attachment() != 224.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_1password_1pux() != 43519.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_1password_csv() != 25654.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_bitwarden_json() != 20826.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1100,13 +1217,28 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_google_migration_uri() != 31561.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_keepass_kdbx() != 47854.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_keepass_xml() != 45534.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_import_microsoft_csv() != 57864.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_is_unlocked() != 38147.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_attachments() != 56444.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_entries() != 61401.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_folders() != 12855.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_list_passkeys() != 58153.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_lock() != 38888.toShort()) {
@@ -1116,6 +1248,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_opt_in_cloud_identity() != 60645.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_rename_folder() != 3274.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_aropass_ffi_checksum_method_aropassvaulthandle_rotate_master_password() != 53218.toShort()) {
@@ -1575,13 +1710,23 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
  */
 public interface AropassVaultHandleInterface {
     
+    fun `addAttachment`(`entryId`: kotlin.String, `filename`: kotlin.String, `mimeType`: kotlin.String, `dataBase64`: kotlin.String): FfiVaultAttachment
+    
+    fun `addPasskey`(`entryId`: kotlin.String, `input`: FfiPasskeyInput): FfiPasskeyCredential
+    
     fun `authenticatorCards`(`unixTimestamp`: kotlin.ULong, `query`: kotlin.String): List<FfiOtpCodeView>
     
     fun `cloudIdentityStatus`(): FfiCloudIdentityStatus
     
     fun `createNewVault`(`path`: kotlin.String, `masterPassword`: kotlin.String)
     
+    fun `deleteAttachment`(`entryId`: kotlin.String, `attachmentId`: kotlin.String)
+    
     fun `deleteEntry`(`entryId`: kotlin.String)
+    
+    fun `deleteFolder`(`folderName`: kotlin.String): kotlin.UInt
+    
+    fun `deletePasskey`(`entryId`: kotlin.String, `passkeyId`: kotlin.String)
     
     fun `disableCloudIdentity`(): FfiCloudIdentityStatus
     
@@ -1589,23 +1734,43 @@ public interface AropassVaultHandleInterface {
     
     fun `exportGoogleMigrationUri`(`batchId`: kotlin.Int): kotlin.String
     
+    fun `exportKeepassXml`(): kotlin.String
+    
+    fun `getAttachment`(`entryId`: kotlin.String, `attachmentId`: kotlin.String): FfiAttachmentPayload
+    
+    fun `import1password1pux`(`dataBase64`: kotlin.String): kotlin.UInt
+    
+    fun `import1passwordCsv`(`csvText`: kotlin.String): kotlin.UInt
+    
     fun `importBitwardenJson`(`jsonText`: kotlin.String): kotlin.UInt
     
     fun `importBrowserCsv`(`csvText`: kotlin.String): kotlin.UInt
     
     fun `importGoogleMigrationUri`(`uri`: kotlin.String): kotlin.UInt
     
+    fun `importKeepassKdbx`(`dataBase64`: kotlin.String, `masterPassword`: kotlin.String): kotlin.UInt
+    
+    fun `importKeepassXml`(`xmlText`: kotlin.String): kotlin.UInt
+    
     fun `importMicrosoftCsv`(`csvText`: kotlin.String): kotlin.UInt
     
     fun `isUnlocked`(): kotlin.Boolean
     
+    fun `listAttachments`(`entryId`: kotlin.String): List<FfiVaultAttachment>
+    
     fun `listEntries`(`query`: kotlin.String): List<FfiVaultEntry>
+    
+    fun `listFolders`(): List<kotlin.String>
+    
+    fun `listPasskeys`(`entryId`: kotlin.String): List<FfiPasskeyCredential>
     
     fun `lock`()
     
     fun `matchAutofillCandidates`(`domainOrPackage`: kotlin.String): List<FfiAutofillCandidate>
     
     fun `optInCloudIdentity`(`accountUuid`: kotlin.String, `deviceSignals`: List<kotlin.String>): FfiCloudIdentityStatus
+    
+    fun `renameFolder`(`oldName`: kotlin.String, `newName`: kotlin.String): kotlin.UInt
     
     fun `rotateMasterPassword`(`oldPassword`: kotlin.String, `newPassword`: kotlin.String)
     
@@ -1711,6 +1876,32 @@ open class AropassVaultHandle: Disposable, AutoCloseable, AropassVaultHandleInte
     }
 
     
+    @Throws(FfiException::class)override fun `addAttachment`(`entryId`: kotlin.String, `filename`: kotlin.String, `mimeType`: kotlin.String, `dataBase64`: kotlin.String): FfiVaultAttachment {
+            return FfiConverterTypeFfiVaultAttachment.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_add_attachment(
+        it, FfiConverterString.lower(`entryId`),FfiConverterString.lower(`filename`),FfiConverterString.lower(`mimeType`),FfiConverterString.lower(`dataBase64`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `addPasskey`(`entryId`: kotlin.String, `input`: FfiPasskeyInput): FfiPasskeyCredential {
+            return FfiConverterTypeFfiPasskeyCredential.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_add_passkey(
+        it, FfiConverterString.lower(`entryId`),FfiConverterTypeFfiPasskeyInput.lower(`input`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `authenticatorCards`(`unixTimestamp`: kotlin.ULong, `query`: kotlin.String): List<FfiOtpCodeView> {
             return FfiConverterSequenceTypeFfiOtpCodeView.lift(
     callWithPointer {
@@ -1749,12 +1940,49 @@ open class AropassVaultHandle: Disposable, AutoCloseable, AropassVaultHandleInte
     
 
     
+    @Throws(FfiException::class)override fun `deleteAttachment`(`entryId`: kotlin.String, `attachmentId`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_attachment(
+        it, FfiConverterString.lower(`entryId`),FfiConverterString.lower(`attachmentId`),_status)
+}
+    }
+    
+    
+
+    
     @Throws(FfiException::class)override fun `deleteEntry`(`entryId`: kotlin.String)
         = 
     callWithPointer {
     uniffiRustCallWithError(FfiException) { _status ->
     UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_entry(
         it, FfiConverterString.lower(`entryId`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(FfiException::class)override fun `deleteFolder`(`folderName`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_folder(
+        it, FfiConverterString.lower(`folderName`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `deletePasskey`(`entryId`: kotlin.String, `passkeyId`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_delete_passkey(
+        it, FfiConverterString.lower(`entryId`),FfiConverterString.lower(`passkeyId`),_status)
 }
     }
     
@@ -1793,6 +2021,58 @@ open class AropassVaultHandle: Disposable, AutoCloseable, AropassVaultHandleInte
     uniffiRustCallWithError(FfiException) { _status ->
     UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_export_google_migration_uri(
         it, FfiConverterInt.lower(`batchId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `exportKeepassXml`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_export_keepass_xml(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `getAttachment`(`entryId`: kotlin.String, `attachmentId`: kotlin.String): FfiAttachmentPayload {
+            return FfiConverterTypeFfiAttachmentPayload.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_get_attachment(
+        it, FfiConverterString.lower(`entryId`),FfiConverterString.lower(`attachmentId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `import1password1pux`(`dataBase64`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_1password_1pux(
+        it, FfiConverterString.lower(`dataBase64`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `import1passwordCsv`(`csvText`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_1password_csv(
+        it, FfiConverterString.lower(`csvText`),_status)
 }
     }
     )
@@ -1839,6 +2119,32 @@ open class AropassVaultHandle: Disposable, AutoCloseable, AropassVaultHandleInte
     
 
     
+    @Throws(FfiException::class)override fun `importKeepassKdbx`(`dataBase64`: kotlin.String, `masterPassword`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_keepass_kdbx(
+        it, FfiConverterString.lower(`dataBase64`),FfiConverterString.lower(`masterPassword`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `importKeepassXml`(`xmlText`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_import_keepass_xml(
+        it, FfiConverterString.lower(`xmlText`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `importMicrosoftCsv`(`csvText`: kotlin.String): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithPointer {
@@ -1865,12 +2171,51 @@ open class AropassVaultHandle: Disposable, AutoCloseable, AropassVaultHandleInte
     
 
     
+    @Throws(FfiException::class)override fun `listAttachments`(`entryId`: kotlin.String): List<FfiVaultAttachment> {
+            return FfiConverterSequenceTypeFfiVaultAttachment.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_attachments(
+        it, FfiConverterString.lower(`entryId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `listEntries`(`query`: kotlin.String): List<FfiVaultEntry> {
             return FfiConverterSequenceTypeFfiVaultEntry.lift(
     callWithPointer {
     uniffiRustCallWithError(FfiException) { _status ->
     UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_entries(
         it, FfiConverterString.lower(`query`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `listFolders`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_folders(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `listPasskeys`(`entryId`: kotlin.String): List<FfiPasskeyCredential> {
+            return FfiConverterSequenceTypeFfiPasskeyCredential.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_list_passkeys(
+        it, FfiConverterString.lower(`entryId`),_status)
 }
     }
     )
@@ -1909,6 +2254,19 @@ open class AropassVaultHandle: Disposable, AutoCloseable, AropassVaultHandleInte
     uniffiRustCallWithError(FfiException) { _status ->
     UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_opt_in_cloud_identity(
         it, FfiConverterString.lower(`accountUuid`),FfiConverterSequenceString.lower(`deviceSignals`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `renameFolder`(`oldName`: kotlin.String, `newName`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_aropass_ffi_fn_method_aropassvaulthandle_rename_folder(
+        it, FfiConverterString.lower(`oldName`),FfiConverterString.lower(`newName`),_status)
 }
     }
     )
@@ -1998,6 +2356,41 @@ public object FfiConverterTypeAropassVaultHandle: FfiConverter<AropassVaultHandl
         // The Rust code always expects pointers written as 8 bytes,
         // and will fail to compile if they don't fit.
         buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+
+/**
+ * Attachment metadata plus its Base64-encoded payload.
+ */
+data class FfiAttachmentPayload (
+    var `attachment`: FfiVaultAttachment, 
+    var `dataBase64`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiAttachmentPayload: FfiConverterRustBuffer<FfiAttachmentPayload> {
+    override fun read(buf: ByteBuffer): FfiAttachmentPayload {
+        return FfiAttachmentPayload(
+            FfiConverterTypeFfiVaultAttachment.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiAttachmentPayload) = (
+            FfiConverterTypeFfiVaultAttachment.allocationSize(value.`attachment`) +
+            FfiConverterString.allocationSize(value.`dataBase64`)
+    )
+
+    override fun write(value: FfiAttachmentPayload, buf: ByteBuffer) {
+            FfiConverterTypeFfiVaultAttachment.write(value.`attachment`, buf)
+            FfiConverterString.write(value.`dataBase64`, buf)
     }
 }
 
@@ -2227,6 +2620,116 @@ public object FfiConverterTypeFfiOtpCodeView: FfiConverterRustBuffer<FfiOtpCodeV
 
 
 /**
+ * Stored passkey credential metadata (private key material never crosses the boundary).
+ */
+data class FfiPasskeyCredential (
+    var `id`: kotlin.String, 
+    var `rpId`: kotlin.String, 
+    var `rpName`: kotlin.String, 
+    var `userHandleB64`: kotlin.String, 
+    var `userName`: kotlin.String, 
+    var `credentialIdB64`: kotlin.String, 
+    var `signCount`: kotlin.UInt, 
+    var `createdAtMs`: kotlin.ULong
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPasskeyCredential: FfiConverterRustBuffer<FfiPasskeyCredential> {
+    override fun read(buf: ByteBuffer): FfiPasskeyCredential {
+        return FfiPasskeyCredential(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPasskeyCredential) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`rpId`) +
+            FfiConverterString.allocationSize(value.`rpName`) +
+            FfiConverterString.allocationSize(value.`userHandleB64`) +
+            FfiConverterString.allocationSize(value.`userName`) +
+            FfiConverterString.allocationSize(value.`credentialIdB64`) +
+            FfiConverterUInt.allocationSize(value.`signCount`) +
+            FfiConverterULong.allocationSize(value.`createdAtMs`)
+    )
+
+    override fun write(value: FfiPasskeyCredential, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`rpId`, buf)
+            FfiConverterString.write(value.`rpName`, buf)
+            FfiConverterString.write(value.`userHandleB64`, buf)
+            FfiConverterString.write(value.`userName`, buf)
+            FfiConverterString.write(value.`credentialIdB64`, buf)
+            FfiConverterUInt.write(value.`signCount`, buf)
+            FfiConverterULong.write(value.`createdAtMs`, buf)
+    }
+}
+
+
+
+/**
+ * New passkey credential payload supplied by the mobile UI.
+ */
+data class FfiPasskeyInput (
+    var `rpId`: kotlin.String, 
+    var `rpName`: kotlin.String, 
+    var `userHandleB64`: kotlin.String, 
+    var `userName`: kotlin.String, 
+    var `credentialIdB64`: kotlin.String, 
+    var `privateKeyPkcs8B64`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPasskeyInput: FfiConverterRustBuffer<FfiPasskeyInput> {
+    override fun read(buf: ByteBuffer): FfiPasskeyInput {
+        return FfiPasskeyInput(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPasskeyInput) = (
+            FfiConverterString.allocationSize(value.`rpId`) +
+            FfiConverterString.allocationSize(value.`rpName`) +
+            FfiConverterString.allocationSize(value.`userHandleB64`) +
+            FfiConverterString.allocationSize(value.`userName`) +
+            FfiConverterString.allocationSize(value.`credentialIdB64`) +
+            FfiConverterString.allocationSize(value.`privateKeyPkcs8B64`)
+    )
+
+    override fun write(value: FfiPasskeyInput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`rpId`, buf)
+            FfiConverterString.write(value.`rpName`, buf)
+            FfiConverterString.write(value.`userHandleB64`, buf)
+            FfiConverterString.write(value.`userName`, buf)
+            FfiConverterString.write(value.`credentialIdB64`, buf)
+            FfiConverterString.write(value.`privateKeyPkcs8B64`, buf)
+    }
+}
+
+
+
+/**
  * Options for generating a cryptographically random passphrase.
  */
 data class FfiPassphraseOptions (
@@ -2356,6 +2859,53 @@ public object FfiConverterTypeFfiReusedPasswordGroup: FfiConverterRustBuffer<Ffi
 
 
 /**
+ * Attachment metadata (the payload is fetched separately on demand).
+ */
+data class FfiVaultAttachment (
+    var `id`: kotlin.String, 
+    var `filename`: kotlin.String, 
+    var `mimeType`: kotlin.String, 
+    var `sizeBytes`: kotlin.ULong, 
+    var `updatedAtMs`: kotlin.ULong
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVaultAttachment: FfiConverterRustBuffer<FfiVaultAttachment> {
+    override fun read(buf: ByteBuffer): FfiVaultAttachment {
+        return FfiVaultAttachment(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVaultAttachment) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`filename`) +
+            FfiConverterString.allocationSize(value.`mimeType`) +
+            FfiConverterULong.allocationSize(value.`sizeBytes`) +
+            FfiConverterULong.allocationSize(value.`updatedAtMs`)
+    )
+
+    override fun write(value: FfiVaultAttachment, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`filename`, buf)
+            FfiConverterString.write(value.`mimeType`, buf)
+            FfiConverterULong.write(value.`sizeBytes`, buf)
+            FfiConverterULong.write(value.`updatedAtMs`, buf)
+    }
+}
+
+
+
+/**
  * Decrypted vault item surfaced to Kotlin UI lists and editors.
  */
 data class FfiVaultEntry (
@@ -2369,7 +2919,9 @@ data class FfiVaultEntry (
     var `otpauthUri`: kotlin.String?, 
     var `folder`: kotlin.String?, 
     var `favorite`: kotlin.Boolean, 
-    var `updatedAtMs`: kotlin.ULong
+    var `updatedAtMs`: kotlin.ULong, 
+    var `attachmentCount`: kotlin.UInt, 
+    var `passkeyCount`: kotlin.UInt
 ) {
     
     companion object
@@ -2392,6 +2944,8 @@ public object FfiConverterTypeFfiVaultEntry: FfiConverterRustBuffer<FfiVaultEntr
             FfiConverterOptionalString.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterULong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
         )
     }
 
@@ -2406,7 +2960,9 @@ public object FfiConverterTypeFfiVaultEntry: FfiConverterRustBuffer<FfiVaultEntr
             FfiConverterOptionalString.allocationSize(value.`otpauthUri`) +
             FfiConverterOptionalString.allocationSize(value.`folder`) +
             FfiConverterBoolean.allocationSize(value.`favorite`) +
-            FfiConverterULong.allocationSize(value.`updatedAtMs`)
+            FfiConverterULong.allocationSize(value.`updatedAtMs`) +
+            FfiConverterUInt.allocationSize(value.`attachmentCount`) +
+            FfiConverterUInt.allocationSize(value.`passkeyCount`)
     )
 
     override fun write(value: FfiVaultEntry, buf: ByteBuffer) {
@@ -2421,6 +2977,8 @@ public object FfiConverterTypeFfiVaultEntry: FfiConverterRustBuffer<FfiVaultEntr
             FfiConverterOptionalString.write(value.`folder`, buf)
             FfiConverterBoolean.write(value.`favorite`, buf)
             FfiConverterULong.write(value.`updatedAtMs`, buf)
+            FfiConverterUInt.write(value.`attachmentCount`, buf)
+            FfiConverterUInt.write(value.`passkeyCount`, buf)
     }
 }
 
@@ -2634,6 +3192,14 @@ sealed class FfiException: kotlin.Exception() {
             get() = ""
     }
     
+    class ImportExport(
+        
+        val v1: kotlin.String
+        ) : FfiException() {
+        override val message
+            get() = "v1=${ v1 }"
+    }
+    
 
     companion object ErrorHandler : UniffiRustCallStatusErrorHandler<FfiException> {
         override fun lift(error_buf: RustBuffer.ByValue): FfiException = FfiConverterTypeFfiError.lift(error_buf)
@@ -2667,6 +3233,9 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
                 FfiConverterString.read(buf),
                 )
             7 -> FfiException.LockPoisoned()
+            8 -> FfiException.ImportExport(
+                FfiConverterString.read(buf),
+                )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -2706,6 +3275,11 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
+            is FfiException.ImportExport -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.v1)
+            )
         }
     }
 
@@ -2742,6 +3316,11 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
             }
             is FfiException.LockPoisoned -> {
                 buf.putInt(7)
+                Unit
+            }
+            is FfiException.ImportExport -> {
+                buf.putInt(8)
+                FfiConverterString.write(value.v1, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -2899,6 +3478,34 @@ public object FfiConverterSequenceTypeFfiOtpCodeView: FfiConverterRustBuffer<Lis
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeFfiPasskeyCredential: FfiConverterRustBuffer<List<FfiPasskeyCredential>> {
+    override fun read(buf: ByteBuffer): List<FfiPasskeyCredential> {
+        val len = buf.getInt()
+        return List<FfiPasskeyCredential>(len) {
+            FfiConverterTypeFfiPasskeyCredential.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiPasskeyCredential>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiPasskeyCredential.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiPasskeyCredential>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiPasskeyCredential.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeFfiReusedPasswordGroup: FfiConverterRustBuffer<List<FfiReusedPasswordGroup>> {
     override fun read(buf: ByteBuffer): List<FfiReusedPasswordGroup> {
         val len = buf.getInt()
@@ -2917,6 +3524,34 @@ public object FfiConverterSequenceTypeFfiReusedPasswordGroup: FfiConverterRustBu
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeFfiReusedPasswordGroup.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVaultAttachment: FfiConverterRustBuffer<List<FfiVaultAttachment>> {
+    override fun read(buf: ByteBuffer): List<FfiVaultAttachment> {
+        val len = buf.getInt()
+        return List<FfiVaultAttachment>(len) {
+            FfiConverterTypeFfiVaultAttachment.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVaultAttachment>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVaultAttachment.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVaultAttachment>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVaultAttachment.write(it, buf)
         }
     }
 }

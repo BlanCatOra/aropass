@@ -11,10 +11,10 @@ use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use aropass_core::{
-    CloudIdentityState, VaultEntry, VaultSnapshot, export_bitwarden_json, import_bitwarden_json,
-    import_browser_csv,
-};
-use aropass_crypto::{
+    CloudIdentityState, VaultAttachment, VaultEntry, VaultSnapshot, export_bitwarden_json,
+    export_keepass_xml, import_1password_1pux, import_1password_csv, import_bitwarden_json,
+    import_browser_csv, import_keepass_kdbx, import_keepass_xml,
+};use aropass_crypto::{
     DerivedSubkey, KdfParams, MasterKey, SubkeyDomain, compute_opt_in_device_fingerprint,
     derive_master_key_argon2id, derive_subkey_hkdf,
 };
@@ -30,13 +30,16 @@ use aropass_view_logic::{
     filter_active_entries, generate_passphrase, generate_password, passphrase_entropy_bits,
     password_entropy_bits,
 };
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use rand_core::{OsRng, RngCore};
 use url::Url;
 
 use crate::{
-    FfiAutofillCandidate, FfiCloudIdentityStatus, FfiError, FfiGeneratedSecret,
-    FfiMissingTwoFactorFinding, FfiOtpCodeView, FfiPassphraseOptions, FfiPasswordGenOptions,
-    FfiReusedPasswordGroup, FfiVaultEntry, FfiVaultEntryInput, FfiWatchtowerReport,
+    FfiAttachmentPayload, FfiAutofillCandidate, FfiCloudIdentityStatus, FfiError,
+    FfiGeneratedSecret, FfiMissingTwoFactorFinding, FfiOtpCodeView, FfiPasskeyCredential,
+    FfiPasskeyInput, FfiPassphraseOptions, FfiPasswordGenOptions, FfiReusedPasswordGroup,
+    FfiVaultAttachment, FfiVaultEntry, FfiVaultEntryInput, FfiWatchtowerReport,
     FfiWeakPasswordFinding,
 };
 
@@ -100,7 +103,42 @@ fn entry_to_ffi(e: &VaultEntry) -> FfiVaultEntry {
         folder: e.folder.clone(),
         favorite: e.favorite,
         updated_at_ms: e.updated_at_ms,
+        attachment_count: u32::try_from(e.attachments.len()).unwrap_or(u32::MAX),
+        passkey_count: u32::try_from(e.passkeys.len()).unwrap_or(u32::MAX),
     }
+}
+
+fn attachment_to_ffi(a: &VaultAttachment) -> FfiVaultAttachment {
+    FfiVaultAttachment {
+        id: a.id.clone(),
+        filename: a.filename.clone(),
+        mime_type: a.mime_type.clone(),
+        size_bytes: a.size_bytes,
+        updated_at_ms: a.updated_at_ms,
+    }
+}
+
+fn passkey_to_ffi(p: &aropass_core::PasskeyCredential) -> FfiPasskeyCredential {
+    FfiPasskeyCredential {
+        id: p.id.clone(),
+        rp_id: p.rp_id.clone(),
+        rp_name: p.rp_name.clone(),
+        user_handle_b64: p.user_handle_b64.clone(),
+        user_name: p.user_name.clone(),
+        credential_id_b64: p.credential_id_b64.clone(),
+        sign_count: p.sign_count,
+        created_at_ms: p.created_at_ms,
+    }
+}
+
+fn import_error(e: aropass_core::ImportExportError) -> FfiError {
+    FfiError::ImportExport(e.to_string())
+}
+
+fn decode_base64(raw: &str) -> Result<Vec<u8>, FfiError> {
+    BASE64_STANDARD
+        .decode(raw.trim())
+        .map_err(|e| FfiError::InvalidInput(format!("invalid base64 payload: {e}")))
 }
 
 fn otp_period_and_steam(kind: OtpKind) -> (Option<u64>, bool) {
@@ -332,6 +370,16 @@ impl VaultController {
         };
 
         let now_ms = current_epoch_ms();
+        // Editing title/password on mobile must never drop attachments or
+        // passkeys that were stored against the same entry id.
+        let (attachments, passkeys) = vault
+            .snapshot
+            .entries
+            .get(&id)
+            .map_or_else(|| (Vec::new(), Vec::new()), |existing| {
+                (existing.attachments.clone(), existing.passkeys.clone())
+            });
+
         let entry = VaultEntry {
             id: id.clone(),
             title: input.title,
@@ -344,6 +392,8 @@ impl VaultController {
             favorite: input.favorite,
             updated_at_ms: now_ms,
             deleted_at_ms: None,
+            attachments,
+            passkeys,
         };
 
         vault.snapshot.entries.insert(id, entry.clone());
@@ -365,6 +415,230 @@ impl VaultController {
         let now_ms = current_epoch_ms();
         existing.updated_at_ms = now_ms;
         existing.deleted_at_ms = Some(now_ms);
+        save_unlocked(vault)
+    }
+
+    pub fn list_folders(&self) -> Result<Vec<String>, FfiError> {
+        let guard = self
+            .inner
+            .read()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_ref().ok_or(FfiError::VaultLocked)?;
+        Ok(vault.snapshot.list_folders())
+    }
+
+    pub fn rename_folder(&self, old_name: &str, new_name: &str) -> Result<u32, FfiError> {
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        let updated = vault
+            .snapshot
+            .rename_folder(old_name, new_name, current_epoch_ms());
+        if updated > 0 {
+            save_unlocked(vault)?;
+        }
+        Ok(u32::try_from(updated).unwrap_or(u32::MAX))
+    }
+
+    pub fn delete_folder(&self, folder_name: &str) -> Result<u32, FfiError> {
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        let updated = vault.snapshot.delete_folder(folder_name, current_epoch_ms());
+        if updated > 0 {
+            save_unlocked(vault)?;
+        }
+        Ok(u32::try_from(updated).unwrap_or(u32::MAX))
+    }
+
+    pub fn list_attachments(&self, entry_id: &str) -> Result<Vec<FfiVaultAttachment>, FfiError> {
+        let guard = self
+            .inner
+            .read()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_ref().ok_or(FfiError::VaultLocked)?;
+        let entry = vault
+            .snapshot
+            .entries
+            .get(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        Ok(entry.attachments.iter().map(attachment_to_ffi).collect())
+    }
+
+    pub fn get_attachment(
+        &self,
+        entry_id: &str,
+        attachment_id: &str,
+    ) -> Result<FfiAttachmentPayload, FfiError> {
+        let guard = self
+            .inner
+            .read()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_ref().ok_or(FfiError::VaultLocked)?;
+        let entry = vault
+            .snapshot
+            .entries
+            .get(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        let attachment = entry
+            .attachments
+            .iter()
+            .find(|a| a.id == attachment_id)
+            .ok_or_else(|| FfiError::EntryNotFound(attachment_id.to_owned()))?;
+        Ok(FfiAttachmentPayload {
+            attachment: attachment_to_ffi(attachment),
+            data_base64: attachment.data_base64.clone(),
+        })
+    }
+
+    pub fn add_attachment(
+        &self,
+        entry_id: &str,
+        filename: &str,
+        mime_type: &str,
+        data_base64: &str,
+    ) -> Result<FfiVaultAttachment, FfiError> {
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        let now_ms = current_epoch_ms();
+        let attachment = VaultAttachment::from_base64(
+            generate_entry_id(),
+            filename.to_owned(),
+            if mime_type.trim().is_empty() {
+                "application/octet-stream".to_owned()
+            } else {
+                mime_type.to_owned()
+            },
+            data_base64.to_owned(),
+            now_ms,
+        )
+        .map_err(import_error)?;
+
+        let entry = vault
+            .snapshot
+            .entries
+            .get_mut(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        entry.attachments.push(attachment.clone());
+        entry.updated_at_ms = entry.updated_at_ms.max(now_ms);
+        save_unlocked(vault)?;
+        Ok(attachment_to_ffi(&attachment))
+    }
+
+    pub fn delete_attachment(
+        &self,
+        entry_id: &str,
+        attachment_id: &str,
+    ) -> Result<(), FfiError> {
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        let now_ms = current_epoch_ms();
+        let entry = vault
+            .snapshot
+            .entries
+            .get_mut(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        let before = entry.attachments.len();
+        entry.attachments.retain(|a| a.id != attachment_id);
+        if entry.attachments.len() == before {
+            return Err(FfiError::EntryNotFound(attachment_id.to_owned()));
+        }
+        entry.updated_at_ms = entry.updated_at_ms.max(now_ms);
+        save_unlocked(vault)
+    }
+
+    pub fn list_passkeys(&self, entry_id: &str) -> Result<Vec<FfiPasskeyCredential>, FfiError> {
+        let guard = self
+            .inner
+            .read()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_ref().ok_or(FfiError::VaultLocked)?;
+        let entry = vault
+            .snapshot
+            .entries
+            .get(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        Ok(entry.passkeys.iter().map(passkey_to_ffi).collect())
+    }
+
+    pub fn add_passkey(
+        &self,
+        entry_id: &str,
+        input: FfiPasskeyInput,
+    ) -> Result<FfiPasskeyCredential, FfiError> {
+        if input.rp_id.trim().is_empty() {
+            return Err(FfiError::InvalidInput(
+                "passkey rp_id must not be empty".to_owned(),
+            ));
+        }
+        if input.credential_id_b64.trim().is_empty() {
+            return Err(FfiError::InvalidInput(
+                "passkey credential_id_b64 must not be empty".to_owned(),
+            ));
+        }
+        if input.private_key_pkcs8_b64.trim().is_empty() {
+            return Err(FfiError::InvalidInput(
+                "passkey private_key_pkcs8_b64 must not be empty".to_owned(),
+            ));
+        }
+
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        let now_ms = current_epoch_ms();
+        let credential = aropass_core::PasskeyCredential {
+            id: generate_entry_id(),
+            rp_id: input.rp_id.trim().to_ascii_lowercase(),
+            rp_name: input.rp_name,
+            user_handle_b64: input.user_handle_b64,
+            user_name: input.user_name,
+            credential_id_b64: input.credential_id_b64,
+            private_key_pkcs8_b64: input.private_key_pkcs8_b64,
+            sign_count: 0,
+            created_at_ms: now_ms,
+        };
+
+        let entry = vault
+            .snapshot
+            .entries
+            .get_mut(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        entry.passkeys.push(credential.clone());
+        entry.updated_at_ms = entry.updated_at_ms.max(now_ms);
+        save_unlocked(vault)?;
+        Ok(passkey_to_ffi(&credential))
+    }
+
+    pub fn delete_passkey(&self, entry_id: &str, passkey_id: &str) -> Result<(), FfiError> {
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        let now_ms = current_epoch_ms();
+        let entry = vault
+            .snapshot
+            .entries
+            .get_mut(entry_id)
+            .ok_or_else(|| FfiError::EntryNotFound(entry_id.to_owned()))?;
+        let before = entry.passkeys.len();
+        entry.passkeys.retain(|p| p.id != passkey_id);
+        if entry.passkeys.len() == before {
+            return Err(FfiError::EntryNotFound(passkey_id.to_owned()));
+        }
+        entry.updated_at_ms = entry.updated_at_ms.max(now_ms);
         save_unlocked(vault)
     }
 
@@ -512,6 +786,8 @@ impl VaultController {
                     favorite: false,
                     updated_at_ms: now_ms,
                     deleted_at_ms: None,
+                    attachments: Vec::new(),
+                    passkeys: Vec::new(),
                 },
             );
         }
@@ -559,6 +835,57 @@ impl VaultController {
         }
         save_unlocked(vault)?;
         Ok(count)
+    }
+
+    /// Inserts freshly imported entries and re-seals the vault atomically.
+    fn store_imported_entries(&self, imported: Vec<VaultEntry>) -> Result<u32, FfiError> {
+        let count = u32::try_from(imported.len()).unwrap_or(u32::MAX);
+        let mut guard = self
+            .inner
+            .write()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_mut().ok_or(FfiError::VaultLocked)?;
+        for entry in imported {
+            vault.snapshot.entries.insert(entry.id.clone(), entry);
+        }
+        save_unlocked(vault)?;
+        Ok(count)
+    }
+
+    pub fn import_keepass_xml(&self, xml_text: &str) -> Result<u32, FfiError> {
+        let imported = import_keepass_xml(xml_text, current_epoch_ms()).map_err(import_error)?;
+        self.store_imported_entries(imported)
+    }
+
+    pub fn export_keepass_xml(&self) -> Result<String, FfiError> {
+        let guard = self
+            .inner
+            .read()
+            .map_err(|_| FfiError::LockPoisoned)?;
+        let vault = guard.as_ref().ok_or(FfiError::VaultLocked)?;
+        export_keepass_xml(&vault.snapshot).map_err(import_error)
+    }
+
+    pub fn import_keepass_kdbx(
+        &self,
+        data_base64: &str,
+        master_password: &str,
+    ) -> Result<u32, FfiError> {
+        let bytes = decode_base64(data_base64)?;
+        let imported = import_keepass_kdbx(&bytes, master_password, current_epoch_ms())
+            .map_err(import_error)?;
+        self.store_imported_entries(imported)
+    }
+
+    pub fn import_1password_1pux(&self, data_base64: &str) -> Result<u32, FfiError> {
+        let bytes = decode_base64(data_base64)?;
+        let imported = import_1password_1pux(&bytes, current_epoch_ms()).map_err(import_error)?;
+        self.store_imported_entries(imported)
+    }
+
+    pub fn import_1password_csv(&self, csv_text: &str) -> Result<u32, FfiError> {
+        let imported = import_1password_csv(csv_text, current_epoch_ms()).map_err(import_error)?;
+        self.store_imported_entries(imported)
     }
 
     pub fn rotate_master_password(
