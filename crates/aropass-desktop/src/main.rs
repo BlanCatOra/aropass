@@ -11,7 +11,9 @@ mod demo;
 mod i18n;
 mod logic;
 mod session;
+mod tray;
 mod ui;
+mod windows_hello;
 
 use gpui_kit::{
     AnyElement, App, AppContext as _, Bounds, Context, InteractiveElement, IntoElement,

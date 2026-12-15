@@ -1,5 +1,6 @@
 //! Unlock / create vault screen.
 
+use std::path::Path;
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -11,6 +12,7 @@ use gpui_kit::{AnyElement, ClickEvent, Context, IntoElement, ParentElement, Styl
 use crate::app::AropassApp;
 use crate::i18n::SharkMode;
 use crate::logic::{UNLOCK_CARD_PAD, UNLOCK_CARD_W, UNLOCK_PRIMARY_MIN_W, unlock_content_w};
+use crate::windows_hello::has_hello_enrollment;
 
 use super::palette::Palette;
 use super::widgets::{
@@ -88,11 +90,15 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         card_body = card_body.child(banner(busy, Tone::Info, p));
     }
 
+    let vault_path = app.unlock_path.read(cx).value().trim().to_owned();
+    let hello_enrolled = !vault_path.is_empty() && has_hello_enrollment(Path::new(&vault_path));
+
     card_body = card_body.child(div().h(px(4.0))).child(
         h_flex()
             .w_full()
             .min_w_0()
             .gap_2()
+            .flex_wrap()
             .child(
                 Button::new("unlock-submit")
                     .primary()
@@ -110,7 +116,17 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.open_demo(window, cx);
                     })),
-            ),
+            )
+            .when(hello_enrolled, |this| {
+                this.child(
+                    Button::new("unlock-hello")
+                        .label(s.btn_unlock_hello)
+                        .outline()
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.unlock_with_hello(cx);
+                        })),
+                )
+            }),
     );
 
     let mut screen = v_flex()

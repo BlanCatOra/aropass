@@ -14,6 +14,7 @@ use aropass_view_logic::{analyze_watchtower, filter_active_entries};
 
 use crate::app::AropassApp;
 use crate::i18n::SharkMode;
+use crate::logic::{entry_matches_folder, has_unfiled_entries};
 
 use super::palette::Palette;
 use super::widgets;
@@ -174,6 +175,79 @@ fn hero_status(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
         .into_any_element()
 }
 
+fn folder_pill(
+    index: usize,
+    label: String,
+    active: bool,
+    filter: Option<String>,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let (fg, bg) = if active {
+        (p.primary_fg, p.primary)
+    } else {
+        (p.muted_fg, p.muted)
+    };
+    div()
+        .id(("folder-pill", index))
+        .px_2()
+        .py_1()
+        .rounded_full()
+        .bg(bg)
+        .cursor_pointer()
+        .hover(move |style| style.opacity(0.85))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+            this.set_folder_filter(filter.clone(), cx);
+        }))
+        .child(widgets::txt(label).text_size(px(10.5)).text_color(fg))
+        .into_any_element()
+}
+
+/// Compact wrapped filter pills: `All`, each folder, and `Unfiled` when needed.
+fn folder_pills(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    let mut row = h_flex().w_full().min_w_0().gap_1().flex_wrap();
+    let mut index = 0usize;
+    row = row.child(folder_pill(
+        index,
+        s.folder_all.to_owned(),
+        app.selected_folder.is_none(),
+        None,
+        p,
+        cx,
+    ));
+    index += 1;
+
+    let mut show_unfiled = false;
+    if let Some(snapshot) = app.session.as_ref().map(|session| &session.snapshot) {
+        for folder in snapshot.list_folders() {
+            let active = app.selected_folder.as_deref() == Some(folder.as_str());
+            row = row.child(folder_pill(
+                index,
+                folder.clone(),
+                active,
+                Some(folder),
+                p,
+                cx,
+            ));
+            index += 1;
+        }
+        show_unfiled = has_unfiled_entries(snapshot);
+    }
+    if show_unfiled {
+        let active = app.selected_folder.as_deref() == Some("");
+        row = row.child(folder_pill(
+            index,
+            s.unfiled.to_owned(),
+            active,
+            Some(String::new()),
+            p,
+            cx,
+        ));
+    }
+    row.into_any_element()
+}
+
 /// Render the searchable entry list.
 pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
     let s = app.locale.s();
@@ -186,7 +260,10 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .map_or(0, |session| session.active_entry_count());
 
     if let Some(snapshot) = app.session.as_ref().map(|session| &session.snapshot) {
-        let entries = filter_active_entries(snapshot, &query);
+        let entries: Vec<&VaultEntry> = filter_active_entries(snapshot, &query)
+            .into_iter()
+            .filter(|entry| entry_matches_folder(entry, app.selected_folder.as_deref()))
+            .collect();
         count = entries.len();
         let report = analyze_watchtower(snapshot);
         for (index, entry) in entries.iter().enumerate() {
@@ -251,6 +328,13 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                                 })),
                         ),
                 ),
+        )
+        .child(
+            div()
+                .w_full()
+                .min_w_0()
+                .px_3()
+                .child(folder_pills(app, p, cx)),
         )
         .child(widgets::divider(p))
         .child(

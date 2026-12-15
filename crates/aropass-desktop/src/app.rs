@@ -7,9 +7,13 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use aropass_core::{
-    CloudIdentityState, VaultEntry, VaultSnapshot, export_bitwarden_json, import_bitwarden_json,
-    import_browser_csv, merge_snapshots,
+    CloudIdentityState, PasskeyCredential, VaultAttachment, VaultEntry, VaultSnapshot,
+    export_bitwarden_json, export_keepass_xml, import_1password_1pux, import_1password_csv,
+    import_bitwarden_json, import_browser_csv, import_keepass_kdbx, import_keepass_xml,
+    merge_snapshots,
 };
 use aropass_otp::{
     OtpAccount, OtpAlgorithm, OtpKind, decode_base32_secret, decode_google_migration_uri,
@@ -44,14 +48,16 @@ use crate::i18n::{
 };
 use crate::logic::{
     AutoLockTimeout, BrowserHostTarget, ClipboardGuard, SyncTab, ThemeSeed, format_unix_utc,
-    native_host_manifest_preview, opt_in_identity, should_auto_lock, to_hex, truncate_digest,
-    view_for_shortcut_index,
+    guess_mime_type, native_host_manifest_preview, opt_in_identity, resolve_attachment_export_path,
+    should_auto_lock, to_hex, truncate_digest, view_for_shortcut_index,
 };
 use crate::session::{
     OpenedVault, VaultSession, create_vault_file, derive_cloud_key, derive_webdav_key,
     open_vault_file, persist_vault, read_vault_salt, vault_kdf_params,
 };
+use crate::tray::{DesktopPrefs, TrayController, TrayEvent, load_desktop_prefs, save_desktop_prefs};
 use crate::ui::shark::{SharkConfig, SharkOcean};
+use crate::windows_hello::{HelloAvailability, has_hello_enrollment};
 
 gpui_kit::actions!(
     aropass_desktop,
@@ -182,6 +188,7 @@ pub struct EntryEditor {
     pub username: Entity<InputState>,
     pub password: Entity<InputState>,
     pub url: Entity<InputState>,
+    pub folder: Entity<InputState>,
     pub notes: Entity<InputState>,
     pub otp_secret: Entity<InputState>,
     pub otp_issuer: Entity<InputState>,
@@ -246,6 +253,11 @@ impl EntryEditor {
                 .placeholder("https://example.com")
                 .default_value(entry.and_then(|e| e.url.clone()).unwrap_or_default())
         });
+        let folder = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(s.ph_folder)
+                .default_value(entry.and_then(|e| e.folder.clone()).unwrap_or_default())
+        });
         let notes = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(s.ph_notes)
@@ -278,6 +290,7 @@ impl EntryEditor {
             username,
             password,
             url,
+            folder,
             notes,
             otp_secret,
             otp_issuer,
@@ -299,6 +312,7 @@ impl EntryEditor {
             cx,
         );
         self.url = rebuild_input(&self.url, Some("https://example.com"), false, window, cx);
+        self.folder = rebuild_input(&self.folder, Some(s.ph_folder), false, window, cx);
         self.notes = rebuild_input(&self.notes, Some(s.ph_notes), false, window, cx);
         self.otp_secret = rebuild_input(&self.otp_secret, Some(s.ph_otp_secret), false, window, cx);
         self.otp_issuer = rebuild_input(&self.otp_issuer, Some(s.ph_otp_issuer), false, window, cx);
@@ -537,9 +551,22 @@ pub struct ToolsPanel {
     pub import_json_text: Entity<InputState>,
     pub import_csv_path: Entity<InputState>,
     pub import_csv_text: Entity<InputState>,
+    /// KeePass XML import: file path or pasted document.
+    pub import_keepass_xml_path: Entity<InputState>,
+    pub import_keepass_xml_text: Entity<InputState>,
+    /// KeePass KDBX (`.kdbx`) binary import.
+    pub import_kdbx_path: Entity<InputState>,
+    pub import_kdbx_password: Entity<InputState>,
+    /// 1Password `.1pux` archive and CSV export import.
+    pub import_1pux_path: Entity<InputState>,
+    pub import_1p_csv_path: Entity<InputState>,
+    pub import_1p_csv_text: Entity<InputState>,
     pub export_path: Entity<InputState>,
     pub import_status: ImportStatus,
     pub export_status: ImportStatus,
+    /// Status banners for the KeePass (XML + KDBX) and 1Password sections.
+    pub keepass_status: ImportStatus,
+    pub onepassword_status: ImportStatus,
     pub current_password: Entity<InputState>,
     pub new_password: Entity<InputState>,
     pub confirm_password: Entity<InputState>,
@@ -567,11 +594,36 @@ impl ToolsPanel {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\browser_passwords.csv")
             }),
             import_csv_text: cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_csv_inline)),
+            import_keepass_xml_path: cx.new(|cx| {
+                InputState::new(window, cx).placeholder("C:\\path\\to\\keepass_export.xml")
+            }),
+            import_keepass_xml_text: cx.new(|cx| {
+                InputState::new(window, cx).placeholder(s.ph_keepass_xml_inline)
+            }),
+            import_kdbx_path: cx.new(|cx| {
+                InputState::new(window, cx).placeholder("C:\\path\\to\\database.kdbx")
+            }),
+            import_kdbx_password: cx.new(|cx| {
+                InputState::new(window, cx)
+                    .placeholder(s.ph_kdbx_password)
+                    .masked(true)
+            }),
+            import_1pux_path: cx.new(|cx| {
+                InputState::new(window, cx).placeholder("C:\\path\\to\\1password.1pux")
+            }),
+            import_1p_csv_path: cx.new(|cx| {
+                InputState::new(window, cx).placeholder("C:\\path\\to\\1password.csv")
+            }),
+            import_1p_csv_text: cx.new(|cx| {
+                InputState::new(window, cx).placeholder(s.ph_1p_csv_inline)
+            }),
             export_path: cx.new(|cx| {
                 InputState::new(window, cx).placeholder("C:\\path\\to\\aropass_export.json")
             }),
             import_status: ImportStatus::Idle,
             export_status: ImportStatus::Idle,
+            keepass_status: ImportStatus::Idle,
+            onepassword_status: ImportStatus::Idle,
             current_password: cx.new(|cx| {
                 InputState::new(window, cx)
                     .placeholder(s.ph_current_pw)
@@ -619,6 +671,27 @@ impl ToolsPanel {
             window,
             cx,
         );
+        self.import_keepass_xml_text = rebuild_input(
+            &self.import_keepass_xml_text,
+            Some(s.ph_keepass_xml_inline),
+            false,
+            window,
+            cx,
+        );
+        self.import_kdbx_password = rebuild_input(
+            &self.import_kdbx_password,
+            Some(s.ph_kdbx_password),
+            true,
+            window,
+            cx,
+        );
+        self.import_1p_csv_text = rebuild_input(
+            &self.import_1p_csv_text,
+            Some(s.ph_1p_csv_inline),
+            false,
+            window,
+            cx,
+        );
         self.current_password = rebuild_input(
             &self.current_password,
             Some(s.ph_current_pw),
@@ -650,8 +723,32 @@ pub struct AropassApp {
     pub view: View,
     pub query: Entity<InputState>,
     pub selected: Option<String>,
+    /// Active folder filter: `None` = All, `Some("")` = Unfiled, `Some(name)`.
+    pub selected_folder: Option<String>,
     pub editor: Option<EntryEditor>,
     pub reveal_password: bool,
+
+    /// Quick folder assignment box shown in the entry detail pane.
+    pub folder_edit: Entity<InputState>,
+    /// Attach-file path input and attachment export destination input.
+    pub attachment_path: Entity<InputState>,
+    pub attachment_export_path: Entity<InputState>,
+    pub attachment_status: ImportStatus,
+    /// Compact Add Passkey form inputs and its status banner.
+    pub passkey_rp_id: Entity<InputState>,
+    pub passkey_user_name: Entity<InputState>,
+    pub passkey_cred_id: Entity<InputState>,
+    pub passkey_status: ImportStatus,
+
+    /// System-tray resident preferences and the live tray host handle.
+    pub desktop_prefs: DesktopPrefs,
+    tray: Option<TrayController>,
+
+    /// Windows Hello availability probe, enrollment state, and last result.
+    pub hello_availability: HelloAvailability,
+    pub hello_checking: bool,
+    pub hello_enrolled: bool,
+    pub hello_status: ImportStatus,
 
     pub generator: GeneratorPanel,
     pub import_text: Entity<InputState>,
@@ -736,6 +833,13 @@ fn default_vault_path() -> String {
     format!("{home}\\Aropass\\main.aropass")
 }
 
+/// Default attachment export folder: `%USERPROFILE%\Downloads`.
+fn default_downloads_dir() -> PathBuf {
+    std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map_or_else(|| PathBuf::from("."), |home| PathBuf::from(home).join("Downloads"))
+}
+
 fn build_otp(
     issuer: &str,
     account: &str,
@@ -792,10 +896,12 @@ impl AropassApp {
         let locale = lang_pref.resolve(sys_locale::get_locale().as_deref());
         let s = locale.s();
 
+        let default_vault = default_vault_path();
+        let hello_enrolled = has_hello_enrollment(Path::new(&default_vault));
         let unlock_path = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(s.ph_vault_file)
-                .default_value(default_vault_path())
+                .default_value(default_vault)
         });
         let unlock_password = cx.new(|cx| {
             InputState::new(window, cx)
@@ -804,10 +910,25 @@ impl AropassApp {
         });
         let query = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_search));
         let import_text = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_import_otp));
+        let folder_edit = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_folder));
+        let attachment_path = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_attach_path));
+        let attachment_export_path =
+            cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_export_dir));
+        let passkey_rp_id = cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_passkey_rp_id));
+        let passkey_user_name =
+            cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_passkey_user_name));
+        let passkey_cred_id =
+            cx.new(|cx| InputState::new(window, cx).placeholder(s.ph_passkey_cred_id));
         let sync = SyncCenter::new(window, cx, locale);
         let tools = ToolsPanel::new(window, cx, locale);
         let subscriptions = Self::build_subscriptions(&query, &unlock_password, cx);
         let (shark_mode, shark_style) = load_shark_preferences();
+        let desktop_prefs = load_desktop_prefs();
+        let tray = if desktop_prefs.tray_enabled {
+            TrayController::spawn().ok()
+        } else {
+            None
+        };
 
         Self {
             unlock_path,
@@ -819,8 +940,23 @@ impl AropassApp {
             view: View::Passwords,
             query,
             selected: None,
+            selected_folder: None,
             editor: None,
             reveal_password: false,
+            folder_edit,
+            attachment_path,
+            attachment_export_path,
+            attachment_status: ImportStatus::Idle,
+            passkey_rp_id,
+            passkey_user_name,
+            passkey_cred_id,
+            passkey_status: ImportStatus::Idle,
+            desktop_prefs,
+            tray,
+            hello_availability: HelloAvailability::Unavailable,
+            hello_checking: false,
+            hello_enrolled,
+            hello_status: ImportStatus::Idle,
             generator: GeneratorPanel::new(),
             import_text,
             import_status: ImportStatus::Idle,
@@ -872,6 +1008,33 @@ impl AropassApp {
         self.query = rebuild_input(&self.query, Some(s.ph_search), false, window, cx);
         self.import_text =
             rebuild_input(&self.import_text, Some(s.ph_import_otp), false, window, cx);
+        self.folder_edit =
+            rebuild_input(&self.folder_edit, Some(s.ph_folder), false, window, cx);
+        self.attachment_path =
+            rebuild_input(&self.attachment_path, Some(s.ph_attach_path), false, window, cx);
+        self.attachment_export_path = rebuild_input(
+            &self.attachment_export_path,
+            Some(s.ph_export_dir),
+            false,
+            window,
+            cx,
+        );
+        self.passkey_rp_id =
+            rebuild_input(&self.passkey_rp_id, Some(s.ph_passkey_rp_id), false, window, cx);
+        self.passkey_user_name = rebuild_input(
+            &self.passkey_user_name,
+            Some(s.ph_passkey_user_name),
+            false,
+            window,
+            cx,
+        );
+        self.passkey_cred_id = rebuild_input(
+            &self.passkey_cred_id,
+            Some(s.ph_passkey_cred_id),
+            false,
+            window,
+            cx,
+        );
         self._subscriptions = Self::build_subscriptions(&self.query, &self.unlock_password, cx);
 
         self.sync.rebind_locale(self.locale, window, cx);
@@ -1000,6 +1163,8 @@ impl AropassApp {
         self.now = now_secs();
         let now = now_ms();
 
+        self.poll_tray(window, cx);
+
         if let Some(left) = self.clipboard.remaining_secs(now) {
             self.status = Some(self.locale.clipboard_clears_in(left).into());
         }
@@ -1015,6 +1180,116 @@ impl AropassApp {
         }
 
         cx.notify();
+    }
+
+    /// Drain any pending tray commands without blocking the UI thread.
+    fn poll_tray(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(tray) = self.tray.as_ref() else {
+            return;
+        };
+        let mut events = Vec::new();
+        while let Some(event) = tray.try_recv() {
+            events.push(event);
+        }
+        for event in events {
+            match event {
+                TrayEvent::Show => {
+                    window.activate_window();
+                }
+                TrayEvent::QuickLock => {
+                    if self.session.is_some() {
+                        self.lock(window, cx);
+                        if self.desktop_prefs.minimize_to_tray {
+                            window.minimize_window();
+                        }
+                    }
+                }
+                TrayEvent::Quit => {
+                    cx.quit();
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Turn the tray host on or off and persist the choice.
+    pub fn set_tray_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.desktop_prefs.tray_enabled = enabled;
+        save_desktop_prefs(self.desktop_prefs);
+        if enabled {
+            if self.tray.is_some() {
+                self.status = Some(self.locale.s().status_tray_enabled.into());
+            } else {
+                match TrayController::spawn() {
+                    Ok(controller) => {
+                        self.tray = Some(controller);
+                        self.status = Some(self.locale.s().status_tray_enabled.into());
+                    }
+                    Err(err) => {
+                        self.desktop_prefs.tray_enabled = false;
+                        save_desktop_prefs(self.desktop_prefs);
+                        self.status = Some(self.locale.tray_error(err).into());
+                    }
+                }
+            }
+        } else {
+            // Dropping the controller signals the helper and kills it if needed.
+            self.tray = None;
+            self.status = Some(self.locale.s().status_tray_disabled.into());
+        }
+        self.mark_activity();
+        cx.notify();
+    }
+
+    /// Persist whether a quick lock should minimize the window to the tray.
+    pub fn set_minimize_to_tray(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.desktop_prefs.minimize_to_tray = enabled;
+        save_desktop_prefs(self.desktop_prefs);
+        self.mark_activity();
+        cx.notify();
+    }
+
+    /// Lock immediately from the tray or the compact Settings button.
+    pub fn quick_lock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.session.is_some() {
+            self.lock(window, cx);
+            if self.desktop_prefs.minimize_to_tray {
+                window.minimize_window();
+            }
+        }
+    }
+
+    /// Recompute whether the current vault has a Windows Hello enrollment.
+    pub fn refresh_hello_enrollment(&mut self) {
+        self.hello_enrolled = self
+            .session
+            .as_ref()
+            .and_then(|session| session.path.as_deref())
+            .is_some_and(has_hello_enrollment);
+    }
+
+    /// Probe Windows Hello availability off the UI thread.
+    pub fn refresh_hello_status(&mut self, cx: &mut Context<Self>) {
+        if self.hello_checking {
+            return;
+        }
+        self.hello_checking = true;
+        self.refresh_hello_enrollment();
+        cx.notify();
+        let handle = cx
+            .background_executor()
+            .spawn(async { crate::windows_hello::check_availability() });
+        cx.spawn(async move |this, cx| {
+            let availability = handle.await;
+            this.update(cx, |app, cx| {
+                app.hello_availability = availability;
+                app.hello_checking = false;
+                app.refresh_hello_enrollment();
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Record a user interaction so the idle auto-lock timer restarts.
@@ -1123,13 +1398,92 @@ impl AropassApp {
                 ));
                 self.vault_verified_until = None;
                 self.selected = None;
+                self.selected_folder = None;
                 self.editor = None;
                 self.view = View::Passwords;
                 self.active_help_topic = None;
+                self.hello_enrolled = has_hello_enrollment(&path);
+                self.hello_status = ImportStatus::Idle;
                 self.mark_activity();
                 self.status = Some(
                     self.locale
                         .vault_opened_status(created, &path.display().to_string())
+                        .into(),
+                );
+            }
+            Err(err) => {
+                self.unlock_error = Some(err.into());
+            }
+        }
+        cx.notify();
+    }
+
+    /// Ask Windows Hello to verify the user and unlock the vault file at the
+    /// path in the unlock screen. Any failure falls back cleanly to the master
+    /// password field.
+    pub fn unlock_with_hello(&mut self, cx: &mut Context<Self>) {
+        if self.busy.is_some() {
+            return;
+        }
+        let s = self.locale.s();
+        let path_text = self.unlock_path.read(cx).value().trim().to_owned();
+        if path_text.is_empty() {
+            self.unlock_error = Some(s.err_enter_vault_path.into());
+            cx.notify();
+            return;
+        }
+        let path = PathBuf::from(&path_text);
+        if !path.exists() {
+            self.unlock_error = Some(s.err_hello_unavailable.into());
+            cx.notify();
+            return;
+        }
+        self.unlock_error = None;
+        self.busy = Some(s.busy_hello_unlocking.into());
+        self.mark_activity();
+        cx.notify();
+
+        let task_path = path.clone();
+        let handle = cx.background_executor().spawn(async move {
+            let password = crate::windows_hello::unlock_with_hello(&task_path)?;
+            let opened = open_vault_file(&task_path, &password)?;
+            Ok::<(OpenedVault, Zeroizing<String>), String>((opened, password))
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| app.on_hello_unlock_result(path, result, cx))
+                .ok();
+        })
+        .detach();
+    }
+
+    fn on_hello_unlock_result(
+        &mut self,
+        path: PathBuf,
+        result: Result<(OpenedVault, Zeroizing<String>), String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.busy = None;
+        match result {
+            Ok((opened, password)) => {
+                self.session = Some(VaultSession::open(
+                    Some(path.clone()),
+                    password,
+                    opened.salt,
+                    opened.snapshot,
+                ));
+                self.vault_verified_until = None;
+                self.selected = None;
+                self.selected_folder = None;
+                self.editor = None;
+                self.view = View::Passwords;
+                self.active_help_topic = None;
+                self.hello_enrolled = has_hello_enrollment(&path);
+                self.hello_status = ImportStatus::Idle;
+                self.mark_activity();
+                self.status = Some(
+                    self.locale
+                        .vault_opened_status(false, &path.display().to_string())
                         .into(),
                 );
             }
@@ -1150,10 +1504,12 @@ impl AropassApp {
         ));
         self.vault_verified_until = None;
         self.selected = None;
+        self.selected_folder = None;
         self.editor = None;
         self.view = View::Passwords;
         self.active_help_topic = None;
         self.unlock_error = None;
+        self.hello_enrolled = false;
         self.mark_activity();
         self.status = Some(self.locale.s().status_demo_loaded.into());
         cx.notify();
@@ -1166,9 +1522,13 @@ impl AropassApp {
         self.active_help_topic = None;
         self.editor = None;
         self.selected = None;
+        self.selected_folder = None;
         self.view = View::Passwords;
         self.generator.output = None;
         self.import_status = ImportStatus::Idle;
+        self.attachment_status = ImportStatus::Idle;
+        self.passkey_status = ImportStatus::Idle;
+        self.hello_status = ImportStatus::Idle;
         self.sync.webdav.status = SyncStatus::Idle;
         self.sync.bitwarden.status = SyncStatus::Idle;
         self.sync.bitwarden.two_factor_prompt = None;
@@ -1181,6 +1541,8 @@ impl AropassApp {
         self.sync.cloud.identity = CloudIdentityState::Disabled;
         self.tools.import_status = ImportStatus::Idle;
         self.tools.export_status = ImportStatus::Idle;
+        self.tools.keepass_status = ImportStatus::Idle;
+        self.tools.onepassword_status = ImportStatus::Idle;
         self.tools.rotate_status = ImportStatus::Idle;
         self.clipboard.disarm();
         self.status = Some(self.locale.s().status_vault_locked.into());
@@ -1231,6 +1593,16 @@ impl AropassApp {
         self.active_help_topic = None;
         self.editor = None;
         self.sync_shark_ticker(cx);
+        if view == View::Settings {
+            self.refresh_hello_status(cx);
+        }
+        self.mark_activity();
+        cx.notify();
+    }
+
+    /// Filter the entry list by folder: `None` = All, `Some("")` = Unfiled.
+    pub fn set_folder_filter(&mut self, folder: Option<String>, cx: &mut Context<Self>) {
+        self.selected_folder = folder;
         self.mark_activity();
         cx.notify();
     }
@@ -1378,6 +1750,7 @@ impl AropassApp {
         let username = editor.username.read(cx).value().trim().to_owned();
         let password = editor.password.read(cx).value().to_string();
         let url = editor.url.read(cx).value().trim().to_owned();
+        let folder_text = editor.folder.read(cx).value().trim().to_owned();
         let notes = editor.notes.read(cx).value().to_string();
         let otp_secret = editor.otp_secret.read(cx).value().to_owned();
         let otp_issuer = editor.otp_issuer.read(cx).value().trim().to_owned();
@@ -1398,6 +1771,11 @@ impl AropassApp {
             }
         };
 
+        // Editing an entry keeps its encrypted attachments and passkeys intact.
+        let existing = entry_id
+            .as_ref()
+            .and_then(|id| self.snapshot().and_then(|snapshot| snapshot.entries.get(id)))
+            .cloned();
         let id = entry_id.unwrap_or_else(new_entry_id);
         let entry = VaultEntry {
             id: id.clone(),
@@ -1407,12 +1785,21 @@ impl AropassApp {
             url: if url.is_empty() { None } else { Some(url) },
             notes,
             otp,
-            folder: None,
+            folder: if folder_text.is_empty() {
+                None
+            } else {
+                Some(folder_text)
+            },
             favorite,
             updated_at_ms: now_ms(),
             deleted_at_ms: None,
-            attachments: Vec::new(),
-            passkeys: Vec::new(),
+            attachments: existing
+                .as_ref()
+                .map(|entry| entry.attachments.clone())
+                .unwrap_or_default(),
+            passkeys: existing
+                .map(|entry| entry.passkeys.clone())
+                .unwrap_or_default(),
         };
 
         if let Some(session) = self.session.as_mut() {
@@ -1465,6 +1852,409 @@ impl AropassApp {
             session.dirty = true;
         }
         self.persist(cx);
+        cx.notify();
+    }
+
+    // ----------------------------------------------------------- entry extras
+
+    fn selected_entry_is_active(&self, entry_id: &str) -> bool {
+        self.snapshot()
+            .and_then(|snapshot| snapshot.entries.get(entry_id))
+            .is_some_and(|entry| !entry.is_deleted())
+    }
+
+    fn update_selected_entry_folder(
+        &mut self,
+        folder: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(id) = self.selected.clone() else {
+            self.status = Some(self.locale.s().err_no_selected_entry.into());
+            cx.notify();
+            return false;
+        };
+        let stamp = now_ms();
+        let changed = if let Some(session) = self.session.as_mut() {
+            match session.snapshot.entries.get_mut(&id) {
+                Some(entry) if !entry.is_deleted() => {
+                    entry.folder = folder;
+                    entry.updated_at_ms = stamp;
+                    session.dirty = true;
+                    true
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if changed {
+            self.status = Some(self.locale.s().status_folder_updated.into());
+            self.persist(cx);
+        } else {
+            self.status = Some(self.locale.s().err_no_selected_entry.into());
+        }
+        cx.notify();
+        changed
+    }
+
+    /// Apply the quick folder input to the selected entry (blank clears it).
+    pub fn apply_folder_to_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let folder = self.folder_edit.read(cx).value().trim().to_owned();
+        let normalized = if folder.is_empty() { None } else { Some(folder) };
+        if self.update_selected_entry_folder(normalized, cx) {
+            self.folder_edit
+                .update(cx, |state, cx| state.set_value("", window, cx));
+        }
+    }
+
+    /// Clear the selected entry's folder back to Unfiled.
+    pub fn clear_selected_entry_folder(&mut self, cx: &mut Context<Self>) {
+        self.update_selected_entry_folder(None, cx);
+    }
+
+    /// Read a file from disk, enforce the 10 MiB guard, and attach it to the
+    /// selected entry inside the encrypted snapshot.
+    pub fn attach_file_to_selected(&mut self, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        if self.session.is_none() {
+            self.attachment_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        }
+        let Some(entry_id) = self
+            .selected
+            .clone()
+            .filter(|id| self.selected_entry_is_active(id))
+        else {
+            self.attachment_status = ImportStatus::Failure(s.err_no_selected_entry.into());
+            cx.notify();
+            return;
+        };
+        let path_text = self.attachment_path.read(cx).value().trim().to_owned();
+        if path_text.is_empty() {
+            self.attachment_status = ImportStatus::Failure(s.err_attach_path.into());
+            cx.notify();
+            return;
+        }
+        self.attachment_status = ImportStatus::Working(s.busy_attach.into());
+        self.mark_activity();
+        cx.notify();
+
+        let path = PathBuf::from(&path_text);
+        let read_path = path.clone();
+        let handle = cx.background_executor().spawn(async move {
+            let bytes = fs::read(&read_path)?;
+            let filename = read_path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| String::from("attachment"));
+            Ok::<(String, Vec<u8>), std::io::Error>((filename, bytes))
+        });
+
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update_in(cx, |app, window, cx| {
+                match result {
+                    Ok((filename, bytes)) => {
+                        let stamp = now_ms();
+                        let id = format!("att-{stamp}-{}", random_token());
+                        let mime = guess_mime_type(&filename).to_owned();
+                        match VaultAttachment::from_bytes(id, filename, mime, &bytes, stamp) {
+                            Ok(attachment) => {
+                                let saved = if let Some(session) = app.session.as_mut() {
+                                    match session.snapshot.entries.get_mut(&entry_id) {
+                                        Some(entry) if !entry.is_deleted() => {
+                                            entry.attachments.push(attachment);
+                                            entry.updated_at_ms = stamp;
+                                            session.dirty = true;
+                                            true
+                                        }
+                                        _ => false,
+                                    }
+                                } else {
+                                    false
+                                };
+                                if saved {
+                                    app.attachment_status = ImportStatus::Success(
+                                        app.locale.s().status_attachment_added.into(),
+                                    );
+                                    app.mark_activity();
+                                    app.attachment_path
+                                        .update(cx, |state, cx| state.set_value("", window, cx));
+                                    app.persist(cx);
+                                } else {
+                                    app.attachment_status = ImportStatus::Failure(
+                                        app.locale.s().err_no_selected_entry.into(),
+                                    );
+                                }
+                            }
+                            Err(err) => {
+                                app.attachment_status = ImportStatus::Failure(
+                                    app.locale.attachment_add_err(err.to_string()).into(),
+                                );
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        app.attachment_status = ImportStatus::Failure(
+                            app.locale
+                                .read_file_err(&path_text, err)
+                                .into(),
+                        );
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Export one attachment to the destination input or the Downloads folder.
+    pub fn export_attachment(&mut self, entry_id: &str, attachment_id: &str, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        let Some(attachment) = self
+            .session
+            .as_ref()
+            .and_then(|session| session.snapshot.entries.get(entry_id))
+            .and_then(|entry| {
+                entry
+                    .attachments
+                    .iter()
+                    .find(|attachment| attachment.id == attachment_id)
+            })
+            .cloned()
+        else {
+            self.attachment_status = ImportStatus::Failure(s.err_attachment_missing.into());
+            cx.notify();
+            return;
+        };
+        let destination = self.attachment_export_path.read(cx).value().to_string();
+        let target = resolve_attachment_export_path(
+            &destination,
+            &attachment.filename,
+            &default_downloads_dir(),
+        );
+        let target_text = target.display().to_string();
+        self.attachment_status = ImportStatus::Working(s.busy_export.into());
+        self.mark_activity();
+        cx.notify();
+
+        let handle = cx.background_executor().spawn(async move {
+            let bytes = attachment.decode_bytes().map_err(|err| err.to_string())?;
+            atomic_write_bytes(&target, &bytes).map_err(|err| err.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                app.attachment_status = match result {
+                    Ok(()) => {
+                        ImportStatus::Success(locale.attachment_export_ok(&target_text).into())
+                    }
+                    Err(err) => ImportStatus::Failure(locale.attachment_export_err(err).into()),
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Remove an attachment from the selected entry and persist.
+    pub fn delete_attachment(&mut self, entry_id: &str, attachment_id: &str, cx: &mut Context<Self>) {
+        let stamp = now_ms();
+        let removed = if let Some(session) = self.session.as_mut() {
+            match session.snapshot.entries.get_mut(entry_id) {
+                Some(entry) if !entry.is_deleted() => {
+                    let before = entry.attachments.len();
+                    entry.attachments.retain(|attachment| attachment.id != attachment_id);
+                    let changed = entry.attachments.len() != before;
+                    if changed {
+                        entry.updated_at_ms = stamp;
+                        session.dirty = true;
+                    }
+                    changed
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if removed {
+            self.attachment_status =
+                ImportStatus::Success(self.locale.s().status_attachment_deleted.into());
+            self.persist(cx);
+        } else {
+            self.attachment_status =
+                ImportStatus::Failure(self.locale.s().err_attachment_missing.into());
+        }
+        cx.notify();
+    }
+
+    /// Add a WebAuthn passkey record to the selected entry.
+    pub fn add_passkey_to_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        if self.session.is_none() {
+            self.passkey_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        }
+        let Some(entry_id) = self
+            .selected
+            .clone()
+            .filter(|id| self.selected_entry_is_active(id))
+        else {
+            self.passkey_status = ImportStatus::Failure(s.err_no_selected_entry.into());
+            cx.notify();
+            return;
+        };
+        let rp_id = self.passkey_rp_id.read(cx).value().trim().to_owned();
+        let user_name = self.passkey_user_name.read(cx).value().trim().to_owned();
+        let credential_id = self.passkey_cred_id.read(cx).value().trim().to_owned();
+        if rp_id.is_empty() {
+            self.passkey_status = ImportStatus::Failure(s.err_passkey_rp_required.into());
+            cx.notify();
+            return;
+        }
+        if credential_id.is_empty() {
+            self.passkey_status = ImportStatus::Failure(s.err_passkey_cred_required.into());
+            cx.notify();
+            return;
+        }
+        let stamp = now_ms();
+        let passkey = PasskeyCredential {
+            id: format!("pk-{stamp}-{}", random_token()),
+            rp_id: rp_id.clone(),
+            rp_name: rp_id,
+            user_handle_b64: BASE64_STANDARD.encode(user_name.as_bytes()),
+            user_name,
+            credential_id_b64: credential_id,
+            private_key_pkcs8_b64: String::new(),
+            sign_count: 0,
+            created_at_ms: stamp,
+        };
+        let added = if let Some(session) = self.session.as_mut() {
+            match session.snapshot.entries.get_mut(&entry_id) {
+                Some(entry) if !entry.is_deleted() => {
+                    entry.passkeys.push(passkey);
+                    entry.updated_at_ms = stamp;
+                    session.dirty = true;
+                    true
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if added {
+            self.passkey_status = ImportStatus::Success(s.status_passkey_added.into());
+            for input in [
+                &self.passkey_rp_id,
+                &self.passkey_user_name,
+                &self.passkey_cred_id,
+            ] {
+                let entity = input.clone();
+                entity.update(cx, |state, cx| state.set_value("", window, cx));
+            }
+            self.mark_activity();
+            self.persist(cx);
+        } else {
+            self.passkey_status = ImportStatus::Failure(s.err_no_selected_entry.into());
+        }
+        cx.notify();
+    }
+
+    /// Remove one passkey from an entry and persist.
+    pub fn delete_passkey(&mut self, entry_id: &str, passkey_id: &str, cx: &mut Context<Self>) {
+        let stamp = now_ms();
+        let removed = if let Some(session) = self.session.as_mut() {
+            match session.snapshot.entries.get_mut(entry_id) {
+                Some(entry) if !entry.is_deleted() => {
+                    let before = entry.passkeys.len();
+                    entry.passkeys.retain(|passkey| passkey.id != passkey_id);
+                    let changed = entry.passkeys.len() != before;
+                    if changed {
+                        entry.updated_at_ms = stamp;
+                        session.dirty = true;
+                    }
+                    changed
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if removed {
+            self.passkey_status =
+                ImportStatus::Success(self.locale.s().status_passkey_deleted.into());
+            self.persist(cx);
+        } else {
+            self.passkey_status =
+                ImportStatus::Failure(self.locale.s().err_passkey_missing.into());
+        }
+        cx.notify();
+    }
+
+    // ---------------------------------------------------------- windows hello
+
+    /// Enroll the current vault's master password behind Windows Hello + DPAPI.
+    pub fn enroll_windows_hello(&mut self, cx: &mut Context<Self>) {
+        let s = self.locale.s();
+        let Some(session) = self.session.as_ref() else {
+            self.hello_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        };
+        let Some(path) = session.path.clone() else {
+            self.hello_status = ImportStatus::Failure(s.err_hello_demo.into());
+            cx.notify();
+            return;
+        };
+        let password = session.password.clone();
+        self.hello_status = ImportStatus::Working(s.busy_hello_enrolling.into());
+        self.mark_activity();
+        cx.notify();
+
+        let handle = cx
+            .background_executor()
+            .spawn(async move { crate::windows_hello::enroll_hello(&path, &password) });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                match result {
+                    Ok(()) => {
+                        app.refresh_hello_enrollment();
+                        app.hello_status =
+                            ImportStatus::Success(app.locale.s().status_hello_enrolled.into());
+                        app.refresh_hello_status(cx);
+                    }
+                    Err(err) => {
+                        app.hello_status = ImportStatus::Failure(err.into());
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Forget the Windows Hello enrollment for this machine.
+    pub fn disable_windows_hello(&mut self, cx: &mut Context<Self>) {
+        let s = self.locale.s();
+        match crate::windows_hello::disable_hello() {
+            Ok(_) => {
+                self.hello_enrolled = false;
+                self.hello_status = ImportStatus::Success(s.status_hello_disabled.into());
+                self.status = Some(s.status_hello_disabled.into());
+            }
+            Err(err) => {
+                self.hello_status = ImportStatus::Failure(err.into());
+            }
+        }
         cx.notify();
     }
 
@@ -2774,6 +3564,275 @@ impl AropassApp {
         .detach();
     }
 
+    /// Import KeePass 2 XML from a file path or pasted document.
+    pub fn import_keepass_xml(&mut self, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        if self.session.is_none() {
+            self.tools.keepass_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        }
+        let path = self
+            .tools
+            .import_keepass_xml_path
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
+        let inline = self.tools.import_keepass_xml_text.read(cx).value().to_string();
+        let source = match PayloadSource::from_inputs(&path, &inline, "KeePass XML", locale) {
+            Ok(source) => source,
+            Err(err) => {
+                self.tools.keepass_status = ImportStatus::Failure(err.into());
+                cx.notify();
+                return;
+            }
+        };
+        self.tools.keepass_status = ImportStatus::Working(s.busy_keepass_xml_import.into());
+        self.mark_activity();
+        cx.notify();
+        let now = now_ms();
+
+        let handle = cx.background_executor().spawn(async move {
+            let text = source.read(locale)?;
+            import_keepass_xml(&text, now).map_err(|err| err.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                match result {
+                    Ok(entries) => {
+                        let count = entries.len();
+                        app.merge_imported(entries);
+                        app.tools.keepass_status =
+                            ImportStatus::Success(app.locale.keepass_import_ok(count).into());
+                        app.persist(cx);
+                    }
+                    Err(err) => {
+                        app.tools.keepass_status =
+                            ImportStatus::Failure(app.locale.keepass_import_err(err).into());
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Export every active entry as KeePass 2 XML to the shared export path.
+    pub fn export_keepass_xml(&mut self, cx: &mut Context<Self>) {
+        let s = self.locale.s();
+        let Some(session) = self.session.as_ref() else {
+            self.tools.export_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        };
+        let destination = self.tools.export_path.read(cx).value().trim().to_owned();
+        if destination.is_empty() {
+            self.tools.export_status = ImportStatus::Failure(s.err_export_dest_xml.into());
+            cx.notify();
+            return;
+        }
+        let snapshot = session.snapshot.clone();
+        let active = session.active_entry_count();
+        self.tools.export_status = ImportStatus::Working(s.busy_export.into());
+        self.mark_activity();
+        cx.notify();
+        let target = destination.clone();
+
+        let handle = cx.background_executor().spawn(async move {
+            let xml = export_keepass_xml(&snapshot).map_err(|err| err.to_string())?;
+            atomic_write_bytes(&PathBuf::from(&target), xml.as_bytes())
+                .map_err(|err| err.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                app.tools.export_status = match result {
+                    Ok(()) => ImportStatus::Success(
+                        app.locale.export_ok_xml(active, &destination).into(),
+                    ),
+                    Err(err) => ImportStatus::Failure(app.locale.export_err(err).into()),
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Import an encrypted KeePass KDBX 3/4 database with its own password.
+    pub fn import_keepass_kdbx(&mut self, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        if self.session.is_none() {
+            self.tools.keepass_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        }
+        let path_text = self
+            .tools
+            .import_kdbx_path
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
+        if path_text.is_empty() {
+            self.tools.keepass_status = ImportStatus::Failure(s.err_kdbx_path.into());
+            cx.notify();
+            return;
+        }
+        let password = Zeroizing::new(
+            self.tools.import_kdbx_password.read(cx).value().to_string(),
+        );
+        if password.is_empty() {
+            self.tools.keepass_status = ImportStatus::Failure(s.err_kdbx_password.into());
+            cx.notify();
+            return;
+        }
+        self.tools.keepass_status = ImportStatus::Working(s.busy_kdbx_import.into());
+        self.mark_activity();
+        cx.notify();
+        let now = now_ms();
+        let path = PathBuf::from(&path_text);
+
+        let handle = cx.background_executor().spawn(async move {
+            let bytes = fs::read(&path).map_err(|err| locale.read_file_err(&path_text, err))?;
+            import_keepass_kdbx(&bytes, &password, now).map_err(|err| err.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                match result {
+                    Ok(entries) => {
+                        let count = entries.len();
+                        app.merge_imported(entries);
+                        app.tools.keepass_status =
+                            ImportStatus::Success(app.locale.kdbx_import_ok(count).into());
+                        app.persist(cx);
+                    }
+                    Err(err) => {
+                        app.tools.keepass_status =
+                            ImportStatus::Failure(app.locale.kdbx_import_err(err).into());
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Import a 1Password `.1pux` archive from disk.
+    pub fn import_1password_1pux(&mut self, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        if self.session.is_none() {
+            self.tools.onepassword_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        }
+        let path_text = self.tools.import_1pux_path.read(cx).value().trim().to_owned();
+        if path_text.is_empty() {
+            self.tools.onepassword_status =
+                ImportStatus::Failure(locale.missing_payload("1Password 1PUX").into());
+            cx.notify();
+            return;
+        }
+        self.tools.onepassword_status = ImportStatus::Working(s.busy_1pux_import.into());
+        self.mark_activity();
+        cx.notify();
+        let now = now_ms();
+        let path = PathBuf::from(&path_text);
+
+        let handle = cx.background_executor().spawn(async move {
+            let bytes = fs::read(&path).map_err(|err| locale.read_file_err(&path_text, err))?;
+            import_1password_1pux(&bytes, now).map_err(|err| err.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                match result {
+                    Ok(entries) => {
+                        let count = entries.len();
+                        app.merge_imported(entries);
+                        app.tools.onepassword_status =
+                            ImportStatus::Success(app.locale.onepassword_1pux_ok(count).into());
+                        app.persist(cx);
+                    }
+                    Err(err) => {
+                        app.tools.onepassword_status = ImportStatus::Failure(
+                            app.locale.onepassword_import_err(err).into(),
+                        );
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Import a 1Password CSV export from a file path or pasted text.
+    pub fn import_1password_csv(&mut self, cx: &mut Context<Self>) {
+        let locale = self.locale;
+        let s = locale.s();
+        if self.session.is_none() {
+            self.tools.onepassword_status = ImportStatus::Failure(s.err_unlock_first.into());
+            cx.notify();
+            return;
+        }
+        let path = self
+            .tools
+            .import_1p_csv_path
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
+        let inline = self.tools.import_1p_csv_text.read(cx).value().to_string();
+        let source = match PayloadSource::from_inputs(&path, &inline, "1Password CSV", locale) {
+            Ok(source) => source,
+            Err(err) => {
+                self.tools.onepassword_status = ImportStatus::Failure(err.into());
+                cx.notify();
+                return;
+            }
+        };
+        self.tools.onepassword_status = ImportStatus::Working(s.busy_1p_csv_import.into());
+        self.mark_activity();
+        cx.notify();
+        let now = now_ms();
+
+        let handle = cx.background_executor().spawn(async move {
+            let text = source.read(locale)?;
+            import_1password_csv(&text, now).map_err(|err| err.to_string())
+        });
+        cx.spawn(async move |this, cx| {
+            let result = handle.await;
+            this.update(cx, |app, cx| {
+                match result {
+                    Ok(entries) => {
+                        let count = entries.len();
+                        app.merge_imported(entries);
+                        app.tools.onepassword_status =
+                            ImportStatus::Success(app.locale.onepassword_csv_ok(count).into());
+                        app.persist(cx);
+                    }
+                    Err(err) => {
+                        app.tools.onepassword_status = ImportStatus::Failure(
+                            app.locale.onepassword_import_err(err).into(),
+                        );
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// Switch the live Native Messaging manifest preview flavour.
     pub fn set_manifest_target(&mut self, target: BrowserHostTarget, cx: &mut Context<Self>) {
         self.tools.manifest_target = target;
@@ -2880,6 +3939,28 @@ impl AropassApp {
                                 .into(),
                         );
                         app.status = Some(app.locale.s().status_rotate_plain.into());
+                        // A rotated master password must never stay enrolled in
+                        // Windows Hello: clear the stale DPAPI secret right away.
+                        if let Some(path) = app
+                            .session
+                            .as_ref()
+                            .and_then(|session| session.path.clone())
+                        {
+                            match crate::windows_hello::clear_hello_for_vault(&path) {
+                                Ok(removed) => {
+                                    if removed {
+                                        app.hello_enrolled = false;
+                                        app.hello_status = ImportStatus::Success(
+                                            app.locale.s().status_hello_cleared_rotate.into(),
+                                        );
+                                    }
+                                }
+                                Err(err) => {
+                                    app.hello_status = ImportStatus::Failure(err.into());
+                                    app.hello_enrolled = false;
+                                }
+                            }
+                        }
                         for input in [
                             &app.tools.current_password,
                             &app.tools.new_password,

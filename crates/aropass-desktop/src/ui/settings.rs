@@ -11,11 +11,20 @@ use gpui_kit::{
 };
 
 use crate::app::{AropassApp, ImportStatus};
-use crate::i18n::{SharkMode, SharkStyle};
+use crate::i18n::{SharkMode, SharkStyle, Strings};
 use crate::logic::{AutoLockTimeout, BrowserHostTarget, ThemeSeed, native_host_manifest_preview};
+use crate::windows_hello::HelloAvailability;
 
 use super::palette::Palette;
 use super::widgets::{self, Tone};
+
+fn hello_availability_label(availability: HelloAvailability, s: &Strings) -> &'static str {
+    match availability {
+        HelloAvailability::Available => s.hello_available,
+        HelloAvailability::NotConfigured => s.hello_not_configured,
+        HelloAvailability::Unavailable => s.hello_unavailable,
+    }
+}
 
 /// `Off | Solo | Ocean` pills; `Solo` and `Ocean` stay English in every locale.
 fn shark_mode_switcher(app: &AropassApp, cx: &mut Context<AropassApp>) -> AnyElement {
@@ -247,7 +256,9 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
     let s = app.locale.s();
     let tools = &app.tools;
     let busy = matches!(tools.import_status, ImportStatus::Working(_))
-        || matches!(tools.export_status, ImportStatus::Working(_));
+        || matches!(tools.export_status, ImportStatus::Working(_))
+        || matches!(tools.keepass_status, ImportStatus::Working(_))
+        || matches!(tools.onepassword_status, ImportStatus::Working(_));
 
     let mut card = widgets::card(p)
         .w_full()
@@ -264,7 +275,11 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
                     h_flex()
                         .items_center()
                         .gap_2()
-                        .child(widgets::chip("JSON · CSV", p.primary_fg, p.primary))
+                        .child(widgets::chip(
+                            "JSON · CSV · XML · KDBX · 1PUX",
+                            p.primary_fg,
+                            p.primary,
+                        ))
                         .child(widgets::help_icon_button(
                             "import-export-help",
                             "import-export",
@@ -330,28 +345,152 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
             ),
         )
         .child(widgets::divider(p))
+        // KeePass XML (file or inline document) + KeePass XML export.
+        .child(note(s.import_keepass_note, p))
+        .child(field(
+            s.label_keepass_xml_file,
+            p,
+            Input::new(&tools.import_keepass_xml_path).id("tools-keepass-xml-path"),
+        ))
+        .child(field(
+            s.label_keepass_xml_inline,
+            p,
+            Input::new(&tools.import_keepass_xml_text).id("tools-keepass-xml-text"),
+        ))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .flex_wrap()
+                .child(
+                    Button::new("tools-import-keepass-xml")
+                        .primary()
+                        .xsmall()
+                        .label(s.btn_import_keepass_xml)
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.import_keepass_xml(cx);
+                        })),
+                )
+                .child(
+                    Button::new("tools-export-keepass-xml")
+                        .xsmall()
+                        .label(s.btn_export_keepass_xml)
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.export_keepass_xml(cx);
+                        })),
+                ),
+        )
+        .child(widgets::divider(p))
+        // KeePass KDBX (encrypted database).
+        .child(note(s.import_kdbx_note, p))
+        .child(field(
+            s.label_kdbx_file,
+            p,
+            Input::new(&tools.import_kdbx_path).id("tools-kdbx-path"),
+        ))
+        .child(field(
+            s.label_kdbx_password,
+            p,
+            Input::new(&tools.import_kdbx_password).id("tools-kdbx-password"),
+        ))
+        .child(
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-kdbx")
+                    .primary()
+                    .xsmall()
+                    .label(s.btn_import_kdbx)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_keepass_kdbx(cx);
+                    })),
+            ),
+        )
+        .child(widgets::divider(p))
+        // 1Password 1PUX archive and CSV export.
+        .child(note(s.import_1password_note, p))
+        .child(field(
+            s.label_1pux_file,
+            p,
+            Input::new(&tools.import_1pux_path).id("tools-1pux-path"),
+        ))
+        .child(
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-1pux")
+                    .primary()
+                    .xsmall()
+                    .label(s.btn_import_1pux)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_1password_1pux(cx);
+                    })),
+            ),
+        )
+        .child(field(
+            s.label_1p_csv_file,
+            p,
+            Input::new(&tools.import_1p_csv_path).id("tools-1p-csv-path"),
+        ))
+        .child(field(
+            s.label_1p_csv_inline,
+            p,
+            Input::new(&tools.import_1p_csv_text).id("tools-1p-csv-text"),
+        ))
+        .child(
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-1p-csv")
+                    .xsmall()
+                    .label(s.btn_import_1p_csv)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_1password_csv(cx);
+                    })),
+            ),
+        )
+        .child(widgets::divider(p))
         .child(field(
             s.label_export_dest,
             p,
             Input::new(&tools.export_path).id("tools-export-path"),
         ))
         .child(
-            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
-                Button::new("tools-export")
-                    .xsmall()
-                    .label(s.btn_export_bw_json)
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                        this.export_bitwarden(cx);
-                    })),
-            ),
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .flex_wrap()
+                .child(
+                    Button::new("tools-export")
+                        .primary()
+                        .xsmall()
+                        .label(s.btn_export_bw_json)
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.export_bitwarden(cx);
+                        })),
+                )
+                .child(
+                    Button::new("tools-export-xml")
+                        .xsmall()
+                        .label(s.btn_export_keepass_xml)
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.export_keepass_xml(cx);
+                        })),
+                ),
         );
 
-    if let Some(banner) = status_banner(&tools.import_status, p) {
-        card = card.child(banner);
-    }
-    if let Some(banner) = status_banner(&tools.export_status, p) {
-        card = card.child(banner);
+    for status in [
+        &tools.import_status,
+        &tools.export_status,
+        &tools.keepass_status,
+        &tools.onepassword_status,
+    ] {
+        if let Some(banner) = status_banner(status, p) {
+            card = card.child(banner);
+        }
     }
     card.into_any_element()
 }
@@ -520,6 +659,113 @@ fn security_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> 
         card = card.child(
             widgets::banner(locale.clipboard_clears_in(left), Tone::Warning, p).into_any_element(),
         );
+    }
+
+    // System tray resident mode.
+    card = card
+        .child(widgets::divider(p))
+        .child(widgets::field_label(s.tray_heading, p))
+        .child(
+            Switch::new("tools-tray-enabled")
+                .checked(app.desktop_prefs.tray_enabled)
+                .label(s.switch_tray_enabled)
+                .on_change(cx.listener(|this, value: &bool, _window, cx| {
+                    this.set_tray_enabled(*value, cx);
+                })),
+        )
+        .child(
+            Switch::new("tools-minimize-tray")
+                .checked(app.desktop_prefs.minimize_to_tray)
+                .label(s.switch_minimize_to_tray)
+                .on_change(cx.listener(|this, value: &bool, _window, cx| {
+                    this.set_minimize_to_tray(*value, cx);
+                })),
+        )
+        .child(
+            h_flex().w_full().min_w_0().gap_2().child(
+                Button::new("tools-quick-lock")
+                    .xsmall()
+                    .label(s.btn_quick_lock)
+                    .disabled(!app.is_unlocked())
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.quick_lock(window, cx);
+                    })),
+            ),
+        );
+
+    // Windows Hello biometric unlock.
+    let availability_label = if app.hello_checking {
+        s.hello_checking
+    } else {
+        hello_availability_label(app.hello_availability, s)
+    };
+    card = card
+        .child(widgets::divider(p))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_between()
+                .items_center()
+                .gap_2()
+                .child(widgets::field_label(s.hello_heading, p))
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .flex_wrap()
+                        .child(widgets::chip(
+                            availability_label,
+                            if app.hello_availability == HelloAvailability::Available {
+                                p.success
+                            } else {
+                                p.muted_fg
+                            },
+                            p.muted,
+                        ))
+                        .child(widgets::chip(
+                            if app.hello_enrolled {
+                                s.hello_status_enrolled
+                            } else {
+                                s.hello_status_not_enrolled
+                            },
+                            if app.hello_enrolled {
+                                p.success
+                            } else {
+                                p.muted_fg
+                            },
+                            p.muted,
+                        )),
+                ),
+        )
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .flex_wrap()
+                .child(
+                    Button::new("tools-hello-enroll")
+                        .primary()
+                        .xsmall()
+                        .label(s.btn_enroll_hello)
+                        .disabled(!app.is_unlocked())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.enroll_windows_hello(cx);
+                        })),
+                )
+                .child(
+                    Button::new("tools-hello-disable")
+                        .xsmall()
+                        .label(s.btn_disable_hello)
+                        .disabled(!app.hello_enrolled)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.disable_windows_hello(cx);
+                        })),
+                ),
+        );
+    if let Some(banner) = status_banner(&app.hello_status, p) {
+        card = card.child(banner);
     }
     card.into_any_element()
 }

@@ -17,12 +17,296 @@ use aropass_core::VaultEntry;
 use aropass_otp::{OtpAccount, OtpKind};
 use aropass_view_logic::{passphrase_entropy_bits, password_entropy_bits};
 
-use crate::app::{AropassApp, GenFlag, GenMode};
+use crate::app::{AropassApp, GenFlag, GenMode, ImportStatus};
 use crate::i18n::{Locale, SharkMode};
-use crate::logic::{PasswordRating, PasswordStrength, rate_password, strength_from_entropy};
+use crate::logic::{
+    PasswordRating, PasswordStrength, format_file_size, rate_password, strength_from_entropy,
+};
 
 use super::palette::Palette;
 use super::widgets::{self, Tone};
+
+fn status_banner(status: &ImportStatus, p: Palette) -> Option<AnyElement> {
+    match status {
+        ImportStatus::Idle => None,
+        ImportStatus::Working(message) => {
+            Some(widgets::banner(message.clone(), Tone::Info, p).into_any_element())
+        }
+        ImportStatus::Success(message) => {
+            Some(widgets::banner(message.clone(), Tone::Success, p).into_any_element())
+        }
+        ImportStatus::Failure(message) => {
+            Some(widgets::banner(message.clone(), Tone::Danger, p).into_any_element())
+        }
+    }
+}
+
+fn folder_quick_row(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> AnyElement {
+    let s = app.locale.s();
+    h_flex()
+        .w_full()
+        .min_w_0()
+        .gap_2()
+        .items_center()
+        .child(widgets::field_label(s.label_folder, p))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(Input::new(&app.folder_edit).id("detail-folder-input")),
+        )
+        .child(
+            Button::new("detail-set-folder")
+                .xsmall()
+                .label(s.btn_set_folder)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.apply_folder_to_selected(window, cx);
+                })),
+        )
+        .into_any_element()
+}
+
+fn attachments_card(
+    entry: &VaultEntry,
+    app: &AropassApp,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let s = app.locale.s();
+    let entry_id = entry.id.clone();
+    let mut card = widgets::card(p)
+        .w_full()
+        .min_w_0()
+        .gap_2()
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_between()
+                .items_center()
+                .child(widgets::field_label(s.attachments_heading, p))
+                .child(widgets::chip(
+                    entry.attachments.len().to_string(),
+                    p.on_primary_container,
+                    p.primary_container,
+                )),
+        );
+    if entry.attachments.is_empty() {
+        card = card.child(widgets::caption(s.attachments_empty, p));
+    } else {
+        let mut list = widgets::segmented_card(p);
+        for attachment in &entry.attachments {
+            let attachment_id = attachment.id.clone();
+            let export_entry = entry_id.clone();
+            let export_attachment = attachment.id.clone();
+            let delete_entry = entry_id.clone();
+            let delete_attachment = attachment.id.clone();
+            let mut meta = format_file_size(attachment.size_bytes);
+            if !attachment.mime_type.is_empty() {
+                meta = format!("{meta} · {}", attachment.mime_type);
+            }
+            list = list.child(
+                widgets::section_row(p).child(
+                    h_flex()
+                        .w_full()
+                        .min_w_0()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_1()
+                                .child(
+                                    widgets::txt(attachment.filename.clone())
+                                        .text_size(px(12.0))
+                                        .text_color(p.fg)
+                                        .truncate(),
+                                )
+                                .child(widgets::caption(meta, p)),
+                        )
+                        .child(
+                            h_flex()
+                                .gap_1()
+                                .items_center()
+                                .child(
+                                    Button::new(gpui_kit::SharedString::from(format!(
+                                        "attachment-export-{attachment_id}"
+                                    )))
+                                    .xsmall()
+                                    .label(s.btn_export)
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, _window, cx| {
+                                            this.export_attachment(
+                                                &export_entry,
+                                                &export_attachment,
+                                                cx,
+                                            );
+                                        },
+                                    )),
+                                )
+                                .child(
+                                    Button::new(gpui_kit::SharedString::from(format!(
+                                        "attachment-delete-{attachment_id}"
+                                    )))
+                                    .xsmall()
+                                    .danger()
+                                    .label(s.btn_delete)
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, _window, cx| {
+                                            this.delete_attachment(
+                                                &delete_entry,
+                                                &delete_attachment,
+                                                cx,
+                                            );
+                                        },
+                                    )),
+                                ),
+                        ),
+                ),
+            );
+        }
+        card = card.child(list);
+    }
+    card = card
+        .child(widgets::divider(p))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .items_center()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(Input::new(&app.attachment_path).id("attachment-path-input")),
+                )
+                .child(
+                    Button::new("attachment-attach")
+                        .xsmall()
+                        .primary()
+                        .label(s.btn_attach)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.attach_file_to_selected(cx);
+                        })),
+                ),
+        )
+        .child(
+            v_flex()
+                .w_full()
+                .min_w_0()
+                .gap_1()
+                .child(widgets::field_label(s.label_export_dest, p))
+                .child(Input::new(&app.attachment_export_path).id("attachment-export-path")),
+        );
+    if let Some(banner) = status_banner(&app.attachment_status, p) {
+        card = card.child(banner);
+    }
+    card.into_any_element()
+}
+
+fn passkeys_card(
+    entry: &VaultEntry,
+    app: &AropassApp,
+    p: Palette,
+    cx: &mut Context<AropassApp>,
+) -> AnyElement {
+    let s = app.locale.s();
+    let entry_id = entry.id.clone();
+    let mut card = widgets::card(p)
+        .w_full()
+        .min_w_0()
+        .gap_2()
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_between()
+                .items_center()
+                .child(widgets::field_label(s.passkeys_heading, p))
+                .child(widgets::chip(
+                    entry.passkeys.len().to_string(),
+                    p.on_primary_container,
+                    p.primary_container,
+                )),
+        );
+    if entry.passkeys.is_empty() {
+        card = card.child(widgets::caption(s.passkeys_empty, p));
+    } else {
+        let mut list = widgets::segmented_card(p);
+        for passkey in &entry.passkeys {
+            let delete_entry = entry_id.clone();
+            let delete_id = passkey.id.clone();
+            let mut detail = passkey.user_name.clone();
+            if detail.is_empty() {
+                detail = passkey.rp_name.clone();
+            } else if !passkey.rp_name.is_empty() && passkey.rp_name != passkey.rp_id {
+                detail = format!("{} · {}", passkey.rp_name, detail);
+            }
+            detail = format!("{detail} · {}: {}", s.label_sign_count, passkey.sign_count);
+            list = list.child(
+                widgets::section_row(p).child(
+                    h_flex()
+                        .w_full()
+                        .min_w_0()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_1()
+                                .child(
+                                    widgets::txt(passkey.rp_id.clone())
+                                        .text_size(px(12.0))
+                                        .text_color(p.fg)
+                                        .truncate(),
+                                )
+                                .child(widgets::caption(detail, p)),
+                        )
+                        .child(
+                            Button::new(gpui_kit::SharedString::from(format!(
+                                "passkey-delete-{delete_id}"
+                            )))
+                            .xsmall()
+                            .danger()
+                            .label(s.btn_delete)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                                this.delete_passkey(&delete_entry, &delete_id, cx);
+                            })),
+                        ),
+                ),
+            );
+        }
+        card = card.child(list);
+    }
+    card = card
+        .child(widgets::divider(p))
+        .child(widgets::field_label(s.label_relying_party, p))
+        .child(Input::new(&app.passkey_rp_id).id("passkey-rp-id"))
+        .child(Input::new(&app.passkey_user_name).id("passkey-user-name"))
+        .child(Input::new(&app.passkey_cred_id).id("passkey-cred-id"))
+        .child(
+            h_flex()
+                .gap_2()
+                .child(
+                    Button::new("passkey-add")
+                        .xsmall()
+                        .primary()
+                        .label(s.btn_add_passkey)
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.add_passkey_to_selected(window, cx);
+                        })),
+                ),
+        );
+    if let Some(banner) = status_banner(&app.passkey_status, p) {
+        card = card.child(banner);
+    }
+    card.into_any_element()
+}
 
 /// Compact strength / entropy badge shared by the editor and generator.
 fn strength_chip(rating: PasswordRating, locale: Locale, p: Palette) -> AnyElement {
@@ -138,6 +422,32 @@ fn entry_detail(
     let password_value = entry.password.clone();
     let username_value = entry.username.clone();
     let title = entry.title.clone();
+    let folder_label = entry
+        .folder
+        .as_deref()
+        .map(str::trim)
+        .filter(|folder| !folder.is_empty())
+        .map_or_else(|| String::from(s.unfiled), ToOwned::to_owned);
+    let has_folder = entry
+        .folder
+        .as_deref()
+        .is_some_and(|folder| !folder.trim().is_empty());
+
+    let mut folder_row = h_flex().gap_1().items_center().child(widgets::chip(
+        folder_label,
+        p.on_primary_container,
+        p.primary_container,
+    ));
+    if has_folder {
+        folder_row = folder_row.child(
+            Button::new("detail-clear-folder")
+                .xsmall()
+                .label(s.btn_clear_folder)
+                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                    this.clear_selected_entry_folder(cx);
+                })),
+        );
+    }
 
     let header = h_flex()
         .w_full()
@@ -154,13 +464,7 @@ fn entry_detail(
                         .font_weight(FontWeight::BOLD)
                         .text_color(p.fg),
                 )
-                .child(widgets::caption(
-                    entry
-                        .folder
-                        .clone()
-                        .unwrap_or_else(|| String::from(s.unfiled)),
-                    p,
-                )),
+                .child(folder_row),
         )
         .child(
             h_flex()
@@ -368,8 +672,11 @@ fn entry_detail(
                         .w_full()
                         .min_w_0()
                         .gap_3()
+                        .child(folder_quick_row(app, p, cx))
                         .child(identity)
                         .child(otp_card)
+                        .child(attachments_card(entry, app, p, cx))
+                        .child(passkeys_card(entry, app, p, cx))
                         .child(generator),
                 ),
         )
@@ -680,6 +987,12 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                                 .gap_1()
                                 .child(widgets::field_label(s.label_website, p))
                                 .child(Input::new(&editor.url).id("editor-url")),
+                        )
+                        .child(
+                            v_flex()
+                                .gap_1()
+                                .child(widgets::field_label(s.label_folder, p))
+                                .child(Input::new(&editor.folder).id("editor-folder")),
                         )
                         .child(
                             v_flex()

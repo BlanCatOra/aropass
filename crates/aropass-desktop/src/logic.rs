@@ -4,7 +4,9 @@
 //! clipboard countdown, opt-in identity policy, and formatting rules can be
 //! unit-tested without a GPUI window or a GPU.
 
-use aropass_core::CloudIdentityState;
+use std::path::{Path, PathBuf};
+
+use aropass_core::{CloudIdentityState, VaultEntry, VaultSnapshot};
 use aropass_crypto::compute_opt_in_device_fingerprint;
 #[cfg(test)]
 use aropass_sync_bw::BitwardenKdf;
@@ -560,6 +562,94 @@ pub fn unlock_content_w(card_w: f32, pad: f32) -> f32 {
     card_w - pad * 2.0
 }
 
+/// True when an active entry passes the folder filter.
+///
+/// `None` means "All", `Some("")` means "Unfiled" (no trimmed folder), and
+/// `Some(name)` matches entries whose trimmed folder equals `name`.
+#[must_use]
+pub fn entry_matches_folder(entry: &VaultEntry, filter: Option<&str>) -> bool {
+    if entry.is_deleted() {
+        return false;
+    }
+    let entry_folder = entry.folder.as_deref().map(str::trim).unwrap_or("");
+    match filter {
+        None => true,
+        Some("") => entry_folder.is_empty(),
+        Some(name) => {
+            let wanted = name.trim();
+            !wanted.is_empty() && entry_folder == wanted
+        }
+    }
+}
+
+/// True when at least one active entry has no folder (the "Unfiled" pill).
+#[must_use]
+pub fn has_unfiled_entries(snapshot: &VaultSnapshot) -> bool {
+    snapshot
+        .entries
+        .values()
+        .any(|entry| entry_matches_folder(entry, Some("")))
+}
+
+/// Human-readable attachment size (`KB` / `MB`).
+#[must_use]
+pub fn format_file_size(bytes: u64) -> String {
+    const KIB: f64 = 1024.0;
+    const MIB: f64 = 1024.0 * 1024.0;
+    let value = bytes as f64;
+    if value >= MIB {
+        format!("{:.1} MB", value / MIB)
+    } else {
+        format!("{:.1} KB", value / KIB)
+    }
+}
+
+/// Best-effort MIME type derived from a file name extension.
+#[must_use]
+pub fn guess_mime_type(filename: &str) -> &'static str {
+    let extension = filename
+        .rsplit('.')
+        .next()
+        .filter(|_| filename.contains('.'))
+        .map(str::to_ascii_lowercase);
+    match extension.as_deref() {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        Some("pdf") => "application/pdf",
+        Some("txt" | "md") => "text/plain",
+        Some("json") => "application/json",
+        Some("csv") => "text/csv",
+        Some("xml") => "application/xml",
+        Some("zip") => "application/zip",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Resolve where `Export` writes an attachment: a blank destination means the
+/// default Downloads folder, a directory destination gets the file name
+/// appended, and anything else is treated as the exact target file.
+#[must_use]
+pub fn resolve_attachment_export_path(
+    destination: &str,
+    filename: &str,
+    default_dir: &Path,
+) -> PathBuf {
+    let trimmed = destination.trim();
+    if trimmed.is_empty() {
+        return default_dir.join(filename);
+    }
+    let looks_like_dir = trimmed.ends_with('/') || trimmed.ends_with('\\');
+    let path = PathBuf::from(trimmed);
+    if looks_like_dir || path.is_dir() {
+        path.join(filename)
+    } else {
+        path
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
@@ -858,5 +948,89 @@ mod tests {
         assert!(!default_native_host_path().is_empty());
         assert_eq!(BrowserHostTarget::default(), BrowserHostTarget::Chromium);
         assert_eq!(BrowserHostTarget::ALL.len(), 2);
+    }
+
+    fn foldered_entry_for(folder: Option<&str>, deleted_at_ms: Option<u64>) -> VaultEntry {
+        VaultEntry {
+            id: String::from("id"),
+            title: String::from("Title"),
+            username: String::new(),
+            password: String::new(),
+            url: None,
+            notes: String::new(),
+            otp: None,
+            folder: folder.map(ToOwned::to_owned),
+            favorite: false,
+            updated_at_ms: 1,
+            deleted_at_ms,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn folder_filter_matches_all_unfiled_and_named_folders() {
+        let work = foldered_entry_for(Some("  Work "), None);
+        let unfiled = foldered_entry_for(None, None);
+        let blank = foldered_entry_for(Some("   "), None);
+        let tombstone = foldered_entry_for(Some("Work"), Some(10));
+
+        assert!(entry_matches_folder(&work, None));
+        assert!(entry_matches_folder(&unfiled, None));
+        assert!(entry_matches_folder(&work, Some("Work")));
+        assert!(!entry_matches_folder(&unfiled, Some("Work")));
+        assert!(!entry_matches_folder(&work, Some("")));
+        assert!(entry_matches_folder(&unfiled, Some("")));
+        assert!(entry_matches_folder(&blank, Some("")));
+        assert!(!entry_matches_folder(&tombstone, None));
+        assert!(!entry_matches_folder(&tombstone, Some("Work")));
+        assert!(!entry_matches_folder(&work, Some("  ")));
+
+        let mut snapshot = VaultSnapshot::default();
+        snapshot.entries.insert(String::from("a"), work);
+        snapshot.entries.insert(String::from("b"), unfiled);
+        snapshot.entries.insert(String::from("c"), tombstone);
+        // b is unfiled, c is deleted so it does not count, a is foldered.
+        assert!(has_unfiled_entries(&snapshot));
+        snapshot.entries.remove("b");
+        assert!(!has_unfiled_entries(&snapshot));
+
+        // Folder names may contain non-ASCII characters.
+        let named = foldered_entry_for(Some("工作"), None);
+        assert!(entry_matches_folder(&named, Some("工作")));
+    }
+
+    #[test]
+    fn attachment_sizes_render_in_kb_and_mb() {
+        assert_eq!(format_file_size(0), "0.0 KB");
+        assert_eq!(format_file_size(512), "0.5 KB");
+        assert_eq!(format_file_size(1024), "1.0 KB");
+        assert_eq!(format_file_size(1024 * 1024), "1.0 MB");
+        assert_eq!(format_file_size(10 * 1024 * 1024), "10.0 MB");
+        assert_eq!(format_file_size(1572864), "1.5 MB");
+    }
+
+    #[test]
+    fn mime_types_and_export_paths_resolve_cleanly() {
+        assert_eq!(guess_mime_type("photo.PNG"), "image/png");
+        assert_eq!(guess_mime_type("scan.jpeg"), "image/jpeg");
+        assert_eq!(guess_mime_type("report.pdf"), "application/pdf");
+        assert_eq!(guess_mime_type("notes.txt"), "text/plain");
+        assert_eq!(guess_mime_type("data.bin"), "application/octet-stream");
+        assert_eq!(guess_mime_type("no-extension"), "application/octet-stream");
+
+        let default_dir = Path::new(r"C:\AppData\Test\Downloads");
+        assert_eq!(
+            resolve_attachment_export_path("", "secret.pdf", default_dir),
+            default_dir.join("secret.pdf")
+        );
+        assert_eq!(
+            resolve_attachment_export_path(r"D:\Exports\", "secret.pdf", default_dir),
+            PathBuf::from(r"D:\Exports\").join("secret.pdf")
+        );
+        assert_eq!(
+            resolve_attachment_export_path(r"D:\Exports\renamed.pdf", "secret.pdf", default_dir),
+            PathBuf::from(r"D:\Exports\renamed.pdf")
+        );
     }
 }

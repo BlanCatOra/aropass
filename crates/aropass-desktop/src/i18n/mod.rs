@@ -1248,6 +1248,150 @@ impl Locale {
             Self::Fr => format!("Impossible de lire {path} : {detail}"),
         }
     }
+
+    #[must_use]
+    pub fn keepass_import_ok(self, count: usize) -> String {
+        match self {
+            Self::En => format!("Imported {count} entries from KeePass XML. Vault saved."),
+            Self::ZhCn => format!("已从 KeePass XML 导入 {count} 条数据，密码库已保存。"),
+            Self::Ja => format!("KeePass XML から {count} 件を取り込み、保管庫を保存しました。"),
+            Self::Ko => format!("KeePass XML에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
+            Self::Es => format!("Se importaron {count} entradas de KeePass XML. Caja fuerte guardada."),
+            Self::Fr => format!("{count} entrées importées depuis KeePass XML. Coffre enregistré."),
+        }
+    }
+
+    #[must_use]
+    pub fn keepass_import_err(self, detail: impl std::fmt::Display) -> String {
+        match self {
+            Self::En => format!("KeePass XML import failed: {detail}"),
+            Self::ZhCn => format!("KeePass XML 导入失败：{detail}"),
+            Self::Ja => format!("KeePass XML の取り込みに失敗しました：{detail}"),
+            Self::Ko => format!("KeePass XML 가져오기에 실패했습니다: {detail}"),
+            Self::Es => format!("Error al importar KeePass XML: {detail}"),
+            Self::Fr => format!("Échec de l'import KeePass XML : {detail}"),
+        }
+    }
+
+    #[must_use]
+    pub fn kdbx_import_ok(self, count: usize) -> String {
+        match self {
+            Self::En => format!("Imported {count} entries from KeePass KDBX. Vault saved."),
+            Self::ZhCn => format!("已从 KeePass KDBX 导入 {count} 条数据，密码库已保存。"),
+            Self::Ja => format!("KeePass KDBX から {count} 件を取り込み、保管庫を保存しました。"),
+            Self::Ko => format!("KeePass KDBX에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
+            Self::Es => format!("Se importaron {count} entradas de KeePass KDBX. Caja fuerte guardada."),
+            Self::Fr => format!("{count} entrées importées depuis KeePass KDBX. Coffre enregistré."),
+        }
+    }
+
+    #[must_use]
+    pub fn kdbx_import_err(self, detail: impl std::fmt::Display) -> String {
+        match self {
+            Self::En => format!("KeePass KDBX import failed: {detail}"),
+            Self::ZhCn => format!("KeePass KDBX 导入失败：{detail}"),
+            Self::Ja => format!("KeePass KDBX の取り込みに失敗しました：{detail}"),
+            Self::Ko => format!("KeePass KDBX 가져오기에 실패했습니다: {detail}"),
+            Self::Es => format!("Error al importar KeePass KDBX: {detail}"),
+            Self::Fr => format!("Échec de l'import KeePass KDBX : {detail}"),
+        }
+    }
+
+    #[must_use]
+    pub fn onepassword_1pux_ok(self, count: usize) -> String {
+        match self {
+            Self::En => format!("Imported {count} entries from 1Password 1PUX. Vault saved."),
+            Self::ZhCn => format!("已从 1Password 1PUX 导入 {count} 条数据，密码库已保存。"),
+            Self::Ja => format!("1Password 1PUX から {count} 件を取り込み、保管庫を保存しました。"),
+            Self::Ko => format!("1Password 1PUX에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
+            Self::Es => format!("Se importaron {count} entradas de 1Password 1PUX. Caja fuerte guardada."),
+            Self::Fr => format!("{count} entrées importées depuis 1Password 1PUX. Coffre enregistré."),
+        }
+    }
+
+    #[must_use]
+    pub fn onepassword_csv_ok(self, count: usize) -> String {
+        match self {
+            Self::En => format!("Imported {count} entries from 1Password CSV. Vault saved."),
+            Self::ZhCn => format!("已从 1Password CSV 导入 {count} 条数据，密码库已保存。"),
+            Self::Ja => format!("1Password CSV から {count} 件を取り込み、保管庫を保存しました。"),
+            Self::Ko => format!("1Password CSV에서 항목 {count}개를 가져오고 보관함을 저장했습니다."),
+            Self::Es => format!("Se importaron {count} entradas de 1Password CSV. Caja fuerte guardada."),
+            Self::Fr => format!("{count} entrées importées depuis 1Password CSV. Coffre enregistré."),
+        }
+    }
+
+    #[must_use]
+    pub fn onepassword_import_err(self, detail: impl std::fmt::Display) -> String {
+        match self {
+            Self::En => format!("1Password import failed: {detail}"),
+            Self::ZhCn => format!("1Password 导入失败：{detail}"),
+            Self::Ja => format!("1Password の取り込みに失敗しました：{detail}"),
+            Self::Ko => format!("1Password 가져오기에 실패했습니다: {detail}"),
+            Self::Es => format!("Error al importar de 1Password: {detail}"),
+            Self::Fr => format!("Échec de l'import 1Password : {detail}"),
+        }
+    }
+
+    #[must_use]
+    pub fn export_ok_xml(self, count: usize, path: &str) -> String {
+        match self {
+            Self::En => format!("Exported {count} entries as KeePass XML to {path}."),
+            Self::ZhCn => format!("已把 {count} 条记录导出为 KeePass XML 到 {path}。"),
+            Self::Ja => format!("{count} 件を KeePass XML として {path} に書き出しました。"),
+            Self::Ko => format!("{count}개 항목을 KeePass XML로 {path}에 내보냈습니다."),
+            Self::Es => format!("Se exportaron {count} entradas como KeePass XML a {path}."),
+            Self::Fr => format!("{count} entrées exportées en KeePass XML vers {path}."),
+        }
+    }
+
+    #[must_use]
+    pub fn tray_error(self, detail: impl std::fmt::Display) -> String {
+        match self {
+            Self::En => format!("System tray unavailable: {detail}"),
+            Self::ZhCn => format!("系统托盘不可用：{detail}"),
+            Self::Ja => format!("システム トレイを利用できません：{detail}"),
+            Self::Ko => format!("시스템 트레이를 사용할 수 없습니다: {detail}"),
+            Self::Es => format!("Bandeja del sistema no disponible: {detail}"),
+            Self::Fr => format!("Zone de notification indisponible : {detail}"),
+        }
+    }
+
+    #[must_use]
+    pub fn attachment_export_ok(self, path: &str) -> String {
+        match self {
+            Self::En => format!("Attachment saved to {path}"),
+            Self::ZhCn => format!("附件已保存到 {path}"),
+            Self::Ja => format!("添付ファイルを {path} に保存しました"),
+            Self::Ko => format!("첨부 파일을 {path}에 저장했습니다"),
+            Self::Es => format!("Adjunto guardado en {path}"),
+            Self::Fr => format!("Pièce jointe enregistrée dans {path}"),
+        }
+    }
+
+    #[must_use]
+    pub fn attachment_export_err(self, detail: impl std::fmt::Display) -> String {
+        match self {
+            Self::En => format!("Couldn't export the attachment: {detail}"),
+            Self::ZhCn => format!("导出附件失败：{detail}"),
+            Self::Ja => format!("添付ファイルを書き出せませんでした：{detail}"),
+            Self::Ko => format!("첨부 파일을 내보내지 못했습니다: {detail}"),
+            Self::Es => format!("No se pudo exportar el adjunto: {detail}"),
+            Self::Fr => format!("Impossible d'exporter la pièce jointe : {detail}"),
+        }
+    }
+
+    #[must_use]
+    pub fn attachment_add_err(self, detail: impl std::fmt::Display) -> String {
+        match self {
+            Self::En => format!("Couldn't attach the file: {detail}"),
+            Self::ZhCn => format!("添加附件失败：{detail}"),
+            Self::Ja => format!("ファイルを添付できませんでした：{detail}"),
+            Self::Ko => format!("파일을 첨부하지 못했습니다: {detail}"),
+            Self::Es => format!("No se pudo adjuntar el archivo: {detail}"),
+            Self::Fr => format!("Impossible de joindre le fichier : {detail}"),
+        }
+    }
 }
 
 /// ASCII shark placement. `Solo` and `Ocean` stay English in every locale.
@@ -1851,6 +1995,91 @@ pub struct Strings {
     pub shark_style_prism: &'static str,
     pub help_shark_title: &'static str,
     pub help_shark_body: &'static str,
+
+    pub tray_heading: &'static str,
+    pub switch_tray_enabled: &'static str,
+    pub switch_minimize_to_tray: &'static str,
+    pub btn_quick_lock: &'static str,
+    pub status_tray_enabled: &'static str,
+    pub status_tray_disabled: &'static str,
+
+    pub hello_heading: &'static str,
+    pub btn_unlock_hello: &'static str,
+    pub btn_enroll_hello: &'static str,
+    pub btn_disable_hello: &'static str,
+    pub hello_status_enrolled: &'static str,
+    pub hello_status_not_enrolled: &'static str,
+    pub hello_available: &'static str,
+    pub hello_not_configured: &'static str,
+    pub hello_unavailable: &'static str,
+    pub hello_checking: &'static str,
+    pub busy_hello_unlocking: &'static str,
+    pub busy_hello_enrolling: &'static str,
+    pub status_hello_enrolled: &'static str,
+    pub status_hello_disabled: &'static str,
+    pub status_hello_cleared_rotate: &'static str,
+    pub err_hello_demo: &'static str,
+    pub err_hello_unavailable: &'static str,
+
+    pub folder_all: &'static str,
+    pub label_folder: &'static str,
+    pub ph_folder: &'static str,
+    pub btn_set_folder: &'static str,
+    pub btn_clear_folder: &'static str,
+    pub status_folder_updated: &'static str,
+
+    pub attachments_heading: &'static str,
+    pub attachments_empty: &'static str,
+    pub btn_attach: &'static str,
+    pub btn_export: &'static str,
+    pub ph_attach_path: &'static str,
+    pub ph_export_dir: &'static str,
+    pub err_attach_path: &'static str,
+    pub err_no_selected_entry: &'static str,
+    pub err_attachment_missing: &'static str,
+    pub status_attachment_added: &'static str,
+    pub status_attachment_deleted: &'static str,
+
+    pub passkeys_heading: &'static str,
+    pub passkeys_empty: &'static str,
+    pub label_relying_party: &'static str,
+    pub btn_add_passkey: &'static str,
+    pub ph_passkey_rp_id: &'static str,
+    pub ph_passkey_user_name: &'static str,
+    pub ph_passkey_cred_id: &'static str,
+    pub label_sign_count: &'static str,
+    pub err_passkey_rp_required: &'static str,
+    pub err_passkey_cred_required: &'static str,
+    pub err_passkey_missing: &'static str,
+    pub status_passkey_added: &'static str,
+    pub status_passkey_deleted: &'static str,
+
+    pub label_keepass_xml_file: &'static str,
+    pub label_keepass_xml_inline: &'static str,
+    pub ph_keepass_xml_inline: &'static str,
+    pub btn_import_keepass_xml: &'static str,
+    pub btn_export_keepass_xml: &'static str,
+    pub import_keepass_note: &'static str,
+    pub label_kdbx_file: &'static str,
+    pub label_kdbx_password: &'static str,
+    pub ph_kdbx_password: &'static str,
+    pub btn_import_kdbx: &'static str,
+    pub import_kdbx_note: &'static str,
+    pub label_1pux_file: &'static str,
+    pub btn_import_1pux: &'static str,
+    pub label_1p_csv_file: &'static str,
+    pub label_1p_csv_inline: &'static str,
+    pub ph_1p_csv_inline: &'static str,
+    pub btn_import_1p_csv: &'static str,
+    pub import_1password_note: &'static str,
+    pub err_kdbx_path: &'static str,
+    pub err_kdbx_password: &'static str,
+    pub err_export_dest_xml: &'static str,
+    pub busy_keepass_xml_import: &'static str,
+    pub busy_kdbx_import: &'static str,
+    pub busy_1pux_import: &'static str,
+    pub busy_1p_csv_import: &'static str,
+    pub busy_attach: &'static str,
 }
 
 #[cfg(test)]
@@ -2133,6 +2362,85 @@ mod tests {
             s.shark_style_prism,
             s.help_shark_title,
             s.help_shark_body,
+            s.tray_heading,
+            s.switch_tray_enabled,
+            s.switch_minimize_to_tray,
+            s.btn_quick_lock,
+            s.status_tray_enabled,
+            s.status_tray_disabled,
+            s.hello_heading,
+            s.btn_unlock_hello,
+            s.btn_enroll_hello,
+            s.btn_disable_hello,
+            s.hello_status_enrolled,
+            s.hello_status_not_enrolled,
+            s.hello_available,
+            s.hello_not_configured,
+            s.hello_unavailable,
+            s.hello_checking,
+            s.busy_hello_unlocking,
+            s.busy_hello_enrolling,
+            s.status_hello_enrolled,
+            s.status_hello_disabled,
+            s.status_hello_cleared_rotate,
+            s.err_hello_demo,
+            s.err_hello_unavailable,
+            s.folder_all,
+            s.label_folder,
+            s.ph_folder,
+            s.btn_set_folder,
+            s.btn_clear_folder,
+            s.status_folder_updated,
+            s.attachments_heading,
+            s.attachments_empty,
+            s.btn_attach,
+            s.btn_export,
+            s.ph_attach_path,
+            s.ph_export_dir,
+            s.err_attach_path,
+            s.err_no_selected_entry,
+            s.err_attachment_missing,
+            s.status_attachment_added,
+            s.status_attachment_deleted,
+            s.passkeys_heading,
+            s.passkeys_empty,
+            s.label_relying_party,
+            s.btn_add_passkey,
+            s.ph_passkey_rp_id,
+            s.ph_passkey_user_name,
+            s.ph_passkey_cred_id,
+            s.label_sign_count,
+            s.err_passkey_rp_required,
+            s.err_passkey_cred_required,
+            s.err_passkey_missing,
+            s.status_passkey_added,
+            s.status_passkey_deleted,
+            s.label_keepass_xml_file,
+            s.label_keepass_xml_inline,
+            s.ph_keepass_xml_inline,
+            s.btn_import_keepass_xml,
+            s.btn_export_keepass_xml,
+            s.import_keepass_note,
+            s.label_kdbx_file,
+            s.label_kdbx_password,
+            s.ph_kdbx_password,
+            s.btn_import_kdbx,
+            s.import_kdbx_note,
+            s.label_1pux_file,
+            s.btn_import_1pux,
+            s.label_1p_csv_file,
+            s.label_1p_csv_inline,
+            s.ph_1p_csv_inline,
+            s.btn_import_1p_csv,
+            s.import_1password_note,
+            s.err_kdbx_path,
+            s.err_kdbx_password,
+            s.err_export_dest_xml,
+            s.busy_keepass_xml_import,
+            s.busy_kdbx_import,
+            s.busy_1pux_import,
+            s.busy_1p_csv_import,
+            s.busy_attach,
         ]
     }
 
