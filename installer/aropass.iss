@@ -1,9 +1,9 @@
-; Aropass v0.9.0 Windows installer (Inno Setup 6)
+; Aropass v1.0.0 Windows installer (Inno Setup 6)
 ; Build the release binaries first (cargo build --release --offline) or run
 ; scripts\package-windows.ps1, which invokes ISCC.exe when it is installed.
 
 #define MyAppName "Aropass"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "BlanCatOra"
 #define MyAppExeName "aropass-desktop.exe"
 

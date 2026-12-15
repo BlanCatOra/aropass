@@ -3,8 +3,26 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Version = '0.9.0'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Version = '1.0.0'
+$cargoToml = Join-Path $Root 'Cargo.toml'
+if (Test-Path -LiteralPath $cargoToml -PathType Leaf) {
+    $inWorkspacePackage = $false
+    foreach ($line in Get-Content -LiteralPath $cargoToml) {
+        $trimmed = $line.Trim()
+        if ($trimmed -eq '[workspace.package]') {
+            $inWorkspacePackage = $true
+            continue
+        }
+        if ($inWorkspacePackage) {
+            if ($trimmed.StartsWith('[')) { break }
+            if ($trimmed -match '^version\s*=\s*"([^"]+)"') {
+                $Version = $Matches[1]
+                break
+            }
+        }
+    }
+}
 
 function Get-Sha256Hex {
     param([Parameter(Mandatory = $true)][string]$FilePath)
