@@ -5,7 +5,7 @@ use std::io::{BufReader, BufWriter, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use aropass_core::{VaultEntry, VaultSnapshot};
+use aropass_core::{PasskeyCredential, VaultEntry, VaultSnapshot};
 use aropass_crypto::KdfParams;
 use aropass_native_host::{
     NATIVE_HOST_NAME, NativeRequest, NativeResponse, read_frame, write_frame,
@@ -46,6 +46,18 @@ fn create_test_vault(vault_path: &std::path::Path) {
             favorite: true,
             updated_at_ms: 1_700_000_000_000,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: vec![PasskeyCredential {
+                id: "pk-gh-1".to_owned(),
+                rp_id: "github.com".to_owned(),
+                rp_name: "GitHub".to_owned(),
+                user_handle_b64: "YWxpY2UtaGFuZGxl".to_owned(),
+                user_name: "alice".to_owned(),
+                credential_id_b64: "Z2gtY3JlZA==".to_owned(),
+                private_key_pkcs8_b64: "cGtjczg=".to_owned(),
+                sign_count: 7,
+                created_at_ms: 1_700_000_000_000,
+            }],
         },
     );
     snap.entries.insert(
@@ -62,6 +74,8 @@ fn create_test_vault(vault_path: &std::path::Path) {
             favorite: false,
             updated_at_ms: 1_700_000_000_000,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         },
     );
     let kdf = KdfParams {
@@ -228,6 +242,169 @@ fn cli_manifest_flags_and_real_child_process_stdio_protocol() {
             assert!(credentials.is_empty(), "spoofed suffix origin must not match");
         }
         other => panic!("expected empty Matches for evil-github.com, got {other:?}"),
+    }
+
+    // ----- MatchPasskeys: strict origin + rp_id matching --------------------
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::MatchPasskeys {
+            origin: "https://github.com".to_owned(),
+        },
+    ) {
+        NativeResponse::PasskeyMatches { origin, passkeys } => {
+            assert_eq!(origin, "https://github.com");
+            assert_eq!(passkeys.len(), 1);
+            assert_eq!(passkeys[0].entry_id, "gh-1");
+            assert_eq!(passkeys[0].rp_id, "github.com");
+            assert_eq!(passkeys[0].user_name, "alice");
+            assert_eq!(passkeys[0].sign_count, 7);
+        }
+        other => panic!("expected PasskeyMatches, got {other:?}"),
+    }
+
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::MatchPasskeys {
+            origin: "https://gist.github.com".to_owned(),
+        },
+    ) {
+        NativeResponse::PasskeyMatches { passkeys, .. } => assert_eq!(passkeys.len(), 1),
+        other => panic!("expected PasskeyMatches sub-domain match, got {other:?}"),
+    }
+
+    for hostile_origin in [
+        "https://evil-github.com",
+        "http://github.com",
+        "file:///tmp/phish.html",
+    ] {
+        match roundtrip(
+            &mut child_in,
+            &mut child_out,
+            &NativeRequest::MatchPasskeys {
+                origin: hostile_origin.to_owned(),
+            },
+        ) {
+            NativeResponse::PasskeyMatches { passkeys, .. } => {
+                assert!(
+                    passkeys.is_empty(),
+                    "{hostile_origin} must not receive passkeys"
+                );
+            }
+            other => panic!("expected empty PasskeyMatches, got {other:?}"),
+        }
+    }
+
+    // ----- SaveCredential writes a real encrypted vault to disk -------------
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::SaveCredential {
+            origin: "http://insecure.example".to_owned(),
+            title: "Insecure".to_owned(),
+            username: "mallory".to_owned(),
+            password: "pw".to_owned(),
+            url: None,
+            folder: None,
+        },
+    ) {
+        NativeResponse::Error { code, .. } => assert_eq!(code, "invalid_origin"),
+        other => panic!("expected invalid_origin, got {other:?}"),
+    }
+
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::SaveCredential {
+            origin: "https://mail.proton.me".to_owned(),
+            title: "Proton Mail".to_owned(),
+            username: "alice@pm.me".to_owned(),
+            password: String::new(),
+            url: None,
+            folder: None,
+        },
+    ) {
+        NativeResponse::Error { code, .. } => assert_eq!(code, "invalid_input"),
+        other => panic!("expected invalid_input, got {other:?}"),
+    }
+
+    let saved_entry_id = match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::SaveCredential {
+            origin: "https://mail.proton.me".to_owned(),
+            title: "Proton Mail".to_owned(),
+            username: "alice@pm.me".to_owned(),
+            password: "E2E!ProtonSecret99".to_owned(),
+            url: None,
+            folder: Some("Mail".to_owned()),
+        },
+    ) {
+        NativeResponse::CredentialSaved {
+            entry_id,
+            active_entries,
+        } => {
+            assert_eq!(active_entries, 3);
+            assert_eq!(entry_id.len(), 32);
+            entry_id
+        }
+        other => panic!("expected CredentialSaved, got {other:?}"),
+    };
+
+    // Saving the same host+username updates in place instead of inserting.
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::SaveCredential {
+            origin: "https://mail.proton.me".to_owned(),
+            title: "Proton Mail".to_owned(),
+            username: "alice@pm.me".to_owned(),
+            password: "E2E!ProtonSecret2026".to_owned(),
+            url: None,
+            folder: None,
+        },
+    ) {
+        NativeResponse::CredentialSaved {
+            entry_id,
+            active_entries,
+        } => {
+            assert_eq!(entry_id, saved_entry_id);
+            assert_eq!(active_entries, 3);
+        }
+        other => panic!("expected CredentialSaved update, got {other:?}"),
+    }
+
+    // The credential is now served after a fresh lock/unlock cycle.
+    match roundtrip(&mut child_in, &mut child_out, &NativeRequest::Lock) {
+        NativeResponse::Locked => {}
+        other => panic!("expected Locked, got {other:?}"),
+    }
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::Unlock {
+            vault_path: vault_path.to_string_lossy().into_owned(),
+            master_password: "e2e-master-password".to_owned(),
+        },
+    ) {
+        NativeResponse::Unlocked { active_entries } => assert_eq!(active_entries, 3),
+        other => panic!("expected Unlocked with the saved credential, got {other:?}"),
+    }
+    match roundtrip(
+        &mut child_in,
+        &mut child_out,
+        &NativeRequest::MatchCredentials {
+            origin: "https://mail.proton.me".to_owned(),
+            unix_timestamp: Some(1_700_000_000),
+        },
+    ) {
+        NativeResponse::Matches { credentials, .. } => {
+            assert_eq!(credentials.len(), 1);
+            assert_eq!(credentials[0].username, "alice@pm.me");
+            assert_eq!(credentials[0].password, "E2E!ProtonSecret2026");
+        }
+        other => panic!("expected Matches for the saved credential, got {other:?}"),
     }
 
     match roundtrip(
