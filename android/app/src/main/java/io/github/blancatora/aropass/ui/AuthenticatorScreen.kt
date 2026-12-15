@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +40,7 @@ import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.theme.OtpCodeTextStyle
 import uniffi.aropass_ffi.FfiOtpCodeView
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuthenticatorScreen(
     otpCards: List<FfiOtpCodeView>,
@@ -53,15 +56,15 @@ fun AuthenticatorScreen(
             .fillMaxSize()
             .padding(horizontal = 20.dp),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilledTonalButton(
                 onClick = onScanQrClick,
-                modifier = Modifier.weight(1.2f),
             ) {
                 Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -69,13 +72,11 @@ fun AuthenticatorScreen(
             }
             FilledTonalButton(
                 onClick = onImportGoogleClick,
-                modifier = Modifier.weight(0.9f),
             ) {
                 Text(stringResource(R.string.btn_import_google_short), maxLines = 1)
             }
             FilledTonalButton(
                 onClick = onImportMsCsvClick,
-                modifier = Modifier.weight(0.9f),
             ) {
                 Text(stringResource(R.string.btn_import_ms_csv_short), maxLines = 1)
             }
