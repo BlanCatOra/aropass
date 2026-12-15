@@ -1411,6 +1411,8 @@ impl AropassApp {
             favorite,
             updated_at_ms: now_ms(),
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         };
 
         if let Some(session) = self.session.as_mut() {
@@ -1658,6 +1660,8 @@ impl AropassApp {
                     favorite: false,
                     updated_at_ms: stamp,
                     deleted_at_ms: None,
+                    attachments: Vec::new(),
+                    passkeys: Vec::new(),
                 };
                 session.snapshot.entries.insert(id, entry);
             }

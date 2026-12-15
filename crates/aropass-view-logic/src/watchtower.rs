@@ -324,6 +324,8 @@ mod tests {
             favorite: false,
             updated_at_ms: 1_700_000_000_000,
             deleted_at_ms: deleted.then_some(1_700_000_100_000),
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         }
     }
 

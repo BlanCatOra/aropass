@@ -399,6 +399,8 @@ async fn end_to_end_vaultwarden_prelogin_2fa_sync_and_tamper_rejection() {
         favorite: false,
         updated_at_ms: 2_000_000,
         deleted_at_ms: None,
+        attachments: Vec::new(),
+        passkeys: Vec::new(),
     };
 
     let created_id = client

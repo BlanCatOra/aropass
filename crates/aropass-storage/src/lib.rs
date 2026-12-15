@@ -301,6 +301,8 @@ mod tests {
                 favorite: true,
                 updated_at_ms: 1_700_000_000_000,
                 deleted_at_ms: None,
+                attachments: Vec::new(),
+                passkeys: Vec::new(),
             },
         );
         snap

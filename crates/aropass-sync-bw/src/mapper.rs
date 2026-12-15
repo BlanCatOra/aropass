@@ -291,6 +291,8 @@ pub fn cipher_to_vault_entry(
         favorite: cipher.favorite,
         updated_at_ms,
         deleted_at_ms,
+        attachments: Vec::new(),
+        passkeys: Vec::new(),
     }))
 }
 

@@ -191,6 +191,8 @@ pub fn demo_snapshot() -> VaultSnapshot {
             favorite: spec.favorite,
             updated_at_ms: BASE_TS_MS + (index as u64) * 90_000,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         };
         snapshot.entries.insert(entry.id.clone(), entry);
     }

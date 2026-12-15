@@ -257,6 +257,8 @@ async fn privacy_gate_e2ee_lww_conflict_merge_and_no_lockin_reads() {
             favorite: false,
             updated_at_ms: 5_000,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         },
     );
     let initial_blob = seal_envelope_with_key(&remote_snap, &vault_key, &salt, kdf).unwrap();
@@ -340,6 +342,8 @@ async fn privacy_gate_e2ee_lww_conflict_merge_and_no_lockin_reads() {
             favorite: true,
             updated_at_ms: 6_000,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         },
     );
 

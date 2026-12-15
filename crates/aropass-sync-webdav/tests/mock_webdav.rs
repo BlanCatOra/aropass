@@ -90,6 +90,8 @@ fn entry(id: &str, title: &str, ts: u64) -> VaultEntry {
         favorite: false,
         updated_at_ms: ts,
         deleted_at_ms: None,
+        attachments: Vec::new(),
+        passkeys: Vec::new(),
     }
 }
 

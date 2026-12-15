@@ -321,9 +321,19 @@ dependencies = [
 name = "aropass-core"
 version = "0.8.0"
 dependencies = [
+ "aes",
+ "argon2",
  "aropass-otp",
+ "base64 0.22.1",
+ "cbc",
+ "chacha20 0.9.1",
+ "flate2",
+ "hmac",
+ "quick-xml",
+ "rand_core 0.6.4",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror 2.0.21",
  "zeroize",
 ]
@@ -371,6 +381,7 @@ dependencies = [
  "aropass-otp",
  "aropass-storage",
  "aropass-view-logic",
+ "base64 0.22.1",
  "rand_core 0.6.4",
  "thiserror 2.0.21",
  "uniffi",
@@ -387,6 +398,7 @@ dependencies = [
  "aropass-otp",
  "aropass-storage",
  "aropass-view-logic",
+ "rand_core 0.6.4",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

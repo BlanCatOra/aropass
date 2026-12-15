@@ -128,6 +128,8 @@ mod tests {
                 favorite: true,
                 updated_at_ms: 100,
                 deleted_at_ms: None,
+                attachments: Vec::new(),
+                passkeys: Vec::new(),
             },
         );
         snap.entries.insert(
@@ -151,6 +153,8 @@ mod tests {
                 favorite: false,
                 updated_at_ms: 100,
                 deleted_at_ms: Some(200),
+                attachments: Vec::new(),
+                passkeys: Vec::new(),
             },
         );
 

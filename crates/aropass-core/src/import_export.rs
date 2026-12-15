@@ -1,5 +1,9 @@
 //! Standardized unencrypted vault portability: Bitwarden/Vaultwarden JSON
-//! import & zero-lock-in export, plus RFC 4180 Chrome/Edge/Brave/Firefox CSV import.
+//! import & zero-lock-in export, RFC 4180 Chrome/Edge/Brave/Firefox CSV import,
+//! KeePass `KeePass XML` / KDBX 3.1 / KDBX 4.x and 1Password 1PUX / CSV codecs.
+//!
+//! Every codec is pure safe Rust, fully offline, allocation-bounded, and must
+//! never panic on adversarial input (see `tests/adversarial_import.rs`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,7 +16,16 @@ use url_host_fallback::extract_host_or_url;
 
 use crate::{VaultEntry, VaultSnapshot};
 
-/// Errors returned during vault JSON or browser CSV import/export.
+pub mod kdbx;
+pub mod keepass_xml;
+pub mod onepassword;
+mod zip_reader;
+
+pub use kdbx::import_keepass_kdbx;
+pub use keepass_xml::{export_keepass_xml, import_keepass_xml};
+pub use onepassword::{import_1password_1pux, import_1password_csv};
+
+/// Errors returned during vault JSON, CSV, XML, KDBX or 1PUX import/export.
 #[derive(Debug, Error)]
 pub enum ImportExportError {
     /// Invalid or encrypted JSON export payload.
@@ -24,6 +37,21 @@ pub enum ImportExportError {
     /// Invalid TOTP secret or URI within an imported item.
     #[error("invalid OTP configuration: {0}")]
     InvalidOtp(String),
+    /// Malformed, unclosed or unsupported KeePass XML document.
+    #[error("invalid KeePass XML: {0}")]
+    InvalidXml(String),
+    /// Malformed, corrupt, wrong-password or unsupported KDBX database.
+    #[error("invalid KDBX database: {0}")]
+    InvalidKdbx(String),
+    /// Malformed or unsupported ZIP archive (e.g. a broken `.1pux`).
+    #[error("invalid archive: {0}")]
+    InvalidArchive(String),
+    /// Attachment larger than `crate::MAX_ATTACHMENT_BYTES`.
+    #[error("attachment of {size} bytes exceeds the {max}-byte limit")]
+    AttachmentTooLarge { size: usize, max: usize },
+    /// Structurally valid but unusable data (bad Base64, empty required field).
+    #[error("invalid data: {0}")]
+    InvalidData(String),
 }
 
 mod url_host_fallback {
@@ -192,6 +220,8 @@ pub fn import_bitwarden_json(
             favorite: item.favorite,
             updated_at_ms: now_ms,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         });
     }
 
@@ -484,6 +514,8 @@ pub fn import_browser_csv(
             favorite: false,
             updated_at_ms: now_ms,
             deleted_at_ms: None,
+            attachments: Vec::new(),
+            passkeys: Vec::new(),
         });
     }
 
@@ -531,6 +563,8 @@ mod tests {
                 favorite: true,
                 updated_at_ms: 1_000,
                 deleted_at_ms: None,
+                attachments: Vec::new(),
+                passkeys: Vec::new(),
             },
         );
         snap.entries.insert(
@@ -547,6 +581,8 @@ mod tests {
                 favorite: false,
                 updated_at_ms: 1_000,
                 deleted_at_ms: Some(2_000),
+                attachments: Vec::new(),
+                passkeys: Vec::new(),
             },
         );
 
