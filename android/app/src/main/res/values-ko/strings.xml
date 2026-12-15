@@ -207,8 +207,8 @@
     <string name="hero_status_attention">확인 필요</string>
     <string name="hero_status_syncing">확인 중…</string>
     <string name="hero_status_synced">확인함</string>
-    <string name="hero_summary_local">%1$d개 항목 · 로컬 전용</string>
-    <string name="hero_summary_cloud">%1$d개 항목 · 클라우드 켜짐</string>
+    <string name="hero_summary_local">%1$d · 로컬 전용</string>
+    <string name="hero_summary_cloud">%1$d · 클라우드 켜짐</string>
     <string name="hero_action_sync">확인</string>
     <string name="hero_action_check">검토</string>
     <string name="settings_liquid_glass_title">Liquid Glass</string>

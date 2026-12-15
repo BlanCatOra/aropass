@@ -207,8 +207,8 @@
     <string name="hero_status_attention">Necesita revisión</string>
     <string name="hero_status_syncing">Comprobando…</string>
     <string name="hero_status_synced">Verificado</string>
-    <string name="hero_summary_local">%1$d elementos · Solo local</string>
-    <string name="hero_summary_cloud">%1$d elementos · Nube activada</string>
+    <string name="hero_summary_local">%1$d · Solo local</string>
+    <string name="hero_summary_cloud">%1$d · Nube activada</string>
     <string name="hero_action_sync">Verificar</string>
     <string name="hero_action_check">Revisar</string>
     <string name="settings_liquid_glass_title">Liquid Glass</string>

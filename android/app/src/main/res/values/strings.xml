@@ -216,8 +216,8 @@
     <string name="hero_status_attention">Needs check</string>
     <string name="hero_status_syncing">Checking…</string>
     <string name="hero_status_synced">Verified</string>
-    <string name="hero_summary_local">%1$d items · Local only</string>
-    <string name="hero_summary_cloud">%1$d items · Cloud on</string>
+    <string name="hero_summary_local">%1$d · Local only</string>
+    <string name="hero_summary_cloud">%1$d · Cloud on</string>
     <string name="hero_action_sync">Verify</string>
     <string name="hero_action_check">Review</string>
     <string name="settings_liquid_glass_title">Liquid Glass</string>
