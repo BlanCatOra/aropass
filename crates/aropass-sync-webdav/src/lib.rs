@@ -28,10 +28,177 @@ use zeroize::Zeroizing;
 
 /// Maximum redirects followed manually so PUT is never downgraded to GET.
 pub const MAX_REDIRECTS: usize = 5;
+/// Maximum `412 Precondition Failed` re-download/re-merge retries per sync pass.
+pub const MAX_CONFLICT_RETRIES: u32 = 3;
 /// Default connection timeout matching FlClash WebDAV tuning.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(8);
 /// Default transfer timeout matching FlClash WebDAV tuning.
 pub const TRANSFER_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Bounded retry policy for transient WebDAV throttling responses (`429` / `503`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DavRetryPolicy {
+    pub max_retries: u32,
+    pub base_delay: Duration,
+    pub max_delay: Duration,
+}
+
+impl Default for DavRetryPolicy {
+    fn default() -> Self {
+        Self {
+            max_retries: 3,
+            base_delay: Duration::from_millis(250),
+            max_delay: Duration::from_secs(5),
+        }
+    }
+}
+
+/// Normalize a raw `ETag` header value into a clean quoted strong ETag.
+///
+/// Handles weak prefixes (`W/` / `w/`) and servers such as Jianguoyun/Alist
+/// that return bare unquoted tokens. Returns `None` for empty or quote-only
+/// values.
+#[must_use]
+pub fn normalize_etag(raw: &str) -> Option<String> {
+    let mut rest = raw.trim();
+    if rest.is_empty() {
+        return None;
+    }
+    if let Some(first) = rest.chars().next()
+        && (first == 'W' || first == 'w')
+    {
+        let after_w = rest[first.len_utf8()..].trim_start();
+        if let Some(after_slash) = after_w.strip_prefix('/') {
+            rest = after_slash.trim();
+        }
+    }
+    let inner = rest.trim_matches('"').trim();
+    if inner.is_empty() {
+        return None;
+    }
+    Some(format!("\"{inner}\""))
+}
+
+/// Parse a numeric `Retry-After` header (non-negative decimal seconds).
+#[must_use]
+pub fn parse_retry_after_secs(header_val: &str) -> Option<u64> {
+    let trimmed = header_val.trim();
+    if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    trimmed.parse::<u64>().ok()
+}
+
+/// Metadata extracted from a `PROPFIND` response for the remote vault file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PropfindMeta {
+    pub etag: Option<String>,
+    pub content_length: Option<u64>,
+}
+
+/// Zero-dependency namespace-agnostic XML extractor for `PROPFIND` metadata.
+///
+/// Recognizes `<getetag>`, `<*:getetag>`, `<getcontentlength>`, and
+/// `<*:getcontentlength>` regardless of namespace prefix/case, unescapes XML
+/// entities, and normalizes the resulting ETag.
+#[must_use]
+pub fn parse_propfind_xml(xml: &str) -> PropfindMeta {
+    let etag = find_xml_element_text(xml, "getetag")
+        .map(|raw| unescape_xml_entities(&raw))
+        .and_then(|raw| normalize_etag(&raw));
+    let content_length = find_xml_element_text(xml, "getcontentlength")
+        .map(|raw| unescape_xml_entities(&raw))
+        .and_then(|raw| {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                None
+            } else {
+                trimmed.parse::<u64>().ok()
+            }
+        });
+    PropfindMeta {
+        etag,
+        content_length,
+    }
+}
+
+fn unescape_xml_entities(input: &str) -> String {
+    let replaced = input
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">");
+    replaced.replace("&amp;", "&")
+}
+
+fn find_xml_element_text(xml: &str, local_lower: &str) -> Option<String> {
+    let mut cursor = 0usize;
+    while cursor < xml.len() {
+        let rel = xml.get(cursor..)?.find('<')?;
+        let open = cursor + rel;
+        let close_rel = xml.get(open + 1..)?.find('>')?;
+        let close = open + 1 + close_rel;
+        let tag_content = xml.get(open + 1..close)?.trim();
+        if tag_content.is_empty()
+            || tag_content.starts_with('!')
+            || tag_content.starts_with('?')
+            || tag_content.starts_with('/')
+        {
+            cursor = close + 1;
+            continue;
+        }
+        let self_closing = tag_content.ends_with('/');
+        let name_part = tag_content.split_whitespace().next().unwrap_or("");
+        let name_clean = name_part.trim_end_matches('/');
+        let local = name_clean.rsplit(':').next().unwrap_or(name_clean);
+        if !local.eq_ignore_ascii_case(local_lower) {
+            cursor = close + 1;
+            continue;
+        }
+        if self_closing {
+            return Some(String::new());
+        }
+
+        let content_start = close + 1;
+        let mut scan = content_start;
+        while scan < xml.len() {
+            let next_rel = xml.get(scan..)?.find('<')?;
+            let next_open = scan + next_rel;
+            let next_close_rel = xml.get(next_open + 1..)?.find('>')?;
+            let next_close = next_open + 1 + next_close_rel;
+            let inner_tag = xml.get(next_open + 1..next_close)?.trim();
+            if let Some(closing_raw) = inner_tag.strip_prefix('/') {
+                let closing_name = closing_raw.split_whitespace().next().unwrap_or("");
+                let closing_local = closing_name.rsplit(':').next().unwrap_or(closing_name);
+                if closing_local.eq_ignore_ascii_case(local_lower) {
+                    return Some(xml.get(content_start..next_open)?.to_owned());
+                }
+            }
+            scan = next_close + 1;
+        }
+        return None;
+    }
+    None
+}
+
+fn retry_delay_from_headers(
+    policy: &DavRetryPolicy,
+    headers: &reqwest::header::HeaderMap,
+    attempt: u32,
+) -> Duration {
+    if let Some(secs) = headers
+        .get("retry-after")
+        .and_then(|v| v.to_str().ok())
+        .and_then(parse_retry_after_secs)
+    {
+        return Duration::from_secs(secs).min(policy.max_delay);
+    }
+    let multiplier = 1u32.checked_shl(attempt.min(16)).unwrap_or(u32::MAX);
+    policy
+        .base_delay
+        .saturating_mul(multiplier)
+        .min(policy.max_delay)
+}
 
 /// WebDAV protocol and sync errors.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -372,12 +539,23 @@ pub struct DavClient {
     creds: DavCredentials,
     http: Client,
     digest_state: Mutex<DigestState>,
+    retry_policy: DavRetryPolicy,
 }
 
 impl DavClient {
     /// Construct a new `DavClient` with disabled automatic redirects so `PUT`
     /// methods and cross-origin `Authorization` stripping are strictly enforced.
     pub fn new(config: DavConfig, creds: DavCredentials) -> Result<Self, DavError> {
+        Self::with_retry_policy(config, creds, DavRetryPolicy::default())
+    }
+
+    /// Construct a new `DavClient` with an explicit bounded retry policy for
+    /// transient `429` / `503` throttling responses.
+    pub fn with_retry_policy(
+        config: DavConfig,
+        creds: DavCredentials,
+        retry_policy: DavRetryPolicy,
+    ) -> Result<Self, DavError> {
         let http = Client::builder()
             .redirect(Policy::none())
             .connect_timeout(CONNECT_TIMEOUT)
@@ -390,7 +568,14 @@ impl DavClient {
             creds,
             http,
             digest_state: Mutex::new(DigestState::default()),
+            retry_policy,
         })
+    }
+
+    /// Borrow the active retry policy.
+    #[must_use]
+    pub const fn retry_policy(&self) -> DavRetryPolicy {
+        self.retry_policy
     }
 
     /// Borrow underlying configuration.
@@ -406,10 +591,46 @@ impl DavClient {
     }
 
     /// Ensure root app collection exists (`MKCOL`, accepting `405` as already-exists).
+    ///
+    /// Multi-segment `app_dir` values (e.g. `Apps/Aropass`) create each prefix
+    /// collection in order, with a `409 Conflict` fallback that ensures the
+    /// parent collection exists before retrying the child `MKCOL`.
     pub async fn ensure_root(&self) -> Result<(), DavError> {
-        let root = self.config.root_path();
-        let _ = self.send(DavMethod::Mkcol, &root, true, None, None).await?;
+        self.ensure_collection_chain(self.config.app_dir.trim_matches('/'))
+            .await
+    }
+
+    async fn ensure_collection_chain(&self, trimmed_path: &str) -> Result<(), DavError> {
+        let segments: Vec<&str> = trimmed_path
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect();
+        for depth in 1..=segments.len() {
+            let path = format!("/{}", segments[..depth].join("/"));
+            self.ensure_collection_once(&path, &segments[..depth]).await?;
+        }
         Ok(())
+    }
+
+    async fn ensure_collection_once(&self, path: &str, segments: &[&str]) -> Result<(), DavError> {
+        match self.send(DavMethod::Mkcol, path, true, None, None).await {
+            Ok(_) => Ok(()),
+            Err(DavError::HttpStatus { status: 409, .. }) => {
+                let mut prefix = String::new();
+                for segment in segments.iter().take(segments.len().saturating_sub(1)) {
+                    prefix.push('/');
+                    prefix.push_str(segment);
+                    let _ = self
+                        .send(DavMethod::Mkcol, &prefix, true, None, None)
+                        .await?;
+                }
+                let _ = self
+                    .send(DavMethod::Mkcol, path, true, None, None)
+                    .await?;
+                Ok(())
+            }
+            Err(err) => Err(err),
+        }
     }
 
     /// Download remote vault bytes paired with its `ETag`, returning `Ok(None)` on `404`.
@@ -425,7 +646,7 @@ impl DavClient {
             .headers()
             .get(ETAG)
             .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
+            .and_then(normalize_etag);
         let content_range = resp
             .headers()
             .get("content-range")
@@ -459,13 +680,32 @@ impl DavClient {
             .headers()
             .get(ETAG)
             .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
+            .and_then(normalize_etag);
         Ok(etag)
+    }
+
+    /// Fetch remote vault metadata via `PROPFIND` (`Depth: 0`), treating `404`
+    /// as an absent remote vault.
+    pub async fn propfind_vault(&self) -> Result<Option<PropfindMeta>, DavError> {
+        let path = self.config.vault_path();
+        let Some(resp) = self
+            .send_allowing_404(DavMethod::Propfind, &path, false, None, None)
+            .await?
+        else {
+            return Ok(None);
+        };
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| DavError::Transport(e.to_string()))?;
+        let xml = String::from_utf8_lossy(&body);
+        Ok(Some(parse_propfind_xml(&xml)))
     }
 
     /// Perform a zero-knowledge WebDAV synchronization pass:
     /// download -> decrypt -> LWW merge -> E2EE seal -> `MKCOL` + conditional `PUT`.
-    /// On `412 Precondition Failed`, re-downloads, re-merges, and retries once.
+    /// On `412 Precondition Failed`, re-downloads, re-merges, and retries up to
+    /// [`MAX_CONFLICT_RETRIES`] times.
     pub async fn sync_vault_snapshot(
         &self,
         local: &VaultSnapshot,
@@ -483,41 +723,40 @@ impl DavClient {
             None => (local.clone(), None),
         };
 
-        let sealed = seal_envelope_with_key(&merged, key, salt, kdf_params)
-            .map_err(|e| DavError::Storage(e.to_string()))?;
+        let mut conflict_retries: u32 = 0;
+        loop {
+            let sealed = seal_envelope_with_key(&merged, key, salt, kdf_params)
+                .map_err(|e| DavError::Storage(e.to_string()))?;
 
-        match self
-            .upload_with_etag(&sealed, expected_etag.as_deref())
-            .await
-        {
-            Ok(new_etag) => Ok(SyncOutcome {
-                snapshot: merged,
-                etag: new_etag,
-                conflict_retried: false,
-            }),
-            Err(DavError::PreconditionFailed) => {
-                let latest = self.download_with_etag().await?;
-                if let Some(obj) = latest {
-                    let remote_snap = open_envelope_with_key(&obj.bytes, key)
-                        .map_err(|e| DavError::Storage(e.to_string()))?;
-                    merged = merge_snapshots(&merged, &remote_snap);
-                    expected_etag = obj.etag;
-                } else {
-                    expected_etag = None;
+            match self
+                .upload_with_etag(&sealed, expected_etag.as_deref())
+                .await
+            {
+                Ok(new_etag) => {
+                    return Ok(SyncOutcome {
+                        snapshot: merged,
+                        etag: new_etag,
+                        conflict_retried: conflict_retries > 0,
+                    });
                 }
+                Err(DavError::PreconditionFailed) => {
+                    if conflict_retries >= MAX_CONFLICT_RETRIES {
+                        return Err(DavError::PreconditionFailed);
+                    }
+                    conflict_retries += 1;
 
-                let resealed = seal_envelope_with_key(&merged, key, salt, kdf_params)
-                    .map_err(|e| DavError::Storage(e.to_string()))?;
-                let new_etag = self
-                    .upload_with_etag(&resealed, expected_etag.as_deref())
-                    .await?;
-                Ok(SyncOutcome {
-                    snapshot: merged,
-                    etag: new_etag,
-                    conflict_retried: true,
-                })
+                    let latest = self.download_with_etag().await?;
+                    if let Some(obj) = latest {
+                        let remote_snap = open_envelope_with_key(&obj.bytes, key)
+                            .map_err(|e| DavError::Storage(e.to_string()))?;
+                        merged = merge_snapshots(&merged, &remote_snap);
+                        expected_etag = obj.etag;
+                    } else {
+                        expected_etag = None;
+                    }
+                }
+                Err(err) => return Err(err),
             }
-            Err(err) => Err(err),
         }
     }
 
@@ -611,8 +850,11 @@ impl DavClient {
         let mut current = origin.clone();
         let mut retried_auth = false;
         let req_method = method.to_reqwest_method()?;
+        let normalized_if_match = if_match.and_then(normalize_etag);
+        let mut redirects = 0usize;
+        let mut rate_retries = 0u32;
 
-        for redirects in 0..=MAX_REDIRECTS {
+        loop {
             let mut req = self.http.request(req_method.clone(), current.clone());
             if let Some(auth) = self
                 .authorization_header(method.as_str(), &current, &origin)
@@ -620,13 +862,16 @@ impl DavClient {
             {
                 req = req.header(AUTHORIZATION, auth);
             }
+            if matches!(method, DavMethod::Propfind) {
+                req = req.header("Depth", "0");
+            }
             if let Some(bytes) = body {
                 req = req
                     .header(CONTENT_TYPE, "application/octet-stream")
                     .header(CONTENT_LENGTH, bytes.len())
                     .body(bytes.to_vec());
             }
-            if let Some(etag) = if_match
+            if let Some(etag) = normalized_if_match.as_deref()
                 && same_origin(&current, &origin)
             {
                 req = req.header(IF_MATCH, etag);
@@ -647,6 +892,15 @@ impl DavClient {
             if status == 412 {
                 return Err(DavError::PreconditionFailed);
             }
+            if matches!(status, 429 | 503) && rate_retries < self.retry_policy.max_retries {
+                let delay = retry_delay_from_headers(&self.retry_policy, resp.headers(), rate_retries);
+                drop(resp);
+                rate_retries = rate_retries.saturating_add(1);
+                if !delay.is_zero() {
+                    tokio::time::sleep(delay).await;
+                }
+                continue;
+            }
             if status == 401
                 && !retried_auth
                 && same_origin(&current, &origin)
@@ -661,6 +915,7 @@ impl DavClient {
                 if redirects >= MAX_REDIRECTS {
                     return Err(DavError::TooManyRedirects);
                 }
+                redirects += 1;
                 current = current
                     .join(loc)
                     .map_err(|e| DavError::InvalidUrl(e.to_string()))?;
@@ -673,8 +928,6 @@ impl DavClient {
                 status,
             });
         }
-
-        Err(DavError::TooManyRedirects)
     }
 }
 
@@ -819,5 +1072,72 @@ mod tests {
             file.as_str(),
             "https://dav.example.com/remote.php/dav/files/user/Aropass/vault.aropass"
         );
+    }
+
+    #[test]
+    fn normalize_etag_handles_weak_unquoted_and_invalid_values() {
+        assert_eq!(normalize_etag("\"abc\""), Some("\"abc\"".to_owned()));
+        assert_eq!(normalize_etag("  \"abc\"  "), Some("\"abc\"".to_owned()));
+        assert_eq!(normalize_etag("W/\"abc\""), Some("\"abc\"".to_owned()));
+        assert_eq!(normalize_etag("w/ \"abc\""), Some("\"abc\"".to_owned()));
+        assert_eq!(normalize_etag("plain-token"), Some("\"plain-token\"".to_owned()));
+        assert_eq!(normalize_etag("  raw  "), Some("\"raw\"".to_owned()));
+        assert_eq!(normalize_etag(""), None);
+        assert_eq!(normalize_etag("   "), None);
+        assert_eq!(normalize_etag("\"\""), None);
+        assert_eq!(normalize_etag("\""), None);
+        assert_eq!(normalize_etag("W/"), None);
+        assert_eq!(normalize_etag("W/\"\""), None);
+    }
+
+    #[test]
+    fn parse_retry_after_accepts_only_non_negative_decimal_seconds() {
+        assert_eq!(parse_retry_after_secs("0"), Some(0));
+        assert_eq!(parse_retry_after_secs("  120 "), Some(120));
+        assert_eq!(parse_retry_after_secs("-1"), None);
+        assert_eq!(parse_retry_after_secs("1.5"), None);
+        assert_eq!(parse_retry_after_secs("Mon, 01 Jan 2024 00:00:00 GMT"), None);
+        assert_eq!(parse_retry_after_secs(""), None);
+    }
+
+    #[test]
+    fn retry_policy_defaults_are_bounded() {
+        let policy = DavRetryPolicy::default();
+        assert_eq!(policy.max_retries, 3);
+        assert_eq!(policy.base_delay, Duration::from_millis(250));
+        assert_eq!(policy.max_delay, Duration::from_secs(5));
+    }
+
+    #[test]
+    fn parse_propfind_xml_handles_namespaced_etags_and_lengths() {
+        let nextcloud = r#"<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response>
+    <d:href>/remote.php/dav/files/alice/Aropass/vault.aropass</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:getetag>&quot;nc-etag-1&quot;</d:getetag>
+        <d:getcontentlength>4096</d:getcontentlength>
+      </d:prop>
+    </d:propstat>
+  </d:response>
+</d:multistatus>"#;
+        let meta = parse_propfind_xml(nextcloud);
+        assert_eq!(meta.etag.as_deref(), Some("\"nc-etag-1\""));
+        assert_eq!(meta.content_length, Some(4096));
+
+        let alist = r#"<D:multistatus xmlns:D="DAV:"><D:response><D:propstat><D:prop><D:getetag>W/"alist-raw"</D:getetag><D:getcontentlength>77</D:getcontentlength></D:prop></D:propstat></D:response></D:multistatus>"#;
+        let meta = parse_propfind_xml(alist);
+        assert_eq!(meta.etag.as_deref(), Some("\"alist-raw\""));
+        assert_eq!(meta.content_length, Some(77));
+
+        let custom = r#"<x:prop xmlns:x="DAV:"><x:getetag>unquoted&amp;tag</x:getetag></x:prop>"#;
+        let meta = parse_propfind_xml(custom);
+        assert_eq!(meta.etag.as_deref(), Some("\"unquoted&tag\""));
+        assert_eq!(meta.content_length, None);
+
+        let empty = parse_propfind_xml("<propfind/>");
+        assert_eq!(empty.etag, None);
+        assert_eq!(empty.content_length, None);
     }
 }
