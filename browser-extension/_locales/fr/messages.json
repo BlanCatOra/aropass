@@ -1,0 +1,147 @@
+{
+  "extName": {
+    "message": "Aropass"
+  },
+  "extDescription": {
+    "message": "Remplissage automatique et codes de vérification depuis votre application Aropass pour ordinateur."
+  },
+  "extTitle": {
+    "message": "Aropass"
+  },
+  "locked": {
+    "message": "Verrouillé"
+  },
+  "lockBtn": {
+    "message": "Verrouiller"
+  },
+  "unlockHint": {
+    "message": "Saisissez votre mot de passe principal pour déverrouiller."
+  },
+  "vaultFileLabel": {
+    "message": "Fichier du coffre"
+  },
+  "vaultPathPlaceholder": {
+    "message": "Chemin de votre fichier .aropass"
+  },
+  "masterPasswordLabel": {
+    "message": "Mot de passe principal"
+  },
+  "masterPasswordPlaceholder": {
+    "message": "Mot de passe principal"
+  },
+  "unlockBtn": {
+    "message": "Déverrouiller"
+  },
+  "itemsCount": {
+    "message": "$COUNT$ éléments",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "originPrefix": {
+    "message": "Site : $ORIGIN$",
+    "placeholders": {
+      "origin": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMatches": {
+    "message": "Aucune correspondance pour ce site"
+  },
+  "noUsername": {
+    "message": "Sans identifiant"
+  },
+  "totpLine": {
+    "message": "2FA $CODE$ · $SECS$s",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      },
+      "secs": {
+        "content": "$2"
+      }
+    }
+  },
+  "fillBtn": {
+    "message": "Remplir"
+  },
+  "filledStatus": {
+    "message": "$TITLE$ rempli",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "Échec du remplissage"
+  },
+  "quickPassword": {
+    "message": "Mot de passe rapide"
+  },
+  "generateBtn": {
+    "message": "Générer 20 caractères"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ · $BITS$ bits",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "Mot de passe copié"
+  },
+  "nativeFailed": {
+    "message": "Impossible de joindre Aropass Desktop"
+  },
+  "nativeDisconnected": {
+    "message": "Aropass Desktop s'est déconnecté"
+  },
+  "noActiveTab": {
+    "message": "Aucun onglet actif"
+  },
+  "vaultLocked": {
+    "message": "Le coffre est verrouillé"
+  },
+  "credentialMissing": {
+    "message": "Cette entrée n'est plus disponible"
+  },
+  "unknownAction": {
+    "message": "Action inconnue"
+  },
+  "langLabel": {
+    "message": "Langue"
+  },
+  "langAuto": {
+    "message": "Automatique"
+  },
+  "langZhCn": {
+    "message": "简体中文"
+  },
+  "langEn": {
+    "message": "English"
+  },
+  "langJa": {
+    "message": "日本語"
+  },
+  "langKo": {
+    "message": "한국어"
+  },
+  "langEs": {
+    "message": "Español"
+  },
+  "langFr": {
+    "message": "Français"
+  },
+  "helpUnlockBody": {
+    "message": "Se connecte à Aropass Desktop sur cet ordinateur. Le mot de passe de votre coffre ne le quitte jamais."
+  }
+}

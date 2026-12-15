@@ -129,6 +129,18 @@
   "langEn": {
     "message": "English"
   },
+  "langJa": {
+    "message": "日本語"
+  },
+  "langKo": {
+    "message": "한국어"
+  },
+  "langEs": {
+    "message": "Español"
+  },
+  "langFr": {
+    "message": "Français"
+  },
   "helpUnlockBody": {
     "message": "通过本机连接 Aropass 桌面版解锁，主密码不会离开这台电脑。"
   }

@@ -1,0 +1,147 @@
+{
+  "extName": {
+    "message": "Aropass"
+  },
+  "extDescription": {
+    "message": "Aropass デスクトップ版の自動入力と認証コード。"
+  },
+  "extTitle": {
+    "message": "Aropass"
+  },
+  "locked": {
+    "message": "ロック中"
+  },
+  "lockBtn": {
+    "message": "ロック"
+  },
+  "unlockHint": {
+    "message": "マスターパスワードを入力してロックを解除します。"
+  },
+  "vaultFileLabel": {
+    "message": "保管庫ファイル"
+  },
+  "vaultPathPlaceholder": {
+    "message": ".aropass ファイルのパス"
+  },
+  "masterPasswordLabel": {
+    "message": "マスターパスワード"
+  },
+  "masterPasswordPlaceholder": {
+    "message": "マスターパスワード"
+  },
+  "unlockBtn": {
+    "message": "ロック解除"
+  },
+  "itemsCount": {
+    "message": "$COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "originPrefix": {
+    "message": "サイト：$ORIGIN$",
+    "placeholders": {
+      "origin": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMatches": {
+    "message": "このサイトに一致する項目はありません"
+  },
+  "noUsername": {
+    "message": "ユーザー名なし"
+  },
+  "totpLine": {
+    "message": "2FA $CODE$ · 残り $SECS$ 秒",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      },
+      "secs": {
+        "content": "$2"
+      }
+    }
+  },
+  "fillBtn": {
+    "message": "入力"
+  },
+  "filledStatus": {
+    "message": "$TITLE$ を入力しました",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "入力に失敗しました"
+  },
+  "quickPassword": {
+    "message": "パスワードをすぐ作成"
+  },
+  "generateBtn": {
+    "message": "20 文字を生成"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ · $BITS$ ビット",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "パスワードをコピーしました"
+  },
+  "nativeFailed": {
+    "message": "Aropass デスクトップ版に接続できません"
+  },
+  "nativeDisconnected": {
+    "message": "Aropass デスクトップ版との接続が切れました"
+  },
+  "noActiveTab": {
+    "message": "アクティブなタブがありません"
+  },
+  "vaultLocked": {
+    "message": "保管庫はロックされています"
+  },
+  "credentialMissing": {
+    "message": "この項目はもう利用できません"
+  },
+  "unknownAction": {
+    "message": "不明な操作"
+  },
+  "langLabel": {
+    "message": "言語"
+  },
+  "langAuto": {
+    "message": "自動"
+  },
+  "langZhCn": {
+    "message": "简体中文"
+  },
+  "langEn": {
+    "message": "English"
+  },
+  "langJa": {
+    "message": "日本語"
+  },
+  "langKo": {
+    "message": "한국어"
+  },
+  "langEs": {
+    "message": "Español"
+  },
+  "langFr": {
+    "message": "Français"
+  },
+  "helpUnlockBody": {
+    "message": "このパソコンの Aropass デスクトップ版に接続します。保管庫のパスワードは端末から出ません。"
+  }
+}

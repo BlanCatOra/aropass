@@ -129,6 +129,18 @@
   "langEn": {
     "message": "English"
   },
+  "langJa": {
+    "message": "日本語"
+  },
+  "langKo": {
+    "message": "한국어"
+  },
+  "langEs": {
+    "message": "Español"
+  },
+  "langFr": {
+    "message": "Français"
+  },
   "helpUnlockBody": {
     "message": "Connects to Aropass Desktop on this computer. Your vault password never leaves it."
   }

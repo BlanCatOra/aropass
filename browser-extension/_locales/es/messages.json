@@ -1,0 +1,147 @@
+{
+  "extName": {
+    "message": "Aropass"
+  },
+  "extDescription": {
+    "message": "Autorrelleno y códigos de verificación desde tu app de escritorio Aropass."
+  },
+  "extTitle": {
+    "message": "Aropass"
+  },
+  "locked": {
+    "message": "Bloqueada"
+  },
+  "lockBtn": {
+    "message": "Bloquear"
+  },
+  "unlockHint": {
+    "message": "Introduce tu contraseña maestra para desbloquear."
+  },
+  "vaultFileLabel": {
+    "message": "Archivo de la caja fuerte"
+  },
+  "vaultPathPlaceholder": {
+    "message": "Ruta a tu archivo .aropass"
+  },
+  "masterPasswordLabel": {
+    "message": "Contraseña maestra"
+  },
+  "masterPasswordPlaceholder": {
+    "message": "Contraseña maestra"
+  },
+  "unlockBtn": {
+    "message": "Desbloquear"
+  },
+  "itemsCount": {
+    "message": "$COUNT$ elementos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "originPrefix": {
+    "message": "Sitio: $ORIGIN$",
+    "placeholders": {
+      "origin": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMatches": {
+    "message": "No hay coincidencias para este sitio"
+  },
+  "noUsername": {
+    "message": "Sin usuario"
+  },
+  "totpLine": {
+    "message": "2FA $CODE$ · $SECS$s",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      },
+      "secs": {
+        "content": "$2"
+      }
+    }
+  },
+  "fillBtn": {
+    "message": "Rellenar"
+  },
+  "filledStatus": {
+    "message": "Rellenado $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "No se pudo rellenar"
+  },
+  "quickPassword": {
+    "message": "Contraseña rápida"
+  },
+  "generateBtn": {
+    "message": "Generar de 20 caracteres"
+  },
+  "entropyBits": {
+    "message": "$VALUE$ · $BITS$ bits",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      },
+      "bits": {
+        "content": "$2"
+      }
+    }
+  },
+  "copiedStatus": {
+    "message": "Contraseña copiada"
+  },
+  "nativeFailed": {
+    "message": "No se puede conectar con Aropass Desktop"
+  },
+  "nativeDisconnected": {
+    "message": "Aropass Desktop se ha desconectado"
+  },
+  "noActiveTab": {
+    "message": "No hay pestaña activa"
+  },
+  "vaultLocked": {
+    "message": "La caja fuerte está bloqueada"
+  },
+  "credentialMissing": {
+    "message": "Esta entrada ya no está disponible"
+  },
+  "unknownAction": {
+    "message": "Acción desconocida"
+  },
+  "langLabel": {
+    "message": "Idioma"
+  },
+  "langAuto": {
+    "message": "Automático"
+  },
+  "langZhCn": {
+    "message": "简体中文"
+  },
+  "langEn": {
+    "message": "English"
+  },
+  "langJa": {
+    "message": "日本語"
+  },
+  "langKo": {
+    "message": "한국어"
+  },
+  "langEs": {
+    "message": "Español"
+  },
+  "langFr": {
+    "message": "Français"
+  },
+  "helpUnlockBody": {
+    "message": "Se conecta con Aropass Desktop en este ordenador. La contraseña de tu caja fuerte nunca sale de él."
+  }
+}
