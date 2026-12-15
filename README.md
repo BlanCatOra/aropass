@@ -66,7 +66,8 @@ A zero-knowledge vault for **Windows**, **Android**, and **Chrome / Edge / Firef
 - **Security check** — weak, reused and missing-2FA findings, with one-click jumps to the affected entry.
 - **Sync** — WebDAV (Digest / Basic, ETag + `412` merge), Bitwarden / Vaultwarden, opt-in E2EE Aropass Cloud.
 - **Portability** — Bitwarden JSON, browser CSV, KeePass XML / KDBX, 1Password 1PUX / CSV import and export.
-- **Browser companion** — Shadow DOM-aware OTP filling, wrapped OTP fields, passkey display, opt-in credential save.
+- **Browser companion** — Shadow DOM-aware OTP filling, wrapped OTP fields, passkey display, and opt-in credential save (requires the registered native host).
+- **Browser migration** — import Chrome / Edge password CSV into Aropass. Direct real-time sync with the browser's built-in password store is not exposed by Chrome/Edge.
 - **Six languages** — English, 简体中文, 日本語, 한국어, Español, Français.
 
 ## Download

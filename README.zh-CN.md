@@ -58,7 +58,8 @@
 - **安全体检** — 弱密码、重复密码、未开启 2FA，一键跳转到对应条目。
 - **同步** — WebDAV（Digest / Basic、ETag 与 `412` 合并）、Bitwarden / Vaultwarden、可选端到端加密云同步。
 - **迁移** — Bitwarden JSON、浏览器 CSV、KeePass XML / KDBX、1Password 1PUX / CSV 导入导出。
-- **浏览器扩展** — 适配 Shadow DOM 的验证码填充、包裹式验证码框、通行密钥展示、可选的保存凭据提示。
+- **浏览器扩展** — 适配 Shadow DOM 的验证码填充、包裹式验证码框、通行密钥展示、可选的保存凭据提示（需要先注册 native host）。
+- **浏览器迁移** — 支持导入 Chrome / Edge 密码 CSV。Chrome / Edge 没有开放内置密码库的第三方实时读写接口，因此不提供与浏览器内置密码库的直接双向同步。
 - **六种语言** — English、简体中文、日本語、한국어、Español、Français。
 
 ## 下载
