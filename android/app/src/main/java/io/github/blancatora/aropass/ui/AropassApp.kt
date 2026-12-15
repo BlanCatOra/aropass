@@ -1,6 +1,7 @@
 package io.github.blancatora.aropass.ui
 
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.security.BiometricVaultHelper
 import io.github.blancatora.aropass.state.AropassTab
+import io.github.blancatora.aropass.state.SharkMode
 import io.github.blancatora.aropass.state.VaultViewModel
 
 @Composable
@@ -118,9 +120,22 @@ fun AropassApp(viewModel: VaultViewModel) {
         AropassTab.SETTINGS -> R.string.tab_settings_title
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val oceanMode = state.selectedTab == AropassTab.VAULT && state.sharkMode == SharkMode.OCEAN
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        if (oceanMode) {
+            AsciiSharkBackdrop(
+                verifySeq = state.vaultVerifySeq,
+                modifier = Modifier.matchParentSize(),
+                style = state.sharkStyle,
+            )
+        }
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = {
                 SnackbarHost(
@@ -156,8 +171,12 @@ fun AropassApp(viewModel: VaultViewModel) {
                         singleLine = true,
                         shape = RoundedCornerShape(28.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+                                alpha = if (oceanMode) 0.90f else 1f,
+                            ),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(
+                                alpha = if (oceanMode) 0.88f else 1f,
+                            ),
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = Color.Transparent,
                         ),
@@ -176,6 +195,8 @@ fun AropassApp(viewModel: VaultViewModel) {
                             verifySeq = state.vaultVerifySeq,
                             verifiedRecently = state.vaultVerifiedRecently,
                             showHero = state.searchQuery.isBlank(),
+                            sharkMode = state.sharkMode,
+                            sharkStyle = state.sharkStyle,
                             onVerifyVault = { viewModel.verifyVaultStatus() },
                             onOpenSecurity = { viewModel.selectTab(AropassTab.SECURITY) },
                             onUpsertEntry = { viewModel.upsertEntry(it) },
@@ -214,10 +235,14 @@ fun AropassApp(viewModel: VaultViewModel) {
                                 biometricEnrolled = state.biometricEnrolled,
                                 dynamicColorEnabled = state.dynamicColorEnabled,
                                 liquidGlassEnabled = state.liquidGlassEnabled,
+                                sharkMode = state.sharkMode,
+                                sharkStyle = state.sharkStyle,
                                 selectedLanguage = state.appLanguage,
                                 onSelectLanguage = { lang -> viewModel.selectLanguage(activity, lang) },
                                 onToggleDynamicColor = { viewModel.setDynamicColorEnabled(it) },
                                 onToggleLiquidGlass = { viewModel.setLiquidGlassEnabled(it) },
+                                onSelectSharkMode = { viewModel.setSharkMode(it) },
+                                onSelectSharkStyle = { viewModel.setSharkStyle(it) },
                                 onToggleCloudSync = { enabled ->
                                     viewModel.setCloudSyncOptIn(
                                         enabled,

@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.BuildConfig
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.i18n.AppLanguage
+import io.github.blancatora.aropass.state.SharkMode
+import io.github.blancatora.aropass.state.SharkStyle
 import io.github.blancatora.aropass.theme.segmentedGroupShape
 import uniffi.aropass_ffi.FfiCloudIdentityStatus
 
@@ -45,10 +47,14 @@ fun SettingsScreen(
     biometricEnrolled: Boolean,
     dynamicColorEnabled: Boolean,
     liquidGlassEnabled: Boolean,
+    sharkMode: SharkMode,
+    sharkStyle: SharkStyle,
     selectedLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleLiquidGlass: (Boolean) -> Unit,
+    onSelectSharkMode: (SharkMode) -> Unit,
+    onSelectSharkStyle: (SharkStyle) -> Unit,
     onToggleCloudSync: (Boolean) -> Unit,
     onEnableBiometric: (String) -> Unit,
     onDisableBiometric: () -> Unit,
@@ -165,7 +171,7 @@ fun SettingsScreen(
         }
 
         item {
-            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 3
+            val securityRowCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 5 else 4
             val liquidGlassIndex = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 2 else 1
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -261,6 +267,41 @@ fun SettingsScreen(
                             checked = liquidGlassEnabled,
                             onCheckedChange = onToggleLiquidGlass,
                         )
+                    }
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = segmentedGroupShape(liquidGlassIndex + 1, securityRowCount),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.settings_shark_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            HelpIconButton(
+                                title = stringResource(R.string.help_shark_title),
+                                body = stringResource(R.string.help_shark_body),
+                            )
+                        }
+                        SharkModePills(selected = sharkMode, onSelect = onSelectSharkMode)
+                        if (sharkMode.isActive) {
+                            Text(
+                                text = stringResource(R.string.shark_style_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            SharkStylePills(selected = sharkStyle, onSelect = onSelectSharkStyle)
+                        }
                     }
                 }
 
@@ -456,4 +497,65 @@ private fun RotatePasswordDialog(
             }
         },
     )
+}
+
+/** `关闭 / Off | Solo | Ocean` pills; Solo and Ocean stay English in every locale. */
+@Composable
+private fun SharkModePills(selected: SharkMode, onSelect: (SharkMode) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SharkMode.entries.forEach { mode ->
+            val label = stringResource(
+                when (mode) {
+                    SharkMode.OFF -> R.string.shark_mode_off
+                    SharkMode.SOLO -> R.string.shark_mode_solo
+                    SharkMode.OCEAN -> R.string.shark_mode_ocean
+                },
+            )
+            SharkPill(label = label, isSelected = selected == mode, onClick = { onSelect(mode) })
+        }
+    }
+}
+
+/** `Mono | Prism` pills, freely combinable with Solo or Ocean. */
+@Composable
+private fun SharkStylePills(selected: SharkStyle, onSelect: (SharkStyle) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SharkStyle.entries.forEach { style ->
+            val label = stringResource(
+                when (style) {
+                    SharkStyle.MONO -> R.string.shark_style_mono
+                    SharkStyle.PRISM -> R.string.shark_style_prism
+                },
+            )
+            SharkPill(label = label, isSelected = selected == style, onClick = { onSelect(style) })
+        }
+    }
+}
+
+@Composable
+private fun SharkPill(label: String, isSelected: Boolean, onClick: () -> Unit) {
+    val contentPadding = PaddingValues(horizontal = 14.dp)
+    if (isSelected) {
+        FilledTonalButton(
+            onClick = onClick,
+            shape = MaterialTheme.shapes.extraLarge,
+            contentPadding = contentPadding,
+        ) {
+            Text(label, maxLines = 1)
+        }
+    } else {
+        TextButton(
+            onClick = onClick,
+            shape = MaterialTheme.shapes.extraLarge,
+            contentPadding = contentPadding,
+        ) {
+            Text(label, maxLines = 1)
+        }
+    }
 }

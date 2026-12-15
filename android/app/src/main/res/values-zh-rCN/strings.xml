@@ -229,4 +229,13 @@
     <string name="help_watchtower_title">安全体检</string>
     <string name="help_watchtower_body">在本机检查弱密码、重复密码和未开启 2FA 的条目，不发送任何密码库数据。</string>
     <string name="banner_vault_verified">密码库已核验</string>
+    <string name="settings_shark_title">ASCII 鲨鱼</string>
+    <string name="shark_mode_off">关闭</string>
+    <string name="shark_mode_solo">Solo</string>
+    <string name="shark_mode_ocean">Ocean</string>
+    <string name="shark_style_label">风格</string>
+    <string name="shark_style_mono">Mono</string>
+    <string name="shark_style_prism">Prism</string>
+    <string name="help_shark_title">ASCII 鲨鱼</string>
+    <string name="help_shark_body">Solo 在 Hero 卡片与空库区域独游；Ocean 铺满整个密码库底层。Mono 为纯字符无网格，Prism 为带网格渐层色块。视觉移植自 stackedlol/ascii-sharks（MIT，Copyright (c) 2026 drewdi）。</string>
 </resources>

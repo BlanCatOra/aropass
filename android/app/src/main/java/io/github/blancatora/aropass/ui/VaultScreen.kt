@@ -40,6 +40,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.state.SharkMode
+import io.github.blancatora.aropass.state.SharkStyle
 import uniffi.aropass_ffi.FfiVaultEntry
 import uniffi.aropass_ffi.FfiVaultEntryInput
 import uniffi.aropass_ffi.FfiWatchtowerReport
@@ -52,6 +54,8 @@ fun VaultScreen(
     verifySeq: Long,
     verifiedRecently: Boolean,
     showHero: Boolean,
+    sharkMode: SharkMode,
+    sharkStyle: SharkStyle,
     onVerifyVault: () -> Unit,
     onOpenSecurity: () -> Unit,
     onUpsertEntry: (FfiVaultEntryInput) -> Unit,
@@ -79,6 +83,8 @@ fun VaultScreen(
                         needsAttention = needsAttention,
                         verifySeq = verifySeq,
                         verifiedRecently = verifiedRecently,
+                        sharkMode = sharkMode,
+                        sharkStyle = sharkStyle,
                         onVerify = onVerifyVault,
                         onReview = onOpenSecurity,
                     )
@@ -87,30 +93,55 @@ fun VaultScreen(
 
             if (entries.isEmpty()) {
                 item {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(240.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            text = stringResource(R.string.vault_empty_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.vault_empty_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        if (sharkMode == SharkMode.SOLO) {
+                            SoloSharkCanvas(
+                                hero = false,
+                                verifySeq = verifySeq,
+                                modifier = Modifier.matchParentSize(),
+                                style = sharkStyle,
+                            )
+                        }
+                        Surface(
+                            modifier = Modifier.align(Alignment.Center),
+                            color = MaterialTheme.colorScheme.surface.copy(
+                                alpha = when (sharkMode) {
+                                    SharkMode.OFF -> 0.90f
+                                    SharkMode.SOLO -> 0.94f
+                                    SharkMode.OCEAN -> 0.76f
+                                },
+                            ),
+                            shape = MaterialTheme.shapes.extraLarge,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.vault_empty_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.vault_empty_hint),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
                     }
                 }
             }
 
             items(entries, key = { it.id }) { entry ->
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(
+                        alpha = if (sharkMode == SharkMode.OCEAN) 0.88f else 1f,
+                    ),
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -176,7 +207,9 @@ fun VaultScreen(
 
         FloatingActionButton(
             onClick = { showAddDialog = true },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                alpha = if (sharkMode == SharkMode.OCEAN) 0.92f else 1f,
+            ),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = MaterialTheme.shapes.large,
             modifier = Modifier

@@ -46,6 +46,60 @@ enum class AropassTab {
     SETTINGS,
 }
 
+/** ASCII shark placement. [SOLO] and [OCEAN] stay English tokens in every locale. */
+enum class SharkMode(val prefValue: String) {
+    OFF("off"),
+    SOLO("solo"),
+    OCEAN("ocean"),
+    ;
+
+    val isActive: Boolean get() = this != OFF
+
+    companion object {
+        /** Accepts new values, legacy strings and legacy booleans without type casts. */
+        fun fromPreferences(primary: Any?, legacy: Any? = null): SharkMode {
+            fun parse(value: Any?): SharkMode? = when (value) {
+                is Boolean -> if (value) OCEAN else OFF
+                is String -> when (value.lowercase()) {
+                    "off" -> OFF
+                    "solo", "single" -> SOLO
+                    "ocean", "school" -> OCEAN
+                    else -> null
+                }
+                else -> null
+            }
+            return parse(primary) ?: parse(legacy) ?: OCEAN
+        }
+    }
+}
+
+/** ASCII shark look; freely combinable with [SharkMode.SOLO] and [SharkMode.OCEAN]. */
+enum class SharkStyle(val prefValue: String) {
+    MONO("mono"),
+    PRISM("prism"),
+    ;
+
+    /** Prism paints the subtle 1px grid; Mono never does. */
+    val showGrid: Boolean get() = this == PRISM
+
+    /** Prism fills shaded cell blocks; Mono paints pure glyphs only. */
+    val fillsCells: Boolean get() = this == PRISM
+
+    companion object {
+        fun fromPreferences(primary: Any?, legacy: Any? = null): SharkStyle {
+            fun parse(value: Any?): SharkStyle? = when (value) {
+                is String -> when (value.lowercase()) {
+                    "mono", "monochrome" -> MONO
+                    "prism", "color", "colour" -> PRISM
+                    else -> null
+                }
+                else -> null
+            }
+            return parse(primary) ?: parse(legacy) ?: PRISM
+        }
+    }
+}
+
 data class VaultUiState(
     val unlocked: Boolean = false,
     val vaultExists: Boolean = false,
@@ -68,6 +122,8 @@ data class VaultUiState(
     val biometricEnrolled: Boolean = false,
     val dynamicColorEnabled: Boolean = true,
     val liquidGlassEnabled: Boolean = true,
+    val sharkMode: SharkMode = SharkMode.OCEAN,
+    val sharkStyle: SharkStyle = SharkStyle.PRISM,
     val vaultVerifySeq: Long = 0L,
     val vaultVerifiedRecently: Boolean = false,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
@@ -78,6 +134,10 @@ class VaultViewModel : ViewModel() {
         private const val UI_PREFS_NAME = "aropass_ui_prefs"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
         private const val KEY_LIQUID_GLASS = "liquid_glass_enabled"
+        private const val KEY_SHARK_MODE = "shark_mode"
+        private const val KEY_SHARK_STYLE = "shark_style"
+        private const val KEY_SHARK_LEGACY = "ascii_shark_enabled"
+        private const val KEY_SHARK_LEGACY_ALT = "shark_enabled"
     }
 
     private val handle = AropassSessionHolder.handle
@@ -115,6 +175,11 @@ class VaultViewModel : ViewModel() {
         val prefs = appCtx.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
         val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        val sharkMode = SharkMode.fromPreferences(
+            primary = prefs.all[KEY_SHARK_MODE],
+            legacy = prefs.all[KEY_SHARK_LEGACY] ?: prefs.all[KEY_SHARK_LEGACY_ALT],
+        )
+        val sharkStyle = SharkStyle.fromPreferences(primary = prefs.all[KEY_SHARK_STYLE])
         val lang = AppLocaleManager.currentLanguage(context)
         val lctx = AppLocaleManager.localizedContext(context)
         _uiState.update { state ->
@@ -125,6 +190,8 @@ class VaultViewModel : ViewModel() {
                 biometricEnrolled = BiometricVaultHelper.isEnrolled(appCtx),
                 dynamicColorEnabled = dynamicColor,
                 liquidGlassEnabled = liquidGlass,
+                sharkMode = sharkMode,
+                sharkStyle = sharkStyle,
                 appLanguage = lang,
                 syncBackendLabel = lctx.getString(
                     if (state.cloudIdentity.enabled) R.string.sync_backend_cloud else R.string.sync_backend_offline,
@@ -180,6 +247,24 @@ class VaultViewModel : ViewModel() {
             ?.putBoolean(KEY_LIQUID_GLASS, enabled)
             ?.apply()
         _uiState.update { it.copy(liquidGlassEnabled = enabled) }
+    }
+
+    fun setSharkMode(mode: SharkMode) {
+        appContext
+            ?.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putString(KEY_SHARK_MODE, mode.prefValue)
+            ?.apply()
+        _uiState.update { it.copy(sharkMode = mode) }
+    }
+
+    fun setSharkStyle(style: SharkStyle) {
+        appContext
+            ?.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putString(KEY_SHARK_STYLE, style.prefValue)
+            ?.apply()
+        _uiState.update { it.copy(sharkStyle = style) }
     }
 
     fun refreshBiometricState() {

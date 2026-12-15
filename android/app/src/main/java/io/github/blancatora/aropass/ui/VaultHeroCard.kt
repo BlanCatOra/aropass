@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.blancatora.aropass.R
+import io.github.blancatora.aropass.state.SharkMode
+import io.github.blancatora.aropass.state.SharkStyle
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
@@ -59,6 +61,8 @@ fun VaultHeroCard(
     needsAttention: Boolean,
     verifySeq: Long,
     verifiedRecently: Boolean,
+    sharkMode: SharkMode,
+    sharkStyle: SharkStyle,
     onVerify: () -> Unit,
     onReview: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,7 +118,7 @@ fun VaultHeroCard(
         MaterialTheme.colorScheme.tertiaryContainer
     } else {
         MaterialTheme.colorScheme.primaryContainer
-    }
+    }.copy(alpha = if (sharkMode == SharkMode.OCEAN) 0.88f else 1f)
     val contentColor = if (needsAttention) {
         MaterialTheme.colorScheme.onTertiaryContainer
     } else {
@@ -153,14 +157,21 @@ fun VaultHeroCard(
                 .fillMaxWidth()
                 .height(196.dp)
                 .clipToBounds()
-                .clickable(onClick = onVerify)
-                .padding(20.dp),
+                .clickable(onClick = onVerify),
         ) {
+            if (sharkMode == SharkMode.SOLO) {
+                SoloSharkCanvas(
+                    hero = true,
+                    verifySeq = verifySeq,
+                    modifier = Modifier.matchParentSize(),
+                    style = sharkStyle,
+                )
+            }
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(end = 64.dp),
+                    .padding(start = 20.dp, top = 20.dp, end = 84.dp),
             ) {
                 Text(
                     text = stringResource(titleRes),
@@ -173,7 +184,7 @@ fun VaultHeroCard(
                 Text(
                     text = stringResource(summaryRes, itemCount),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.copy(alpha = 0.76f),
+                    color = contentColor.copy(alpha = 0.96f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -182,10 +193,11 @@ fun VaultHeroCard(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .padding(start = 20.dp, bottom = 20.dp)
                     .clip(CircleShape)
                     .clickable(onClick = if (needsAttention) onReview else onVerify),
                 shape = CircleShape,
-                color = contentColor.copy(alpha = 0.10f),
+                color = contentColor.copy(alpha = 0.30f),
             ) {
                 Text(
                     text = stringResource(
@@ -201,13 +213,14 @@ fun VaultHeroCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 20.dp)
                     .offset(x = 10.dp, y = 14.dp)
                     .size(116.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_brand_shield_mono),
                     contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.16f),
+                    tint = contentColor.copy(alpha = 0.88f),
                     modifier = Modifier
                         .matchParentSize()
                         .graphicsLayer {

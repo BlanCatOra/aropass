@@ -229,4 +229,13 @@
     <string name="help_watchtower_title">Security check</string>
     <string name="help_watchtower_body">Find weak, reused, and unprotected logins locally. No vault data leaves this device.</string>
     <string name="banner_vault_verified">Vault verified</string>
+    <string name="settings_shark_title">ASCII shark</string>
+    <string name="shark_mode_off">Off</string>
+    <string name="shark_mode_solo">Solo</string>
+    <string name="shark_mode_ocean">Ocean</string>
+    <string name="shark_style_label">Style</string>
+    <string name="shark_style_mono">Mono</string>
+    <string name="shark_style_prism">Prism</string>
+    <string name="help_shark_title">ASCII shark</string>
+    <string name="help_shark_body">Solo swims in the Hero card and the empty vault area; Ocean swims across the whole vault. Mono draws pure ASCII without a grid; Prism adds shaded cells and grid. Adapted from stackedlol/ascii-sharks (MIT, Copyright (c) 2026 drewdi).</string>
 </resources>
