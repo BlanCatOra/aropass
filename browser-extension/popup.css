@@ -1,40 +1,40 @@
-/* Material 3 popup: one tonal ramp, dark by default, light on request. */
+/* Graphite + brass popup: one tonal ramp, dark by default, light on request. */
 :root {
   color-scheme: dark light;
-  --bg: #141318;
-  --surface-low: #1C1B20;
-  --surface: #201F25;
-  --surface-high: #2B292F;
-  --primary: #CBBEFF;
-  --on-primary: #2F0E87;
-  --primary-container: #45289E;
-  --on-primary-container: #E6DEFF;
-  --secondary-container: #464459;
-  --on-secondary-container: #E4DFF9;
-  --outline-variant: #48454F;
-  --on-surface: #E5E1E9;
-  --on-surface-variant: #C9C4D0;
-  --danger: #FFB4AB;
-  --success: #7FD9B0;
+  --bg: #12110F;
+  --surface-low: #191815;
+  --surface: #1E1C19;
+  --surface-high: #282520;
+  --primary: #D8A657;
+  --on-primary: #2A1C08;
+  --primary-container: #4A3820;
+  --on-primary-container: #F3DFC0;
+  --secondary-container: #3A3328;
+  --on-secondary-container: #EDE4D4;
+  --outline-variant: #353029;
+  --on-surface: #ECE7DD;
+  --on-surface-variant: #B0A898;
+  --danger: #E58B78;
+  --success: #8FBF9F;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #FCF8FF;
-    --surface-low: #F6F2FA;
-    --surface: #F0ECF4;
-    --surface-high: #EBE6EF;
-    --primary: #5D42B8;
+    --bg: #F6F2EA;
+    --surface-low: #EFEAE0;
+    --surface: #E9E3D7;
+    --surface-high: #E3DCCF;
+    --primary: #7A5314;
     --on-primary: #FFFFFF;
-    --primary-container: #E6DEFF;
-    --on-primary-container: #1A0062;
-    --secondary-container: #E4DFF9;
-    --on-secondary-container: #1B192B;
-    --outline-variant: #C9C4D0;
-    --on-surface: #1C1B20;
-    --on-surface-variant: #48454F;
-    --danger: #BA1A1A;
-    --success: #1E6B47;
+    --primary-container: #F0DDB8;
+    --on-primary-container: #2A1C08;
+    --secondary-container: #E8DFCF;
+    --on-secondary-container: #2A241A;
+    --outline-variant: #DCD3C5;
+    --on-surface: #1E1B16;
+    --on-surface-variant: #5C5448;
+    --danger: #A63D2E;
+    --success: #2F6B4F;
   }
 }
 
