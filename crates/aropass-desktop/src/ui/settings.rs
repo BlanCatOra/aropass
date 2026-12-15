@@ -233,13 +233,10 @@ fn appearance_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
         })
         .child(widgets::divider(p))
         .child(
-            h_flex()
+            v_flex()
                 .w_full()
                 .min_w_0()
-                .justify_between()
-                .items_center()
                 .gap_2()
-                .flex_wrap()
                 .child(widgets::caption(s.lang_label, p))
                 .child(super::workspace::language_switcher("settings", app, cx)),
         )

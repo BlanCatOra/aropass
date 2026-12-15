@@ -31,16 +31,24 @@ pub fn language_switcher(
     app: &AropassApp,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
-    let mut row = h_flex().gap_1().flex_wrap();
+    let mut row = h_flex().w_full().min_w_0().gap_1().flex_wrap();
     for pref in LanguagePreference::ALL {
         let active = app.lang_pref == pref;
         let id: &'static str = match (prefix, pref) {
             ("unlock", LanguagePreference::System) => "unlock-lang-system",
             ("unlock", LanguagePreference::ZhCn) => "unlock-lang-zh",
             ("unlock", LanguagePreference::En) => "unlock-lang-en",
+            ("unlock", LanguagePreference::Ja) => "unlock-lang-ja",
+            ("unlock", LanguagePreference::Ko) => "unlock-lang-ko",
+            ("unlock", LanguagePreference::Es) => "unlock-lang-es",
+            ("unlock", LanguagePreference::Fr) => "unlock-lang-fr",
             (_, LanguagePreference::System) => "settings-lang-system",
             (_, LanguagePreference::ZhCn) => "settings-lang-zh",
             (_, LanguagePreference::En) => "settings-lang-en",
+            (_, LanguagePreference::Ja) => "settings-lang-ja",
+            (_, LanguagePreference::Ko) => "settings-lang-ko",
+            (_, LanguagePreference::Es) => "settings-lang-es",
+            (_, LanguagePreference::Fr) => "settings-lang-fr",
         };
         let mut button = Button::new(id)
             .xsmall()

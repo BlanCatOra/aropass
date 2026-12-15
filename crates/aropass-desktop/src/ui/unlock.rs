@@ -27,7 +27,6 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .child(
             h_flex()
                 .w_full()
-                .justify_between()
                 .items_center()
                 .gap_2()
                 .child(
@@ -42,7 +41,12 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                         )
                         .child(chip("AROPASS", p.primary_fg, p.primary))
                         .child(chip(s.chip_local_only, p.muted_fg, p.muted)),
-                )
+                ),
+        )
+        .child(
+            v_flex()
+                .w_full()
+                .min_w_0()
                 .child(super::workspace::language_switcher("unlock", app, cx)),
         )
         .child(div().h(px(2.0)))
