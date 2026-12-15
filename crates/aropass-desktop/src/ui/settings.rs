@@ -253,46 +253,10 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
         || matches!(tools.keepass_status, ImportStatus::Working(_))
         || matches!(tools.onepassword_status, ImportStatus::Working(_));
 
-    let mut card = widgets::card(p)
-        .w_full()
-        .min_w_0()
+    let left = v_flex()
+        .flex_1()
+        .min_w(px(260.0))
         .gap_3()
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .justify_between()
-                .items_center()
-                .child(widgets::field_label(s.import_export_heading, p))
-                .child(
-                    h_flex()
-                        .items_center()
-                        .gap_2()
-                        .child(widgets::chip(
-                            "JSON · CSV · XML · KDBX · 1PUX",
-                            p.primary_fg,
-                            p.primary,
-                        ))
-                        .child(widgets::help_icon_button(
-                            "import-export-help",
-                            "import-export",
-                            app.active_help_topic == Some("import-export"),
-                            p,
-                            cx,
-                        )),
-                ),
-        )
-        .when(app.active_help_topic == Some("import-export"), |this| {
-            this.child(widgets::help_popover_box(
-                &[
-                    s.import_bw_note.into(),
-                    s.import_csv_note.into(),
-                    s.export_note.into(),
-                ],
-                p,
-            ))
-        })
-        .child(widgets::divider(p))
         .child(field(
             s.label_bw_json_file,
             p,
@@ -338,105 +302,6 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
             ),
         )
         .child(widgets::divider(p))
-        // KeePass XML (file or inline document) + KeePass XML export.
-        .child(field(
-            s.label_keepass_xml_file,
-            p,
-            Input::new(&tools.import_keepass_xml_path).id("tools-keepass-xml-path"),
-        ))
-        .child(field(
-            s.label_keepass_xml_inline,
-            p,
-            Input::new(&tools.import_keepass_xml_text).id("tools-keepass-xml-text"),
-        ))
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .flex_wrap()
-                .child(
-                Button::new("tools-import-keepass-xml")
-                        .xsmall()
-                        .label(s.btn_import_keepass_xml)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.import_keepass_xml(cx);
-                        })),
-                )
-                .child(
-                    Button::new("tools-export-keepass-xml")
-                        .xsmall()
-                        .label(s.btn_export_keepass_xml)
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                            this.export_keepass_xml(cx);
-                        })),
-                ),
-        )
-        .child(widgets::divider(p))
-        // KeePass KDBX (encrypted database).
-        .child(field(
-            s.label_kdbx_file,
-            p,
-            Input::new(&tools.import_kdbx_path).id("tools-kdbx-path"),
-        ))
-        .child(field(
-            s.label_kdbx_password,
-            p,
-            Input::new(&tools.import_kdbx_password).id("tools-kdbx-password"),
-        ))
-        .child(
-            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
-                Button::new("tools-import-kdbx")
-                        .xsmall()
-                    .label(s.btn_import_kdbx)
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                        this.import_keepass_kdbx(cx);
-                    })),
-            ),
-        )
-        .child(widgets::divider(p))
-        // 1Password 1PUX archive and CSV export.
-        .child(field(
-            s.label_1pux_file,
-            p,
-            Input::new(&tools.import_1pux_path).id("tools-1pux-path"),
-        ))
-        .child(
-            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
-                Button::new("tools-import-1pux")
-                        .xsmall()
-                    .label(s.btn_import_1pux)
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                        this.import_1password_1pux(cx);
-                    })),
-            ),
-        )
-        .child(field(
-            s.label_1p_csv_file,
-            p,
-            Input::new(&tools.import_1p_csv_path).id("tools-1p-csv-path"),
-        ))
-        .child(field(
-            s.label_1p_csv_inline,
-            p,
-            Input::new(&tools.import_1p_csv_text).id("tools-1p-csv-text"),
-        ))
-        .child(
-            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
-                Button::new("tools-import-1p-csv")
-                    .xsmall()
-                    .label(s.btn_import_1p_csv)
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                        this.import_1password_csv(cx);
-                    })),
-            ),
-        )
-        .child(widgets::divider(p))
         .child(field(
             s.label_export_dest,
             p,
@@ -466,6 +331,158 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
                             this.export_keepass_xml(cx);
                         })),
                 ),
+        );
+
+    let right = v_flex()
+        .flex_1()
+        .min_w(px(260.0))
+        .gap_3()
+        .child(field(
+            s.label_keepass_xml_file,
+            p,
+            Input::new(&tools.import_keepass_xml_path).id("tools-keepass-xml-path"),
+        ))
+        .child(field(
+            s.label_keepass_xml_inline,
+            p,
+            Input::new(&tools.import_keepass_xml_text).id("tools-keepass-xml-text"),
+        ))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .flex_wrap()
+                .child(
+                    Button::new("tools-import-keepass-xml")
+                        .xsmall()
+                        .label(s.btn_import_keepass_xml)
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.import_keepass_xml(cx);
+                        })),
+                )
+                .child(
+                    Button::new("tools-export-keepass-xml")
+                        .xsmall()
+                        .label(s.btn_export_keepass_xml)
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                            this.export_keepass_xml(cx);
+                        })),
+                ),
+        )
+        .child(widgets::divider(p))
+        .child(field(
+            s.label_kdbx_file,
+            p,
+            Input::new(&tools.import_kdbx_path).id("tools-kdbx-path"),
+        ))
+        .child(field(
+            s.label_kdbx_password,
+            p,
+            Input::new(&tools.import_kdbx_password).id("tools-kdbx-password"),
+        ))
+        .child(
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-kdbx")
+                    .xsmall()
+                    .label(s.btn_import_kdbx)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_keepass_kdbx(cx);
+                    })),
+            ),
+        )
+        .child(widgets::divider(p))
+        .child(field(
+            s.label_1pux_file,
+            p,
+            Input::new(&tools.import_1pux_path).id("tools-1pux-path"),
+        ))
+        .child(
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-1pux")
+                    .xsmall()
+                    .label(s.btn_import_1pux)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_1password_1pux(cx);
+                    })),
+            ),
+        )
+        .child(widgets::divider(p))
+        .child(field(
+            s.label_1p_csv_file,
+            p,
+            Input::new(&tools.import_1p_csv_path).id("tools-1p-csv-path"),
+        ))
+        .child(field(
+            s.label_1p_csv_inline,
+            p,
+            Input::new(&tools.import_1p_csv_text).id("tools-1p-csv-text"),
+        ))
+        .child(
+            h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
+                Button::new("tools-import-1p-csv")
+                    .xsmall()
+                    .label(s.btn_import_1p_csv)
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                        this.import_1password_csv(cx);
+                    })),
+            ),
+        );
+
+    let mut card = widgets::card(p)
+        .w_full()
+        .min_w_0()
+        .gap_3()
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .justify_between()
+                .items_center()
+                .child(widgets::field_label(s.import_export_heading, p))
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(widgets::chip(
+                            "JSON · CSV · XML · KDBX · 1PUX",
+                            p.primary_fg,
+                            p.primary,
+                        ))
+                        .child(widgets::help_icon_button(
+                            "import-export-help",
+                            "import-export",
+                            app.active_help_topic == Some("import-export"),
+                            p,
+                            cx,
+                        )),
+                ),
+        )
+        .when(app.active_help_topic == Some("import-export"), |this| {
+            this.child(widgets::help_popover_box(
+                &[
+                    s.import_bw_note.into(),
+                    s.import_csv_note.into(),
+                    s.export_note.into(),
+                ],
+                p,
+            ))
+        })
+        .child(widgets::divider(p))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .items_start()
+                .gap_5()
+                .flex_wrap()
+                .child(left)
+                .child(right),
         );
 
     for status in [
