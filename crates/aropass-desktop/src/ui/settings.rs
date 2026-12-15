@@ -356,8 +356,7 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
                 .gap_2()
                 .flex_wrap()
                 .child(
-                    Button::new("tools-import-keepass-xml")
-                        .primary()
+                Button::new("tools-import-keepass-xml")
                         .xsmall()
                         .label(s.btn_import_keepass_xml)
                         .disabled(busy)
@@ -390,8 +389,7 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
         .child(
             h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
                 Button::new("tools-import-kdbx")
-                    .primary()
-                    .xsmall()
+                        .xsmall()
                     .label(s.btn_import_kdbx)
                     .disabled(busy)
                     .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
@@ -409,8 +407,7 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
         .child(
             h_flex().w_full().min_w_0().gap_2().flex_wrap().child(
                 Button::new("tools-import-1pux")
-                    .primary()
-                    .xsmall()
+                        .xsmall()
                     .label(s.btn_import_1pux)
                     .disabled(busy)
                     .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
@@ -453,7 +450,6 @@ fn import_export_card(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>
                 .flex_wrap()
                 .child(
                     Button::new("tools-export")
-                        .primary()
                         .xsmall()
                         .label(s.btn_export_bw_json)
                         .disabled(busy)
