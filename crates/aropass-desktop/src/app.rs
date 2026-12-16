@@ -752,6 +752,8 @@ pub struct AropassApp {
     pub import_status: ImportStatus,
     pub sync: SyncCenter,
     pub tools: ToolsPanel,
+    /// Scroll position for the Vault & Tools settings page.
+    pub tools_scroll: ScrollHandle,
 
     /// Session hardening: idle auto-lock budget and last user interaction.
     pub auto_lock: AutoLockTimeout,
@@ -970,6 +972,7 @@ impl AropassApp {
             import_status: ImportStatus::Idle,
             sync,
             tools,
+            tools_scroll: ScrollHandle::new(),
             auto_lock: AutoLockTimeout::default(),
             last_activity_ms: now_ms(),
             clipboard: ClipboardGuard::new(true),
@@ -1638,6 +1641,7 @@ impl AropassApp {
         self.editor = None;
         self.sync_shark_ticker(cx);
         if view == View::Settings {
+            self.tools_scroll = ScrollHandle::new();
             self.refresh_hello_status(cx);
         }
         self.mark_activity();

@@ -67,22 +67,24 @@ A zero-knowledge vault for **Windows**, **Android**, and **Chrome / Edge / Firef
 - **Sync** — WebDAV (Digest / Basic, ETag + `412` merge), Bitwarden / Vaultwarden, opt-in E2EE Aropass Cloud.
 - **Portability** — Bitwarden JSON, browser CSV, KeePass XML / KDBX, 1Password 1PUX / CSV import and export.
 - **Browser companion** — Shadow DOM-aware OTP filling, wrapped OTP fields, passkey display, and opt-in credential save (requires the registered native host).
+- **Android autofill save** — updates an existing entry for the same site and username, otherwise creates one; writes only into an unlocked local vault.
+- **Android 16 Live Updates** — standard promoted-ongoing notification path where the platform allows it; vendor capsules depend on OEM allow-lists and are not claimed as device-verified.
 - **Browser migration** — import Chrome / Edge password CSV into Aropass. Direct real-time sync with the browser's built-in password store is not exposed by Chrome/Edge.
 - **Six languages** — English, 简体中文, 日本語, 한국어, Español, Français.
 
 ## Download
 
-The latest published GitHub release is **[v0.7.0](https://github.com/BlanCatOra/aropass/releases/tag/v0.7.0)**. Every asset is attached to the release; checksums are in `SHA256SUMS.txt`.
+The current release is **[v1.0.0](https://github.com/BlanCatOra/aropass/releases/tag/v1.0.0)**. Every asset is attached to the release; checksums are in `SHA256SUMS.txt`.
 
 | Platform | Asset | One-click |
 | --- | --- | --- |
-| Windows x64 | Desktop installer | [Download `.exe`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-desktop-windows-x86_64-v0.7.0.exe) |
-| Windows x64 | Portable archive | [Download `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-desktop-windows-x86_64-v0.7.0.zip) |
-| Android | GitHub build (all opt-in features) | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-github-v0.7.0.apk) |
-| Android | F-Droid build (FOSS only) | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-fdroid-v0.7.0.apk) |
-| Android | Play build | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-play-v0.7.0.apk) |
-| Browser | Chrome / Edge / Firefox extension | [Download `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-browser-extension-v0.7.0.zip) |
-| Checksums | SHA-256 manifest | [Download `SHA256SUMS.txt`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/SHA256SUMS.txt) |
+| Windows x64 | Desktop executable | [Download `.exe`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-desktop-windows-x86_64-v1.0.0.exe) |
+| Windows x64 | Portable archive | [Download `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-desktop-windows-x86_64-v1.0.0.zip) |
+| Android | GitHub build (all opt-in features) | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-android-github-v1.0.0.apk) |
+| Android | F-Droid build (FOSS only) | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-android-fdroid-v1.0.0.apk) |
+| Android | Play build | [Download `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-android-play-v1.0.0.apk) |
+| Browser | Chrome / Edge / Firefox extension | [Download `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-browser-extension-v1.0.0.zip) |
+| Checksums | SHA-256 manifest | [Download `SHA256SUMS.txt`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/SHA256SUMS.txt) |
 
 Verify before installing:
 

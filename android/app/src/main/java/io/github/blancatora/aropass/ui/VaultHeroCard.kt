@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -118,7 +117,7 @@ fun VaultHeroCard(
         MaterialTheme.colorScheme.tertiaryContainer
     } else {
         MaterialTheme.colorScheme.primaryContainer
-    }.copy(alpha = if (sharkMode == SharkMode.OCEAN) 0.88f else 1f)
+    }.copy(alpha = if (sharkMode == SharkMode.OCEAN) 0.96f else 1f)
     val contentColor = if (needsAttention) {
         MaterialTheme.colorScheme.onTertiaryContainer
     } else {
@@ -155,9 +154,9 @@ fun VaultHeroCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(160.dp)
+                .height(116.dp)
                 .clipToBounds()
-                .clickable(onClick = onVerify),
+                .clickable(onClick = if (needsAttention) onReview else onVerify),
         ) {
             if (sharkMode == SharkMode.SOLO) {
                 SoloSharkCanvas(
@@ -171,11 +170,11 @@ fun VaultHeroCard(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(start = 18.dp, top = 16.dp, end = 72.dp),
+                    .padding(start = 16.dp, top = 12.dp, end = 64.dp),
             ) {
                 Text(
                     text = stringResource(titleRes),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,
                     maxLines = 1,
@@ -193,29 +192,27 @@ fun VaultHeroCard(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 18.dp, bottom = 16.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = if (needsAttention) onReview else onVerify),
+                    .padding(start = 16.dp, bottom = 10.dp),
                 shape = CircleShape,
-                color = contentColor.copy(alpha = 0.30f),
+                color = contentColor.copy(alpha = 0.18f),
+                contentColor = contentColor,
             ) {
                 Text(
                     text = stringResource(
                         if (needsAttention) R.string.hero_action_check else R.string.hero_action_sync,
                     ),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = contentColor,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                 )
             }
 
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 12.dp)
-                    .offset(x = 8.dp, y = 10.dp)
-                    .size(96.dp),
+                    .padding(end = 10.dp, bottom = 4.dp)
+                    .offset(x = 4.dp, y = 4.dp)
+                    .size(72.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_brand_shield_mono),
@@ -235,11 +232,12 @@ fun VaultHeroCard(
                         .graphicsLayer { alpha = resultAlpha },
                 ) {
                     val center = Offset(size.width / 2f, size.height / 2f)
-                    val ringRadius = 34.dp.toPx()
+                    val base = size.minDimension
+                    val ringRadius = base * 0.36f
                     val ringProgress = ((time - 180f) / 440f).coerceIn(0f, 1f)
                     val checkProgress = ((time - 620f) / 360f).coerceIn(0f, 1f)
                     val sparkProgress = checkProgress
-                    val strokeWidth = 7.dp.toPx()
+                    val strokeWidth = base * 0.07f
 
                     if (ringProgress > 0f) {
                         drawArc(
@@ -278,8 +276,8 @@ fun VaultHeroCard(
                             ),
                         )
 
-                        val sparkRadius = 26.dp.toPx() + 22.dp.toPx() * sparkProgress
-                        val sparkLength = 5.dp.toPx()
+                        val sparkRadius = base * 0.27f + base * 0.18f * sparkProgress
+                        val sparkLength = base * 0.055f
                         repeat(5) { index ->
                             val angle = Math.toRadians(-90.0 + index * 72.0)
                             val direction = Offset(cos(angle).toFloat(), sin(angle).toFloat())
@@ -287,7 +285,7 @@ fun VaultHeroCard(
                                 color = contentColor,
                                 start = center + direction * sparkRadius,
                                 end = center + direction * (sparkRadius + sparkLength),
-                                strokeWidth = 2.dp.toPx(),
+                                strokeWidth = base * 0.022f,
                                 cap = StrokeCap.Round,
                                 alpha = 0.55f * (1f - sparkProgress),
                             )

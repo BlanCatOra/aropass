@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -149,6 +150,7 @@ fun VaultScreen(
                                 selected = selectedFolder == null,
                                 onClick = { onSelectFolder(null) },
                                 label = { Text(stringResource(R.string.folder_all), maxLines = 1) },
+                                colors = opaqueFolderChipColors(),
                             )
                         }
                         items(folders, key = { "folder_$it" }) { folderName ->
@@ -156,6 +158,7 @@ fun VaultScreen(
                                 selected = selectedFolder == folderName,
                                 onClick = { onSelectFolder(folderName) },
                                 label = { Text(folderName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                colors = opaqueFolderChipColors(),
                             )
                         }
                         if (unfiledExists) {
@@ -164,6 +167,7 @@ fun VaultScreen(
                                     selected = selectedFolder == "",
                                     onClick = { onSelectFolder("") },
                                     label = { Text(stringResource(R.string.folder_unfiled), maxLines = 1) },
+                                    colors = opaqueFolderChipColors(),
                                 )
                             }
                         }
@@ -192,7 +196,7 @@ fun VaultScreen(
                                 alpha = when (sharkMode) {
                                     SharkMode.OFF -> 0.90f
                                     SharkMode.SOLO -> 0.94f
-                                    SharkMode.OCEAN -> 0.76f
+                                    SharkMode.OCEAN -> 0.95f
                                 },
                             ),
                             shape = MaterialTheme.shapes.extraLarge,
@@ -213,9 +217,7 @@ fun VaultScreen(
 
             items(entries, key = { it.id }) { entry ->
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(
-                        alpha = if (sharkMode == SharkMode.OCEAN) 0.88f else 1f,
-                    ),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -388,6 +390,14 @@ fun VaultScreen(
         )
     }
 }
+
+@Composable
+private fun opaqueFolderChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    labelColor = MaterialTheme.colorScheme.onSurface,
+    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+)
 
 @Composable
 private fun MiniMetaChip(

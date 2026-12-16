@@ -58,23 +58,25 @@
 - **安全体检** — 弱密码、重复密码、未开启 2FA，一键跳转到对应条目。
 - **同步** — WebDAV（Digest / Basic、ETag 与 `412` 合并）、Bitwarden / Vaultwarden、可选端到端加密云同步。
 - **迁移** — Bitwarden JSON、浏览器 CSV、KeePass XML / KDBX、1Password 1PUX / CSV 导入导出。
-- **浏览器扩展** — 适配 Shadow DOM 的验证码填充、包裹式验证码框、通行密钥展示、可选的保存凭据提示（需要先注册 native host）。
+- **浏览器扩展** — 适配 Shadow DOM 的验证码填充、包裹式验证码框、通行密钥展示，以及通过本地宿主保存/填充已解锁库中的凭据；Chrome / Edge 已做真实扩展端到端验证。
+- **Android 自动填充保存** — 在同一站点与同一用户名下更新已有条目，否则新建；仅在密码库解锁时写入本地库。
+- **Android 16 实时通知** — 标准 Live Updates 路径（需系统版本与通知权限支持）；厂商胶囊依赖各自白名单与策略，未声称已在具体机型验证。
 - **浏览器迁移** — 支持导入 Chrome / Edge 密码 CSV。Chrome / Edge 没有开放内置密码库的第三方实时读写接口，因此不提供与浏览器内置密码库的直接双向同步。
 - **六种语言** — English、简体中文、日本語、한국어、Español、Français。
 
 ## 下载
 
-当前已发布的最新版本是 **[v0.7.0](https://github.com/BlanCatOra/aropass/releases/tag/v0.7.0)**。所有文件都附在 Release 中，校验值见 `SHA256SUMS.txt`。
+当前版本为 **[v1.0.0](https://github.com/BlanCatOra/aropass/releases/tag/v1.0.0)**。所有文件都附在 Release 中，校验值见 `SHA256SUMS.txt`。
 
 | 平台 | 文件 | 直接下载 |
 | --- | --- | --- |
-| Windows x64 | 桌面安装包 | [下载 `.exe`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-desktop-windows-x86_64-v0.7.0.exe) |
-| Windows x64 | 便携压缩包 | [下载 `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-desktop-windows-x86_64-v0.7.0.zip) |
-| Android | GitHub 版（含全部可选功能） | [下载 `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-github-v0.7.0.apk) |
-| Android | F-Droid 版（纯 FOSS） | [下载 `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-fdroid-v0.7.0.apk) |
-| Android | Play 版 | [下载 `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-android-play-v0.7.0.apk) |
-| 浏览器 | Chrome / Edge / Firefox 扩展 | [下载 `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/aropass-browser-extension-v0.7.0.zip) |
-| 校验 | SHA-256 清单 | [下载 `SHA256SUMS.txt`](https://github.com/BlanCatOra/aropass/releases/download/v0.7.0/SHA256SUMS.txt) |
+| Windows x64 | 桌面程序 | [下载 `.exe`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-desktop-windows-x86_64-v1.0.0.exe) |
+| Windows x64 | 便携压缩包 | [下载 `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-desktop-windows-x86_64-v1.0.0.zip) |
+| Android | GitHub 版（含全部可选功能） | [下载 `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-android-github-v1.0.0.apk) |
+| Android | F-Droid 版（纯 FOSS） | [下载 `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-android-fdroid-v1.0.0.apk) |
+| Android | Play 版 | [下载 `.apk`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-android-play-v1.0.0.apk) |
+| 浏览器 | Chrome / Edge / Firefox 扩展 | [下载 `.zip`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/aropass-browser-extension-v1.0.0.zip) |
+| 校验 | SHA-256 清单 | [下载 `SHA256SUMS.txt`](https://github.com/BlanCatOra/aropass/releases/download/v1.0.0/SHA256SUMS.txt) |
 
 安装前校验：
 
@@ -109,9 +111,9 @@ Aropass 不会把主密码或明文密码库发送到服务器。漏洞披露见
 
 ### Android 版本
 
-所有版本共用 `io.github.blancatora.aropass`。自动填充全版本内置；通知验证码与无障碍验证码为可选功能，Play 版不包含。
+所有版本共用 `io.github.blancatora.aropass`。自动填充与保存全版本内置；通知验证码与无障碍验证码为可选功能，Play 版不包含。
 
-| 版本 | 自动填充 | 通知验证码 | 无障碍验证码 |
+| 版本 | 自动填充 / 保存 | 通知验证码 | 无障碍验证码 |
 | --- | --- | --- | --- |
 | `play` | 内置 | — | — |
 | `fdroid` | 内置 | 可选 | — |

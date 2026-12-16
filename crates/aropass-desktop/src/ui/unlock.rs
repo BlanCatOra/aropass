@@ -222,21 +222,14 @@ pub fn render(
                 .justify_between()
                 .gap_2()
                 .child(
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(
-                            gpui_kit::svg()
-                                .path("brand/aropass-shield-mono.svg")
-                                .size(px(22.0))
-                                .text_color(p.primary),
-                        )
-                        .child(
-                            super::widgets::txt("AROPASS")
-                                .text_size(px(13.0))
-                                .font_weight(gpui_kit::FontWeight::BOLD)
-                                .text_color(p.fg),
-                        ),
+                    heading(
+                        if app.unlock_create_mode {
+                            s.btn_create_vault
+                        } else {
+                            s.unlock_heading
+                        },
+                        p,
+                    ),
                 )
                 .child(help_icon_button(
                     "unlock-help",
@@ -246,14 +239,6 @@ pub fn render(
                     cx,
                 )),
         )
-        .child(heading(
-            if app.unlock_create_mode {
-                s.btn_create_vault
-            } else {
-                s.unlock_heading
-            },
-            p,
-        ))
         .when(app.active_help_topic == Some("unlock"), |this| {
             this.child(help_popover_box(
                 &[

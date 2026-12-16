@@ -18,6 +18,14 @@
   "background": {
     "service_worker": "background.js"
   },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y"
+      },
+      "description": "__MSG_extName__"
+    }
+  },
   "action": {
     "default_title": "__MSG_extTitle__",
     "default_popup": "popup.html",

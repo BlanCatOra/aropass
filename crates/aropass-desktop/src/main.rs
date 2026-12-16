@@ -42,7 +42,7 @@ impl Render for AropassApp {
 
         let titlebar = h_flex()
             .w_full()
-            .h(px(36.0))
+            .h(px(40.0))
             .flex_shrink_0()
             .items_center()
             .justify_between()
@@ -53,7 +53,6 @@ impl Render for AropassApp {
                     .h_full()
                     .flex()
                     .items_center()
-                    .gap_2()
                     .px_3()
                     .on_mouse_down(
                         MouseButton::Left,
@@ -64,15 +63,8 @@ impl Render for AropassApp {
                     .child(
                         gpui_kit::svg()
                             .path("brand/aropass-shield-mono.svg")
-                            .size(px(16.0))
+                            .size(px(18.0))
                             .text_color(palette.primary),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            .text_color(palette.muted_fg)
-                            .child("Aropass"),
                     ),
             )
             .child(
@@ -82,8 +74,8 @@ impl Render for AropassApp {
                     .child(
                         div()
                             .id("win-minimize")
-                            .size(px(46.0))
-                            .h(px(32.0))
+                            .size(px(50.0))
+                            .h(px(34.0))
                             .flex()
                             .items_center()
                             .justify_center()
@@ -92,7 +84,7 @@ impl Render for AropassApp {
                             .hover(|style| style.bg(palette.hover))
                             .child(
                                 div()
-                                    .text_size(px(17.0))
+                                    .text_size(px(22.0))
                                     .text_color(palette.fg)
                                     .child("—"),
                             )
@@ -103,8 +95,8 @@ impl Render for AropassApp {
                     .child(
                         div()
                             .id("win-maximize")
-                            .size(px(46.0))
-                            .h(px(32.0))
+                            .size(px(50.0))
+                            .h(px(34.0))
                             .flex()
                             .items_center()
                             .justify_center()
@@ -113,7 +105,7 @@ impl Render for AropassApp {
                             .hover(|style| style.bg(palette.hover))
                             .child(
                                 div()
-                                    .text_size(px(17.0))
+                                    .text_size(px(21.0))
                                     .text_color(palette.fg)
                                     .child("□"),
                             )
@@ -124,8 +116,8 @@ impl Render for AropassApp {
                     .child(
                         div()
                             .id("win-close")
-                            .size(px(46.0))
-                            .h(px(32.0))
+                            .size(px(50.0))
+                            .h(px(34.0))
                             .flex()
                             .items_center()
                             .justify_center()
@@ -134,7 +126,7 @@ impl Render for AropassApp {
                             .hover(|style| style.bg(palette.hover))
                             .child(
                                 div()
-                                    .text_size(px(19.0))
+                                    .text_size(px(25.0))
                                     .text_color(palette.fg)
                                     .child("×"),
                             )

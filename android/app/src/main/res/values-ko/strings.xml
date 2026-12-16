@@ -200,6 +200,9 @@
     <string name="autofill_otp_inline_title">코드 %1$s</string>
     <string name="autofill_otp_menu_title">코드 %1$s · %2$s</string>
     <string name="autofill_2fa_label">2FA %1$s</string>
+    <string name="autofill_save_no_password">저장할 비밀번호가 없습니다</string>
+    <string name="autofill_save_locked">보관함이 잠겨 있습니다</string>
+    <string name="autofill_save_failed">저장하지 못했습니다</string>
     <string name="notif_source_default">알림</string>
     <string name="notif_clip_label">인증 코드</string>
 

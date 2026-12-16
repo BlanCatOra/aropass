@@ -10,9 +10,13 @@ import android.os.Looper
 import io.github.blancatora.aropass.R
 
 /**
- * Best-effort "live" surface for supported Android 15+ / vendor capsules.
- * Uses the platform promoted-ongoing notification path when available; vendors
- * that expose their own island APIs may surface this as a status chip/capsule.
+ * Best-effort "live" surface for Android 16+ Live Updates and supported vendor
+ * capsules (HyperOS Super Island, ColorOS Fluid Cloud, and other OEMs that
+ * surface Android Live Updates).
+ *
+ * The standard path follows Android's public requirements: ongoing standard
+ * notification, content title, `android.requestPromotedOngoing` extra,
+ * `POST_PROMOTED_NOTIFICATIONS` manifest permission, and no custom view.
  */
 object LiveIslandNotifier {
     private const val CHANNEL_ID = "aropass_live_password"
@@ -47,21 +51,22 @@ object LiveIslandNotifier {
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setCategory(Notification.CATEGORY_SERVICE)
-        // Android 15 promoted ongoing notifications are the public "live" path
-        // used by status-bar chips and some OEM capsules. Reflection keeps the
-        // build compatible with older compile SDKs.
-        if (Build.VERSION.SDK_INT >= 35) {
-            val builderClass = (builder as Any).javaClass
+            .addExtras(
+                android.os.Bundle().apply {
+                    putBoolean(PROMOTED_ONGOING_EXTRA, true)
+                },
+            )
+        if (Build.VERSION.SDK_INT >= 36) {
+            // The public API is setShortCriticalText(String); reflection keeps
+            // compileSdk 35 while still using it on Android 16+.
             runCatching {
-                builderClass
-                    .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
-                    .invoke(builder, true)
+                builder.javaClass
+                    .getMethod("setShortCriticalText", String::class.java)
+                    .invoke(builder, compactChipText(password))
             }
-            runCatching {
-                builderClass
-                    .getMethod("setShortCriticalText", CharSequence::class.java)
-                    .invoke(builder, "Aropass")
-            }
+        }
+        runCatching {
+            XiaomiLiveIsland.attachIfAvailable(context, builder, entryTitle, password)
         }
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.notify(NOTIFICATION_ID, builder.build())
@@ -72,5 +77,22 @@ object LiveIslandNotifier {
     fun cancel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.cancel(NOTIFICATION_ID)
+    }
+
+    private const val PROMOTED_ONGOING_EXTRA = "android.requestPromotedOngoing"
+}
+
+/**
+ * Android 16 documents a suggested maximum of 7 characters for the compact
+ * status-bar chip. Show the full password there when it fits, otherwise a
+ * clear truncated hint; the expanded notification always carries the full
+ * password.
+ */
+internal fun compactChipText(password: String): String {
+    val clean = password.trim()
+    return when {
+        clean.isEmpty() -> "Aropass"
+        clean.length <= 7 -> clean
+        else -> clean.take(6) + "…"
     }
 }

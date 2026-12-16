@@ -200,6 +200,9 @@
     <string name="autofill_otp_inline_title">コード %1$s</string>
     <string name="autofill_otp_menu_title">コード %1$s · %2$s</string>
     <string name="autofill_2fa_label">2FA %1$s</string>
+    <string name="autofill_save_no_password">保存するパスワードがありません</string>
+    <string name="autofill_save_locked">ボルトはロックされています</string>
+    <string name="autofill_save_failed">保存できませんでした</string>
     <string name="notif_source_default">通知</string>
     <string name="notif_clip_label">認証コード</string>
 

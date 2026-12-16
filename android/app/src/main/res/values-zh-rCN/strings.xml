@@ -200,6 +200,9 @@
     <string name="autofill_otp_inline_title">验证码 %1$s</string>
     <string name="autofill_otp_menu_title">验证码 %1$s · %2$s</string>
     <string name="autofill_2fa_label">验证码 %1$s</string>
+    <string name="autofill_save_no_password">没有可保存的密码</string>
+    <string name="autofill_save_locked">密码库已锁定</string>
+    <string name="autofill_save_failed">保存失败</string>
     <string name="notif_source_default">通知</string>
     <string name="notif_clip_label">验证码</string>
 

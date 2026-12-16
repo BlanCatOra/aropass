@@ -6,6 +6,17 @@ use std::process::ExitCode;
 
 use aropass_native_host::{NativeHostSession, chrome_host_manifest, firefox_host_manifest};
 
+/// Chrome/Edge append launcher metadata that is not an Aropass CLI command:
+/// the calling extension origin (`chrome-extension://<id>/`), an optional
+/// `--parent-window=<hwnd>` (or the HWND as a separate token), and on some
+/// builds a bare numeric window handle.
+fn is_browser_launcher_argument(arg: &str) -> bool {
+    arg.starts_with("--parent-window")
+        || arg.starts_with("chrome-extension://")
+        || arg.starts_with("moz-extension://")
+        || (!arg.is_empty() && arg.chars().all(|c| c.is_ascii_digit()))
+}
+
 fn print_help() {
     eprintln!(
         "aropass-native-host\n\n\
@@ -17,15 +28,12 @@ fn print_help() {
 }
 
 fn main() -> ExitCode {
-    // Chrome/Edge on Windows append `--parent-window=<hwnd>` when launching
-    // native messaging hosts. Treat that as a launcher argument, not a CLI
-    // command, so the stdio loop still starts.
+    // Chrome/Edge on Windows append the caller origin and `--parent-window`
+    // when launching native messaging hosts. Treat both as launcher metadata,
+    // not CLI commands, so the stdio loop still starts.
     let args: Vec<String> = env::args()
         .skip(1)
-        .filter(|arg| {
-            !arg.starts_with("--parent-window")
-                && !(arg.chars().all(|c| c.is_ascii_digit()) && !arg.is_empty())
-        })
+        .filter(|arg| !is_browser_launcher_argument(arg))
         .collect();
     let binary_path = env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())

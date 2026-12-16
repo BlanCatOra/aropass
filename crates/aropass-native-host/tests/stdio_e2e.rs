@@ -455,3 +455,49 @@ fn cli_manifest_flags_and_real_child_process_stdio_protocol() {
         let _ = fs::remove_dir_all(parent);
     }
 }
+
+#[test]
+fn browser_launcher_origin_and_parent_window_still_serve_stdio() {
+    let bin = env!("CARGO_BIN_EXE_aropass-native-host");
+    let mut child = Command::new(bin)
+        .args([
+            "chrome-extension://ckedghlhcoifbkgafnekdhdfppkbkoom/",
+            "--parent-window=0",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let mut child_in = BufWriter::new(child.stdin.take().unwrap());
+    let mut child_out = BufReader::new(child.stdout.take().unwrap());
+    write_frame(
+        &mut child_in,
+        &serde_json::to_vec(&NativeRequest::Status).unwrap(),
+    )
+    .unwrap();
+    child_in.flush().unwrap();
+    let frame = read_frame(&mut child_out)
+        .unwrap()
+        .expect("native host must answer despite browser launcher arguments");
+    match serde_json::from_slice::<NativeResponse>(&frame).unwrap() {
+        NativeResponse::Status {
+            unlocked,
+            active_entries,
+            cloud_identity_enabled,
+        } => {
+            assert!(!unlocked);
+            assert_eq!(active_entries, 0);
+            assert!(!cloud_identity_enabled);
+        }
+        other => panic!("expected Status, got {other:?}"),
+    }
+    drop(child_in);
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "native host should exit cleanly on stdin EOF: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

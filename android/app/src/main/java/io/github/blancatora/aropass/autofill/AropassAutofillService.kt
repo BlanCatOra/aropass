@@ -5,6 +5,8 @@ import android.app.assist.AssistStructure
 import android.content.Intent
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
 import android.service.autofill.Field
@@ -22,11 +24,11 @@ import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
+import java.util.concurrent.Executors
 import io.github.blancatora.aropass.MainActivity
 import io.github.blancatora.aropass.R
 import io.github.blancatora.aropass.i18n.AppLocaleManager
 import io.github.blancatora.aropass.state.AropassSessionHolder
-import uniffi.aropass_ffi.FfiVaultEntryInput
 
 class AropassAutofillService : AutofillService() {
 
@@ -186,34 +188,37 @@ class AropassAutofillService : AutofillService() {
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
         val structure = request.fillContexts.lastOrNull()?.structure
-        if (structure != null) {
-            val parsed = AutofillFieldHeuristics.extractForm(structure)
-            val values = collectAutofillValues(structure)
-            val password = parsed.passwordId?.let { values[it] }.orEmpty()
-            val username = parsed.usernameId?.let { values[it] }.orEmpty()
-            val handle = AropassSessionHolder.handle
-            val unlocked = runCatching { handle.isUnlocked() }.getOrDefault(false)
-            if (unlocked && password.isNotEmpty()) {
-                val title = parsed.webDomain ?: parsed.packageName ?: "Aropass"
-                val url = parsed.webDomain?.let { "https://$it" }
-                runCatching {
-                    handle.upsertEntry(
-                        FfiVaultEntryInput(
-                            id = null,
-                            title = title,
-                            username = username,
-                            password = password,
-                            url = url.orEmpty(),
-                            notes = "",
-                            otpauthUri = "",
-                            folder = "",
-                            favorite = false,
-                        ),
-                    )
-                }
+        val parsed = structure?.let(AutofillFieldHeuristics::extractForm)
+        val values = structure?.let(::collectAutofillValues).orEmpty()
+        val password = parsed?.passwordId?.let { values[it] }.orEmpty()
+        if (password.isEmpty()) {
+            callback.onFailure(getString(R.string.autofill_save_no_password))
+            return
+        }
+        val username = parsed?.usernameId?.let { values[it] }.orEmpty()
+        val webDomain = parsed?.webDomain
+        val packageName = parsed?.packageName
+
+        saveExecutor.execute {
+            val result = runCatching {
+                val handle = AropassSessionHolder.handle
+                check(handle.isUnlocked()) { getString(R.string.autofill_save_locked) }
+                val plan = AutofillSavePlanner.plan(
+                    webDomain = webDomain,
+                    packageName = packageName,
+                    existing = handle.listEntries(""),
+                    username = username,
+                    password = password,
+                ) ?: error(getString(R.string.autofill_save_no_password))
+                handle.upsertEntry(plan.input)
+            }
+            mainHandler.post {
+                result.fold(
+                    onSuccess = { callback.onSuccess() },
+                    onFailure = { callback.onFailure(it.message ?: getString(R.string.autofill_save_failed)) },
+                )
             }
         }
-        callback.onSuccess()
     }
 
     private fun collectAutofillValues(structure: AssistStructure): Map<AutofillId, String> {
@@ -230,6 +235,13 @@ class AropassAutofillService : AutofillService() {
             visit(structure.getWindowNodeAt(index).rootViewNode)
         }
         return out
+    }
+
+    companion object {
+        private val saveExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "aropass-autofill-save").apply { isDaemon = true }
+        }
+        private val mainHandler = Handler(Looper.getMainLooper())
     }
 
     private fun buildMenuView(label: String): RemoteViews =

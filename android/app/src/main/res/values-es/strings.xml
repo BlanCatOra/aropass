@@ -200,6 +200,9 @@
     <string name="autofill_otp_inline_title">Código %1$s</string>
     <string name="autofill_otp_menu_title">Código %1$s · %2$s</string>
     <string name="autofill_2fa_label">2FA %1$s</string>
+    <string name="autofill_save_no_password">No hay contraseña para guardar</string>
+    <string name="autofill_save_locked">La bóveda está bloqueada</string>
+    <string name="autofill_save_failed">No se pudo guardar</string>
     <string name="notif_source_default">Notificación</string>
     <string name="notif_clip_label">Código de verificación</string>
 

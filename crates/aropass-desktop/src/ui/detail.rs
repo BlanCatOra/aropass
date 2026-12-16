@@ -182,7 +182,6 @@ fn attachments_card(
                 .child(
                     Button::new("attachment-attach")
                         .xsmall()
-                        .primary()
                         .label(s.btn_attach)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.attach_file_to_selected(cx);
@@ -287,7 +286,6 @@ fn passkeys_card(
             h_flex().gap_2().child(
                 Button::new("passkey-add")
                     .xsmall()
-                    .primary()
                     .label(s.btn_add_passkey)
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.add_passkey_to_selected(window, cx);
@@ -474,6 +472,7 @@ fn entry_detail(
                 .child(
                     Button::new("edit-entry")
                         .xsmall()
+                        .primary()
                         .label(s.btn_edit)
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.start_edit_selected(window, cx);
@@ -483,6 +482,7 @@ fn entry_detail(
                     Button::new("delete-entry")
                         .xsmall()
                         .danger()
+                        .outline()
                         .label(s.btn_delete)
                         .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                             this.delete_selected(cx);
@@ -890,7 +890,6 @@ fn generator_panel(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -
             .gap_2()
             .child(
                 Button::new("gen-run")
-                    .primary()
                     .xsmall()
                     .label(s.btn_generate)
                     .on_click(cx.listener(|this, _: &ClickEvent, _w, cx| this.generate(cx))),

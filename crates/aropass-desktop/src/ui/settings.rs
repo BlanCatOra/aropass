@@ -950,6 +950,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .child(
             div()
                 .id("tools-scroll")
+                .track_scroll(&app.tools_scroll)
                 .w_full()
                 .min_w_0()
                 .flex_1()
@@ -959,6 +960,7 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
                     v_flex()
                         .w_full()
                         .min_w_0()
+                        .flex_shrink_0()
                         .gap_3()
                         .child(appearance_card(app, p, cx))
                         .child(import_export_card(app, p, cx))

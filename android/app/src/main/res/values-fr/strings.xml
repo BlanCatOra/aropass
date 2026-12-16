@@ -200,6 +200,9 @@
     <string name="autofill_otp_inline_title">Code %1$s</string>
     <string name="autofill_otp_menu_title">Code %1$s · %2$s</string>
     <string name="autofill_2fa_label">2FA %1$s</string>
+    <string name="autofill_save_no_password">Aucun mot de passe à enregistrer</string>
+    <string name="autofill_save_locked">Le coffre est verrouillé</string>
+    <string name="autofill_save_failed">Enregistrement impossible</string>
     <string name="notif_source_default">Notification</string>
     <string name="notif_clip_label">Code de vérification</string>
 

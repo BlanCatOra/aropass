@@ -209,6 +209,9 @@
     <string name="autofill_otp_inline_title">Code %1$s</string>
     <string name="autofill_otp_menu_title">Code %1$s · %2$s</string>
     <string name="autofill_2fa_label">2FA %1$s</string>
+    <string name="autofill_save_no_password">No password to save</string>
+    <string name="autofill_save_locked">Vault is locked</string>
+    <string name="autofill_save_failed">Could not save</string>
     <string name="notif_source_default">Notification</string>
     <string name="notif_clip_label">Verification code</string>
 

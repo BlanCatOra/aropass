@@ -280,10 +280,16 @@ lockBtn.addEventListener("click", async () => {
   await refreshView();
 });
 
+function syncSaveToggleLabel() {
+  const expanded = !saveCard.hidden;
+  saveToggleBtn.textContent = t(expanded ? "saveToggleClose" : "saveToggleBtn");
+  saveToggleBtn.setAttribute("aria-expanded", String(expanded));
+}
+
 saveToggleBtn.addEventListener("click", () => {
   const willShow = saveCard.hidden;
   saveCard.hidden = !willShow;
-  saveToggleBtn.setAttribute("aria-expanded", String(willShow));
+  syncSaveToggleLabel();
 });
 
 capturePageBtn.addEventListener("click", async () => {
@@ -363,8 +369,10 @@ langSelect.value = getLangPreference();
 langSelect.addEventListener("change", () => {
   setLangPreference(langSelect.value);
   applyI18n();
+  syncSaveToggleLabel();
   refreshView();
 });
 
 applyI18n();
+syncSaveToggleLabel();
 refreshView();
