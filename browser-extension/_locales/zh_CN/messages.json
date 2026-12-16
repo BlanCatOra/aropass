@@ -35,6 +35,9 @@
   "unlockBtn": {
     "message": "解锁密码库"
   },
+  "unlockedStatus": {
+    "message": "已解锁"
+  },
   "itemsCount": {
     "message": "$COUNT$ 项",
     "placeholders": {

@@ -3,6 +3,7 @@
 pub mod authenticator;
 pub mod detail;
 pub mod list;
+pub mod motion_tokens;
 pub mod palette;
 pub mod settings;
 pub mod shark;

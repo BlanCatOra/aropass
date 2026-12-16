@@ -241,7 +241,7 @@ input:focus {
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
 }
 
 .btn-primary:hover {
@@ -269,6 +269,7 @@ input:focus {
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease;
 }
 
 .btn-ghost:hover {
@@ -488,4 +489,62 @@ code {
 
 .hint {
   overflow-wrap: anywhere;
+}
+
+/* Motion tokens — quick and restrained. Values mirror motion-spec.md. */
+:root {
+  --ap-dur-enter: 167ms;
+  --ap-dur-switch: 180ms;
+  --ap-dur-emph: 333ms;
+  --ap-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@keyframes ap-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ap-pulse {
+  0%   { opacity: 1; background-color: transparent; }
+  50%  { opacity: 0.55; background-color: color-mix(in srgb, var(--primary) 24%, transparent); }
+  100% { opacity: 1; background-color: transparent; }
+}
+@keyframes ap-card-fill {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); }
+  40%  { transform: scale(1.02); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 45%, transparent); }
+  100% { transform: scale(1); box-shadow: 0 0 0 5px transparent; }
+}
+
+/* Unlock <-> vault is a page switch: the 180 ms switch token, matching
+   Android's tab Crossfade and the desktop workspace pane. */
+.panel.ap-enter {
+  animation: ap-enter var(--ap-dur-switch) var(--ap-ease-out) both;
+}
+/* A save card is a new element entering, not a page switch: 167 ms enter. */
+.save-card.ap-enter {
+  animation: ap-enter var(--ap-dur-enter) var(--ap-ease-out) both;
+}
+.status-pulse {
+  animation: ap-pulse var(--ap-dur-emph) var(--ap-ease-out) both;
+}
+.card.ap-fill {
+  animation: ap-card-fill var(--ap-dur-emph) var(--ap-ease-out) both;
+}
+
+.btn-ghost:active,
+.btn-primary:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel.ap-enter,
+  .save-card.ap-enter,
+  .status-pulse,
+  .card.ap-fill {
+    animation: none !important;
+  }
+  .btn-ghost:active,
+  .btn-primary:active {
+    transition: none;
+    transform: none !important;
+  }
 }

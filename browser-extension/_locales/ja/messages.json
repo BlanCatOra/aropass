@@ -35,6 +35,9 @@
   "unlockBtn": {
     "message": "保管庫のロックを解除"
   },
+  "unlockedStatus": {
+    "message": "ロック解除済み"
+  },
   "itemsCount": {
     "message": "$COUNT$ 件",
     "placeholders": {

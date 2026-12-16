@@ -8,8 +8,9 @@ use gpui_kit::component::{Sizable, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement, Pixels,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
+use gpui_kit::base::motion::animate_keyframes;
 
 use crate::app::{AropassApp, View};
 use crate::i18n::{LanguagePreference, SharkMode};
@@ -185,6 +186,7 @@ fn sidebar(
     app: &AropassApp,
     p: Palette,
     layout: Layout,
+    enter_opacity: f32,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
     let s = app.locale.s();
@@ -331,21 +333,43 @@ fn sidebar(
                     ),
             )
         });
-    shell.into_any_element()
+    shell.opacity(enter_opacity).into_any_element()
 }
 
 fn content(
     app: &AropassApp,
     p: Palette,
     layout: Layout,
+    window: &mut Window,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
-    match app.view {
+    use super::motion_tokens::{pane_key, with_enter_keyframes, with_enter_timing, with_switch_timing};
+    // Top-level navigation is a page switch: 180 ms ease-out, the shared switch
+    // token (Android Crossfade / extension `.panel.ap-enter` use the same value).
+    let enter = with_enter_keyframes(|kf| {
+        with_switch_timing(|tm| {
+            animate_keyframes(pane_key(app.view as usize), kf, tm.clone(), window, cx)
+        })
+    });
+    let pane = match app.view {
         View::Passwords => {
             let compact = layout.compact();
             let has_detail = app.selected.is_some() || app.editor.is_some();
             let show_list = !compact || !has_detail;
             let show_detail = !compact || has_detail;
+            // Compact mode swaps list -> detail in place; give that detail a
+            // short keyed enter so the swap is not a hard cut.
+            let detail_enter = if compact && has_detail {
+                let key = format!("workspace-detail:{}", app.selected.as_deref().unwrap_or("new"));
+                with_enter_keyframes(|kf| {
+                    with_enter_timing(|tm| {
+                        animate_keyframes(key, kf, tm.clone(), window, cx)
+                    })
+                })
+                .value
+            } else {
+                1.0
+            };
             let mut panes = h_flex().flex_1().min_w_0().min_h_0();
             if show_list {
                 panes = panes.child(list::render(app, p, layout, cx));
@@ -356,6 +380,7 @@ fn content(
                         .flex_1()
                         .min_w_0()
                         .h_full()
+                        .opacity(detail_enter)
                         .when(app.selected.is_some() || app.editor.is_some(), |this| {
                             this.bg(p.bg.opacity(0.94))
                         })
@@ -374,7 +399,16 @@ fn content(
         View::Watchtower => centered(watchtower::render(app, p, cx)),
         View::Sync => centered(sync_panel::render(app, p, cx)),
         View::Settings => centered(settings::render(app, p, cx)),
-    }
+    };
+    div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .h_full()
+        .opacity(enter.value)
+        .child(pane)
+        .into_any_element()
 }
 
 /// Keep form-heavy screens readable on ultrawide displays instead of
@@ -401,6 +435,7 @@ pub fn render(
     app: &AropassApp,
     p: Palette,
     cx: &mut Context<AropassApp>,
+    window: &mut Window,
     width: Pixels,
 ) -> AnyElement {
     let layout = Layout::new(width);
@@ -415,13 +450,25 @@ pub fn render(
         ));
     }
 
+    // Unlock -> workspace: the sidebar fades in with the same keyframes AND the
+    // same switch timing as the content pane, so both halves appear in sync.
+    // The sidebar key is stable across view switches (it stays at rest there)
+    // and is replayed when a fresh workspace mounts after re-unlocking.
+    use super::motion_tokens::{with_enter_keyframes, with_switch_timing};
+    let sidebar_enter = with_enter_keyframes(|kf| {
+        with_switch_timing(|tm| {
+            animate_keyframes("workspace-sidebar", kf, tm.clone(), window, cx)
+        })
+    })
+    .value;
+
     root.child(
         h_flex()
             .items_stretch()
             .relative()
             .size_full()
-            .child(sidebar(app, p, layout, cx))
-            .child(content(app, p, layout, cx)),
+            .child(sidebar(app, p, layout, sidebar_enter, cx))
+            .child(content(app, p, layout, window, cx)),
     )
     .into_any_element()
 }

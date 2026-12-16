@@ -35,6 +35,9 @@
   "unlockBtn": {
     "message": "Déverrouiller le coffre"
   },
+  "unlockedStatus": {
+    "message": "Déverrouillé"
+  },
   "itemsCount": {
     "message": "$COUNT$ éléments",
     "placeholders": {

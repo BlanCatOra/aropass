@@ -35,6 +35,9 @@
   "unlockBtn": {
     "message": "보관함 잠금 해제"
   },
+  "unlockedStatus": {
+    "message": "잠금 해제됨"
+  },
   "itemsCount": {
     "message": "$COUNT$개 항목",
     "placeholders": {

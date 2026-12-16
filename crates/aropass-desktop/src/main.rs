@@ -35,7 +35,7 @@ impl Render for AropassApp {
         let palette = Palette::for_mode(self.dark, self.theme_seed, cx);
         let width = window.viewport_size().width;
         let body: AnyElement = if self.is_unlocked() {
-            ui::workspace::render(self, palette, cx, width)
+            ui::workspace::render(self, palette, cx, window, width)
         } else {
             ui::unlock::render(self, palette, cx, width)
         };

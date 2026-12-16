@@ -35,6 +35,9 @@
   "unlockBtn": {
     "message": "Desbloquear caja fuerte"
   },
+  "unlockedStatus": {
+    "message": "Desbloqueada"
+  },
   "itemsCount": {
     "message": "$COUNT$ elementos",
     "placeholders": {

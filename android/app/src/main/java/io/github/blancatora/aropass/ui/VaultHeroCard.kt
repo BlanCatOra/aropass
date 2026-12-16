@@ -1,7 +1,6 @@
 package io.github.blancatora.aropass.ui
 
 import android.os.Build
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -66,22 +64,16 @@ fun VaultHeroCard(
     onReview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
     val timeline = remember { Animatable(0f) }
     var verificationStage by remember { mutableIntStateOf(0) }
+    // Single source of truth, observed at runtime (P1-9).
+    val animationsDisabled = rememberReducedMotion()
 
-    LaunchedEffect(verifySeq) {
+    LaunchedEffect(verifySeq, animationsDisabled) {
         if (verifySeq == 0L) return@LaunchedEffect
         timeline.snapTo(0f)
-        val animationsDisabled = runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
 
         if (animationsDisabled) {
             verificationStage = 2
@@ -91,24 +83,24 @@ fun VaultHeroCard(
             } else {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             }
-            delay(400L)
+            delay(MotionTokens.VERIFY_REDUCED_DELAY_MS)
             verificationStage = 0
             timeline.snapTo(0f)
             return@LaunchedEffect
         }
 
         verificationStage = 1
-        timeline.animateTo(180f, tween(durationMillis = 180, easing = LinearEasing))
-        timeline.animateTo(620f, tween(durationMillis = 440, easing = FastOutSlowInEasing))
+        timeline.animateTo(180f, tween(durationMillis = MotionTokens.VERIFY_SWEEP_MS, easing = LinearEasing))
+        timeline.animateTo(620f, tween(durationMillis = MotionTokens.VERIFY_LIFT_MS, easing = FastOutSlowInEasing))
         verificationStage = 2
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         } else {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         }
-        timeline.animateTo(980f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
-        delay(900L)
-        timeline.animateTo(1260f, tween(durationMillis = 280, easing = FastOutSlowInEasing))
+        timeline.animateTo(980f, tween(durationMillis = MotionTokens.VERIFY_CONFIRM_MS, easing = FastOutSlowInEasing))
+        delay(MotionTokens.VERIFY_HOLD_MS)
+        timeline.animateTo(1260f, tween(durationMillis = MotionTokens.VERIFY_RETURN_MS, easing = FastOutSlowInEasing))
         verificationStage = 0
         timeline.snapTo(0f)
     }

@@ -25,6 +25,31 @@ const genBtn = document.getElementById("gen-btn");
 const genOut = document.getElementById("gen-out");
 const statusEl = document.getElementById("status");
 
+function playOnce(el, cls) {
+  if (!el) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  el.addEventListener(
+    "animationend",
+    () => el.classList.remove(cls),
+    { once: true },
+  );
+}
+
+function pulseStatus() {
+  playOnce(statusEl, "status-pulse");
+}
+
+function setStatus(text, ok) {
+  statusEl.textContent = text;
+  statusEl.className = ok ? "hint" : "hint error";
+  if (ok) {
+    pulseStatus();
+  }
+}
+
 function isSupportedOrigin(rawUrl) {
   if (typeof rawUrl !== "string" || rawUrl.length === 0) return false;
   let parsed;
@@ -82,17 +107,19 @@ async function queryActiveTab() {
   }
 }
 
-async function refreshView() {
+async function refreshView(animate = true) {
   try {
     const st = await rpc({ type: "status" });
     if (st.type === "status" && st.unlocked) {
       unlockView.hidden = true;
       vaultView.hidden = false;
+      if (animate) playOnce(vaultView, "ap-enter");
       lockBtn.hidden = false;
       badge.textContent = t("itemsCount", st.active_entries);
       await loadMatches();
     } else {
       unlockView.hidden = false;
+      if (animate) playOnce(unlockView, "ap-enter");
       vaultView.hidden = true;
       lockBtn.hidden = true;
       badge.textContent = t("locked");
@@ -220,9 +247,11 @@ async function loadMatches() {
       fillBtn.textContent = t("fillBtn");
       fillBtn.addEventListener("click", () => {
         chrome.runtime.sendMessage({ action: "autofill", entryId: cred.entry_id }, (res) => {
-          statusEl.textContent = res?.ok
-            ? t("filledStatus", cred.title)
-            : res?.error || t("fillFailed");
+          const ok = res?.ok;
+          setStatus(ok ? t("filledStatus", cred.title) : res?.error || t("fillFailed"), ok);
+          if (ok) {
+            playOnce(card, "ap-fill");
+          }
         });
       });
 
@@ -269,6 +298,7 @@ unlockBtn.addEventListener("click", async () => {
     }
     document.getElementById("master-pw").value = "";
     await refreshView();
+    setStatus(t("unlockedStatus"), true);
   } catch (err) {
     unlockErr.hidden = false;
     unlockErr.textContent = err.message;
@@ -289,6 +319,7 @@ function syncSaveToggleLabel() {
 saveToggleBtn.addEventListener("click", () => {
   const willShow = saveCard.hidden;
   saveCard.hidden = !willShow;
+  if (willShow) playOnce(saveCard, "ap-enter");
   syncSaveToggleLabel();
 });
 
@@ -296,7 +327,7 @@ capturePageBtn.addEventListener("click", async () => {
   const res = await sendRuntimeMessage({ action: "capture_credentials" });
   if (!res?.ok) {
     const err = res?.error || t("captureFailed");
-    statusEl.textContent = err === "unsupportedOrigin" ? t("unsupportedOrigin") : err;
+    setStatus(err === "unsupportedOrigin" ? t("unsupportedOrigin") : err, false);
     return;
   }
   const data = res.data || res;
@@ -307,12 +338,13 @@ capturePageBtn.addEventListener("click", async () => {
 
 saveSubmitBtn.addEventListener("click", async () => {
   statusEl.textContent = "";
+  statusEl.className = "hint";
   const title = saveTitle.value.trim();
   const username = saveUsername.value.trim();
   const password = savePassword.value;
   const folder = saveFolder.value.trim();
   if (!password) {
-    statusEl.textContent = t("saveMissingPassword");
+    setStatus(t("saveMissingPassword"), false);
     return;
   }
   const tab = await queryActiveTab();
@@ -327,7 +359,7 @@ saveSubmitBtn.addEventListener("click", async () => {
   });
   if (!resp?.ok) {
     const err = resp?.error || t("saveFailed");
-    statusEl.textContent = err === "unsupportedOrigin" ? t("unsupportedOrigin") : err;
+    setStatus(err === "unsupportedOrigin" ? t("unsupportedOrigin") : err, false);
     return;
   }
   const native = resp.data || resp;
@@ -339,7 +371,7 @@ saveSubmitBtn.addEventListener("click", async () => {
         : null;
   if (active !== null) badge.textContent = t("itemsCount", active);
   savePassword.value = "";
-  statusEl.textContent = t("savedStatus");
+  setStatus(t("savedStatus"), true);
   await loadMatches();
 });
 
@@ -358,7 +390,7 @@ genBtn.addEventListener("click", async () => {
     genOut.textContent = t("entropyBits", resp.value, Math.round(resp.entropy_bits));
     try {
       await navigator.clipboard.writeText(resp.value);
-      statusEl.textContent = t("copiedStatus");
+      setStatus(t("copiedStatus"), true);
     } catch (_) {
       // Clipboard API can be restricted outside user-activated popup focus.
     }
@@ -370,9 +402,13 @@ langSelect.addEventListener("change", () => {
   setLangPreference(langSelect.value);
   applyI18n();
   syncSaveToggleLabel();
-  refreshView();
+  refreshView(false);
 });
 
 applyI18n();
 syncSaveToggleLabel();
-refreshView();
+// Both views start hidden; status RPC decides which one to show, so an
+// already-unlocked vault never flashes the unlock view first.
+unlockView.hidden = true;
+vaultView.hidden = true;
+refreshView(false);

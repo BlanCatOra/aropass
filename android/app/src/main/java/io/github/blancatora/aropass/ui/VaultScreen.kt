@@ -1,5 +1,6 @@
 package io.github.blancatora.aropass.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,7 @@ import uniffi.aropass_ffi.FfiVaultEntry
 import uniffi.aropass_ffi.FfiVaultEntryInput
 import uniffi.aropass_ffi.FfiWatchtowerReport
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun VaultScreen(
     allEntries: List<FfiVaultEntry>,
@@ -221,6 +222,7 @@ fun VaultScreen(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem()
                         .clickable { onOpenEntryDetail(entry.id) },
                 ) {
                     Row(

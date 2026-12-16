@@ -35,6 +35,9 @@
   "unlockBtn": {
     "message": "Unlock vault"
   },
+  "unlockedStatus": {
+    "message": "Unlocked"
+  },
   "itemsCount": {
     "message": "$COUNT$ items",
     "placeholders": {
