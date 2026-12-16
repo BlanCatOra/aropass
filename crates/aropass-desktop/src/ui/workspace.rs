@@ -384,13 +384,13 @@ fn centered(view: AnyElement) -> AnyElement {
         .flex_1()
         .min_w_0()
         .min_h_0()
+        .items_stretch()
         .justify_center()
         .child(
             div()
                 .w_full()
                 .max_w(px(1240.0))
                 .min_w_0()
-                .h_full()
                 .child(view),
         )
         .into_any_element()
@@ -417,6 +417,7 @@ pub fn render(
 
     root.child(
         h_flex()
+            .items_stretch()
             .relative()
             .size_full()
             .child(sidebar(app, p, layout, cx))

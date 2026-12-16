@@ -927,9 +927,12 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         .map_or(0, |session| session.active_entry_count());
 
     v_flex()
+        .id("settings-page")
         .flex_1()
         .min_w_0()
+        .min_h_0()
         .h_full()
+        .overflow_y_scroll()
         .gap_3()
         .p_4()
         .child(
@@ -948,26 +951,16 @@ pub fn render(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> Any
         )
         .child(widgets::divider(p))
         .child(
-            div()
-                .id("tools-scroll")
-                .track_scroll(&app.tools_scroll)
+            v_flex()
                 .w_full()
                 .min_w_0()
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
-                .child(
-                    v_flex()
-                        .w_full()
-                        .min_w_0()
-                        .flex_shrink_0()
-                        .gap_3()
-                        .child(appearance_card(app, p, cx))
-                        .child(import_export_card(app, p, cx))
-                        .child(rotate_card(app, p, cx))
-                        .child(security_card(app, p, cx))
-                        .child(browser_extension_card(app, p, cx)),
-                ),
+                .flex_shrink_0()
+                .gap_3()
+                .child(appearance_card(app, p, cx))
+                .child(import_export_card(app, p, cx))
+                .child(rotate_card(app, p, cx))
+                .child(security_card(app, p, cx))
+                .child(browser_extension_card(app, p, cx)),
         )
         .child(super::workspace::status_strip(app, p, cx))
         .into_any_element()
