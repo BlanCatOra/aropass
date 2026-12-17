@@ -20,6 +20,15 @@ impl AssetSource for AropassAssets {
             "brand/aropass-check-mono.svg" => Ok(Some(Cow::Borrowed(include_bytes!(
                 "../assets/aropass-check-mono.svg"
             )))),
+            "brand/win-minimize.svg" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../assets/win-minimize.svg"
+            )))),
+            "brand/win-maximize.svg" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../assets/win-maximize.svg"
+            )))),
+            "brand/win-close.svg" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../assets/win-close.svg"
+            )))),
             ICON_ASSET_PATH => Ok(Some(Cow::Borrowed(AROPASS_ICO_BYTES))),
             _ => gpui_kit::assets::AllAssets.load(path),
         }
@@ -30,6 +39,9 @@ impl AssetSource for AropassAssets {
             "brand" | "brand/" => Ok(vec![
                 "brand/aropass-shield-mono.svg".into(),
                 "brand/aropass-check-mono.svg".into(),
+                "brand/win-minimize.svg".into(),
+                "brand/win-maximize.svg".into(),
+                "brand/win-close.svg".into(),
                 ICON_ASSET_PATH.into(),
             ]),
             _ => gpui_kit::assets::AllAssets.list(path),

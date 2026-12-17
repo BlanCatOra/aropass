@@ -15,12 +15,12 @@ mod tray;
 mod ui;
 mod windows_hello;
 
+use gpui_kit::component::h_flex;
 use gpui_kit::{
     AnyElement, App, AppContext as _, Bounds, ClickEvent, Context, InteractiveElement, IntoElement,
     MouseButton, MouseDownEvent, ParentElement, Render, StatefulInteractiveElement, Styled,
     TaskExt as _, TitlebarOptions, Window, WindowBounds, WindowOptions, div, point, px, size,
 };
-use gpui_kit::component::h_flex;
 
 use app::{
     AropassApp, CancelEntryEditShortcut, FocusSearchShortcut, LockVaultShortcut, NewEntryShortcut,
@@ -83,10 +83,10 @@ impl Render for AropassApp {
                             .cursor_pointer()
                             .hover(|style| style.bg(palette.hover))
                             .child(
-                                div()
-                                    .text_size(px(22.0))
-                                    .text_color(palette.fg)
-                                    .child("—"),
+                                gpui_kit::svg()
+                                    .path("brand/win-minimize.svg")
+                                    .size(px(16.0))
+                                    .text_color(palette.fg),
                             )
                             .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
                                 window.minimize_window();
@@ -104,10 +104,10 @@ impl Render for AropassApp {
                             .cursor_pointer()
                             .hover(|style| style.bg(palette.hover))
                             .child(
-                                div()
-                                    .text_size(px(21.0))
-                                    .text_color(palette.fg)
-                                    .child("□"),
+                                gpui_kit::svg()
+                                    .path("brand/win-maximize.svg")
+                                    .size(px(16.0))
+                                    .text_color(palette.fg),
                             )
                             .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
                                 window.zoom_window();
@@ -125,10 +125,10 @@ impl Render for AropassApp {
                             .cursor_pointer()
                             .hover(|style| style.bg(palette.hover))
                             .child(
-                                div()
-                                    .text_size(px(25.0))
-                                    .text_color(palette.fg)
-                                    .child("×"),
+                                gpui_kit::svg()
+                                    .path("brand/win-close.svg")
+                                    .size(px(16.0))
+                                    .text_color(palette.fg),
                             )
                             .on_click(cx.listener(|_, _: &ClickEvent, window, _| {
                                 window.remove_window();
