@@ -82,22 +82,35 @@ fn entry_row(
             this.focus_entry(&entry_id, cx);
         }))
         .child(
-            v_flex()
+            h_flex()
                 .flex_1()
                 .min_w_0()
-                .gap_1()
+                .items_center()
+                .gap_2()
+                .child(super::brand_icons::badge(
+                    &entry.title,
+                    entry.url.as_deref(),
+                    32.0,
+                    p,
+                ))
                 .child(
-                    widgets::txt(entry.title.clone())
-                        .text_size(px(13.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.fg)
-                        .truncate(),
-                )
-                .child(
-                    widgets::txt(subtitle)
-                        .text_size(px(11.0))
-                        .text_color(p.muted_fg)
-                        .truncate(),
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_1()
+                        .child(
+                            widgets::txt(entry.title.clone())
+                                .text_size(px(13.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(p.fg)
+                                .truncate(),
+                        )
+                        .child(
+                            widgets::txt(subtitle)
+                                .text_size(px(11.0))
+                                .text_color(p.muted_fg)
+                                .truncate(),
+                        ),
                 ),
         )
         .child(right)

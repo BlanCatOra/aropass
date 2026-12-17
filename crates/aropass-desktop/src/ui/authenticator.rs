@@ -52,6 +52,7 @@ fn card_row(
                 .gap_4()
                 .items_center()
                 .justify_between()
+                .child(super::brand_icons::badge(&card.issuer, None, 34.0, p))
                 .child(
                     v_flex()
                         .flex_1()

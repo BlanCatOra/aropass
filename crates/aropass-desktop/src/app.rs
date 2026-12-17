@@ -1422,6 +1422,55 @@ impl AropassApp {
         .detach();
     }
 
+    /// Fetch missing service favicons in the background using only entry
+    /// title/issuer/URL metadata; never touches passwords or OTP secrets.
+    pub fn preload_brand_icons(&mut self, cx: &mut Context<Self>) {
+        let Some(session) = self.session.as_ref() else {
+            return;
+        };
+        let mut domains = crate::ui::brand_icons::domains_for_entries(
+            session
+                .snapshot
+                .entries
+                .values()
+                .filter(|entry| !entry.is_deleted())
+                .map(|entry| {
+                    (
+                        entry.title.as_str(),
+                        entry
+                            .otp
+                            .as_ref()
+                            .map(|otp| otp.issuer.as_str())
+                            .filter(|issuer| !issuer.is_empty()),
+                        entry.url.as_deref(),
+                    )
+                }),
+        );
+        domains.retain(|domain| crate::ui::brand_icons::cached_icon(domain).is_none());
+        if domains.is_empty() {
+            return;
+        }
+        for domain in &domains {
+            let worker_domain = domain.clone();
+            std::thread::spawn(move || {
+                let _ = crate::ui::brand_icons::fetch_blocking(&worker_domain);
+            });
+        }
+        cx.spawn(async move |this, cx| {
+            for _ in 0..60 {
+                cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
+                if domains
+                    .iter()
+                    .all(|domain| crate::ui::brand_icons::cached_icon(domain).is_some())
+                {
+                    break;
+                }
+            }
+            let _ = this.update(cx, |_app, cx| cx.notify());
+        })
+        .detach();
+    }
+
     fn on_unlock_result(
         &mut self,
         password: Zeroizing<String>,
@@ -1438,6 +1487,7 @@ impl AropassApp {
                     opened.salt,
                     opened.snapshot,
                 ));
+                self.preload_brand_icons(cx);
                 self.vault_verified_until = None;
                 self.selected = None;
                 self.selected_folder = None;
@@ -1515,6 +1565,7 @@ impl AropassApp {
                     opened.salt,
                     opened.snapshot,
                 ));
+                self.preload_brand_icons(cx);
                 self.vault_verified_until = None;
                 self.selected = None;
                 self.selected_folder = None;
@@ -1545,6 +1596,7 @@ impl AropassApp {
             random_salt(),
             demo::demo_snapshot(),
         ));
+        self.preload_brand_icons(cx);
         self.vault_verified_until = None;
         self.selected = None;
         self.selected_folder = None;
