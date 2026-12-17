@@ -300,11 +300,16 @@ pub fn render(
         .when(!layout.compact(), |this| this.w(layout.list_width()))
         .min_w_0()
         .flex_shrink_0()
-        .bg(if app.shark_mode == SharkMode::Ocean {
-            p.surface_container_low.opacity(0.86)
-        } else {
-            p.surface_container_low
-        })
+        .bg(
+            // Only the dark ocean gets a translucent list surface. Warm paper
+            // keeps an opaque ledger column so ink glyphs never sit under row
+            // text; the detail pane remains the one place the sharks surface.
+            if app.shark_mode == SharkMode::Ocean && p.bg.l < 0.5 {
+                p.surface_container_low.opacity(0.86)
+            } else {
+                p.surface_container_low
+            },
+        )
         .gap_2()
         .py_3()
         .child(div().w_full().px_3().child(hero_status(app, p, cx)))

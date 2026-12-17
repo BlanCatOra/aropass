@@ -1247,12 +1247,14 @@ impl AsciiRenderer {
                     let color = match (style, dark) {
                         (SharkStyle::Mono, _) => mono_ink(dark, 0.62, 0.8),
                         (SharkStyle::Prism, true) => rgb(110.0 / 255.0, 230.0 / 255.0, 1.0, 1.0),
-                        (SharkStyle::Prism, false) => rgb(0.16, 0.18, 0.20, 1.0),
+                        // Paper wakes are cool slate specks, not black dots:
+                        // the page should still read as warm paper at a glance.
+                        (SharkStyle::Prism, false) => rgb(0.24, 0.30, 0.37, 1.0),
                     };
                     let ceiling = match (style, dark) {
                         (SharkStyle::Mono, _) => 0.40,
                         (SharkStyle::Prism, true) => 0.75,
-                        (SharkStyle::Prism, false) => 0.40,
+                        (SharkStyle::Prism, false) => 0.22,
                     };
                     frame.wakes.push(WakeDot {
                         x: col as f32 * ocean.cw + ocean.cw * 0.66 - dot * 0.5,
@@ -1273,7 +1275,7 @@ impl AsciiRenderer {
             let (color, ceiling) = match (style, dark) {
                 (SharkStyle::Mono, _) => (mono_ink(dark, 0.55, 0.7), 0.45),
                 (SharkStyle::Prism, true) => (rgb(0.90, 0.93, 1.0, 1.0), 0.9),
-                (SharkStyle::Prism, false) => (rgb(0.14, 0.15, 0.17, 1.0), 0.65),
+                (SharkStyle::Prism, false) => (rgb(0.26, 0.31, 0.37, 1.0), 0.32),
             };
             frame.fish.push(AsciiGlyph {
                 ch: '-',
@@ -1714,6 +1716,92 @@ fn tone(level: f32, tint: [f32; 3], dark: bool) -> Rgba {
     )
 }
 
+fn glyph_for(cell: RasterCell) -> char {
+    let key = cell.key;
+    let shade = cell.shade;
+    match cell.flags {
+        FLAG_RIDGE => RIDGE[(key as usize >> 8) % RIDGE.len()],
+        FLAG_EYE => 'o',
+        FLAG_MARK => MARK_GLYPHS[(key as usize >> 8) % MARK_GLYPHS.len()],
+        FLAG_SPOT => SPOT_GLYPHS[(key as usize >> 8) % SPOT_GLYPHS.len()],
+        FLAG_FLECK => FLECK_GLYPHS[(key as usize >> 8) % FLECK_GLYPHS.len()],
+        FLAG_MOUTH => '=',
+        FLAG_FIN => FIN_GLYPHS[(key as usize >> 8) % FIN_GLYPHS.len()],
+        _ => {
+            let jitter = ((key >> 4) % 3) as i32 - 1;
+            let index = (((1.0 - shade) * 8.99).floor() as i32 + jitter).clamp(0, 8) as usize;
+            SKIN_RAMP[index]
+        }
+    }
+}
+
+/// Warm-paper Prism: graphite and cool slate glyphs with a pale ink wash,
+/// instead of the dark filled tiles used on the abyss. This keeps the sharks
+/// legible as delicate etching on `#F3F0EA` paper without dirtying it.
+fn paper_cell(cell: RasterCell, alpha: f32, x: f32, y: f32) -> AsciiCell {
+    let shade = cell.shade;
+    let dim = 0.7 + 0.3 * cell.depth;
+    let tint = cell.species.shape().tint;
+    let ch = glyph_for(cell);
+    if cell.flags == FLAG_EDGE {
+        // Hairline contour: lighter graphite strokes for the soft edge glyphs.
+        let strength = (0.34 + 0.30 * shade) * dim;
+        let color = paper_ink(strength, tint, alpha * 0.78);
+        return AsciiCell {
+            x,
+            y,
+            coverage: cell.coverage,
+            flags: cell.flags,
+            fill: None,
+            glyph: AsciiGlyph {
+                ch,
+                x,
+                y,
+                color,
+            },
+        };
+    }
+    let density = match cell.flags {
+        FLAG_RIDGE | FLAG_EYE => 0.05,
+        FLAG_SPOT | FLAG_FLECK | FLAG_MARK => 0.08,
+        _ => 0.06 + 0.15 * shade,
+    };
+    // Cool blue-grey wash, deliberately faint: never a solid block.
+    let fill = with_alpha(rgb(0.31, 0.37, 0.44, 1.0), (alpha * density).min(0.2));
+    let strength = match cell.flags {
+        FLAG_EYE | FLAG_RIDGE => 0.95,
+        FLAG_SPOT | FLAG_FLECK => 0.35,
+        _ => (0.52 + 0.42 * shade) * dim,
+    };
+    let color = paper_ink(strength, tint, alpha * 0.9);
+    AsciiCell {
+        x,
+        y,
+        coverage: cell.coverage,
+        flags: cell.flags,
+        fill: Some(fill),
+        glyph: AsciiGlyph {
+            ch,
+            x,
+            y,
+            color,
+        },
+    }
+}
+
+/// Mix deep charcoal with a lighter slate by `strength` (0 = pale, 1 = ink).
+fn paper_ink(strength: f32, tint: [f32; 3], alpha: f32) -> Rgba {
+    let s = clamp(strength, 0.0, 1.0);
+    let mut channels = [0.0f32; 3];
+    for (index, channel) in channels.iter_mut().enumerate() {
+        let light = [104.0, 112.0, 128.0][index];
+        let dark = [36.0, 40.0, 50.0][index];
+        let tone = light + (dark - light) * s;
+        *channel = (tone * (0.8 + 0.2 * tint[index])).clamp(0.0, 255.0) / 255.0;
+    }
+    rgb(channels[0], channels[1], channels[2], alpha)
+}
+
 fn shade_cell(
     cell: RasterCell,
     elapsed: f32,
@@ -1723,6 +1811,9 @@ fn shade_cell(
     y: f32,
     style: SharkStyle,
 ) -> AsciiCell {
+    if !dark && style == SharkStyle::Prism {
+        return paper_cell(cell, alpha, x, y);
+    }
     let key = cell.key;
     let shade = cell.shade;
     let dim = 0.7 + 0.3 * cell.depth;
@@ -1767,20 +1858,7 @@ fn shade_cell(
         FLAG_FIN => 40.0 + shade * 120.0,
         _ => 46.0 + shade * 160.0,
     } * dim;
-    let ch = match cell.flags {
-        FLAG_RIDGE => RIDGE[(key as usize >> 8) % RIDGE.len()],
-        FLAG_EYE => 'o',
-        FLAG_MARK => MARK_GLYPHS[(key as usize >> 8) % MARK_GLYPHS.len()],
-        FLAG_SPOT => SPOT_GLYPHS[(key as usize >> 8) % SPOT_GLYPHS.len()],
-        FLAG_FLECK => FLECK_GLYPHS[(key as usize >> 8) % FLECK_GLYPHS.len()],
-        FLAG_MOUTH => '=',
-        FLAG_FIN => FIN_GLYPHS[(key as usize >> 8) % FIN_GLYPHS.len()],
-        _ => {
-            let jitter = ((key >> 4) % 3) as i32 - 1;
-            let index = (((1.0 - shade) * 8.99).floor() as i32 + jitter).clamp(0, 8) as usize;
-            SKIN_RAMP[index]
-        }
-    };
+    let ch = glyph_for(cell);
     if style == SharkStyle::Mono {
         return AsciiCell {
             x,
@@ -2335,6 +2413,43 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn paper_prism_etches_with_light_wash_instead_of_dark_tiles() {
+        let mut ocean = SharkOcean::new(SharkConfig::ocean());
+        ocean.resize(760.0, 520.0);
+        let frame = AsciiRenderer::render(&ocean, false, SharkStyle::Prism);
+        let filled: Vec<_> = frame.cells.iter().filter_map(|cell| cell.fill).collect();
+        assert!(!filled.is_empty(), "paper prism still shades its cells");
+        assert!(
+            filled.iter().all(|fill| fill.a <= 0.2 + f32::EPSILON),
+            "paper fills must stay a faint wash, never opaque dark tiles"
+        );
+        let glyphs: Vec<_> = frame.cells.iter().map(|cell| cell.glyph.color).collect();
+        assert!(!glyphs.is_empty());
+        for glyph in &glyphs {
+            let luminance = glyph.r.max(glyph.g).max(glyph.b);
+            assert!(
+                luminance < 0.56,
+                "paper ink should stay dark enough to read on warm paper"
+            );
+            assert!(
+                chroma(*glyph) <= 0.3,
+                "paper ink should stay near-neutral graphite/slate"
+            );
+        }
+        // Every body cell keeps its glyph, unlike Mono which paints no fill.
+        assert!(frame.cells.iter().any(|cell| cell.fill.is_some()));
+        // Dark tiles remain untouched on the abyss.
+        let abyss = AsciiRenderer::render(&ocean, true, SharkStyle::Prism);
+        assert!(
+            abyss.cells
+                .iter()
+                .filter_map(|cell| cell.fill)
+                .any(|fill| fill.a > 0.5),
+            "dark abyss keeps its luminous solid blocks"
+        );
     }
 
     #[test]

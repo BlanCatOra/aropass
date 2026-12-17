@@ -222,7 +222,14 @@ fn sidebar(
         .w(layout.sidebar_width())
         .flex_shrink_0()
         .bg(
-            if app.shark_mode == SharkMode::Ocean && app.view == View::Passwords {
+            // On deep water a faint veil lets the ocean breathe through the
+            // rail. On warm paper the same translucency turns dark ASCII cells
+            // into dirty grey blotches behind labels, so paper stays opaque
+            // and the sharks live only in the detail canvas.
+            if app.shark_mode == SharkMode::Ocean
+                && app.view == View::Passwords
+                && p.bg.l < 0.5
+            {
                 p.sidebar.opacity(0.84)
             } else {
                 p.sidebar
