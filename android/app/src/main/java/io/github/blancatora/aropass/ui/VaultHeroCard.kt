@@ -105,20 +105,16 @@ fun VaultHeroCard(
         timeline.snapTo(0f)
     }
 
-    val containerColor = if (needsAttention) {
-        MaterialTheme.colorScheme.tertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }.copy(alpha = if (sharkMode == SharkMode.OCEAN) 0.96f else 1f)
-    val contentColor = if (needsAttention) {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    }
+    // Calm overview, not an alarm: the old salmon "Needs check" banner
+    // dominated the vault and nagged about intentionally simple passwords.
+    // Use the warm paper/sonar container in both states; findings stay
+    // available through the tab and the tappable hero.
+    val containerColor = MaterialTheme.colorScheme.primaryContainer
+        .copy(alpha = if (sharkMode == SharkMode.OCEAN) 0.96f else 1f)
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     val titleRes = when {
         verificationStage == 1 -> R.string.hero_status_syncing
         verificationStage == 2 || verifiedRecently -> R.string.hero_status_synced
-        needsAttention -> R.string.hero_status_attention
         else -> R.string.hero_status_protected
     }
     val summaryRes = if (cloudEnabled) R.string.hero_summary_cloud else R.string.hero_summary_local
@@ -181,22 +177,24 @@ fun VaultHeroCard(
                 )
             }
 
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 10.dp),
-                shape = CircleShape,
-                color = contentColor.copy(alpha = 0.18f),
-                contentColor = contentColor,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (needsAttention) R.string.hero_action_check else R.string.hero_action_sync,
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
-                )
+            if (!needsAttention) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 10.dp),
+                    shape = CircleShape,
+                    color = contentColor.copy(alpha = 0.18f),
+                    contentColor = contentColor,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (needsAttention) R.string.hero_action_check else R.string.hero_action_sync,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                    )
+                }
             }
 
             Box(
@@ -209,7 +207,7 @@ fun VaultHeroCard(
                 Icon(
                     painter = painterResource(R.drawable.ic_sonar_ping),
                     contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.88f),
+                    tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.94f),
                     modifier = Modifier
                         .matchParentSize()
                         .graphicsLayer {
