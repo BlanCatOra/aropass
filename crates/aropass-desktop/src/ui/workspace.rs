@@ -244,13 +244,16 @@ fn sidebar(
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(px(10.0))
-                        .bg(p.primary)
+                        .rounded(px(8.0))
+                        // Ink & Seal: one small vermilion serif stamp is the
+                        // workspace brand mark. The old repeat of the shield
+                        // art (titlebar + sidebar + vault cards) is gone.
+                        .bg(gpui_kit::hsla(0.018, 0.86, 0.58, 1.0))
                         .child(
-                            gpui_kit::svg()
-                                .path("brand/aropass-shield-mono.svg")
-                                .size(px(16.0))
-                                .text_color(p.primary_fg),
+                            widgets::txt("A")
+                                .text_size(px(15.0))
+                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                .text_color(gpui_kit::hsla(0.0, 0.0, 1.0, 1.0)),
                         ),
                 )
                 .when(!compact, |this| {

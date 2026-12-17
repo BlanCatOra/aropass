@@ -59,12 +59,6 @@ impl Render for AropassApp {
                         cx.listener(|_, _: &MouseDownEvent, window, _| {
                             window.start_window_move();
                         }),
-                    )
-                    .child(
-                        gpui_kit::svg()
-                            .path("brand/aropass-shield-mono.svg")
-                            .size(px(18.0))
-                            .text_color(palette.primary),
                     ),
             )
             .child(
