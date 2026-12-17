@@ -38,10 +38,15 @@ pub fn txt(value: impl Into<SharedString>) -> Div {
     div().child(text)
 }
 
-/// One-line page heading.
+/// Editorial serif used for brand and page titles (Ink & Seal).
+/// Noto Serif SC carries both Latin and CJK glyphs with the right weight.
+pub const SERIF_FAMILY: &str = "Noto Serif SC";
+
+/// One-line page heading, set in the editorial serif rather than UI sans.
 pub fn heading(value: impl Into<SharedString>, p: Palette) -> Div {
     txt(value)
-        .text_size(px(20.0))
+        .font_family(SERIF_FAMILY)
+        .text_size(px(23.0))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(p.fg)
 }

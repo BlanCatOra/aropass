@@ -259,7 +259,8 @@ fn sidebar(
                 .when(!compact, |this| {
                     this.child(
                         widgets::txt(s.app_name)
-                            .text_size(px(15.0))
+                            .font_family(widgets::SERIF_FAMILY)
+                            .text_size(px(17.0))
                             .font_weight(gpui_kit::FontWeight::BOLD)
                             .text_color(p.sidebar_fg),
                     )
