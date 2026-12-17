@@ -166,7 +166,7 @@ fn hero_status(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
             Button::new("verify-vault")
                 .primary()
                 .xsmall()
-                .rounded_full()
+                .rounded(px(6.0))
                 .label(s.hero_sync_now)
                 .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
                     this.verify_vault_now(cx);
@@ -183,19 +183,21 @@ fn folder_pill(
     p: Palette,
     cx: &mut Context<AropassApp>,
 ) -> AnyElement {
+    // Ink & Seal tabs: one ink-filled active tab; the rest are quiet text.
+    // No row of tinted capsules competing with the entry list.
     let (fg, bg) = if active {
         (p.primary_fg, p.primary)
     } else {
-        (p.muted_fg, p.muted)
+        (p.muted_fg, p.muted.opacity(0.0))
     };
     div()
         .id(("folder-pill", index))
         .px_2()
         .py_1()
-        .rounded_full()
+        .rounded(px(6.0))
         .bg(bg)
         .cursor_pointer()
-        .hover(move |style| style.opacity(0.85))
+        .hover(move |style| style.bg(p.hover).opacity(1.0))
         .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
             this.set_folder_filter(filter.clone(), cx);
         }))

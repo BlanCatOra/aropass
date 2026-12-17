@@ -108,7 +108,7 @@ pub fn language_switcher(
         };
         let mut button = Button::new(id)
             .xsmall()
-            .rounded_full()
+            .rounded(px(6.0))
             .label(pref.label(app.locale));
         if active {
             button = button.primary();
@@ -152,7 +152,7 @@ fn nav_row(
         .when(!compact, |this| this.gap_2())
         .px_3()
         .py_2()
-        .rounded_full()
+        .rounded(px(8.0))
         .when(active, |this| this.bg(p.sidebar_active))
         .when(!active, |this| this.hover(move |style| style.bg(p.hover)))
         .cursor_pointer()
@@ -304,7 +304,8 @@ fn sidebar(
         .when(compact, |this| {
             this.child(
                 Button::new("lock-vault")
-                    .danger()
+                    .secondary()
+                    .rounded(px(8.0))
                     .xsmall()
                     .label("⏻")
                     .w_full()
@@ -328,7 +329,8 @@ fn sidebar(
                     )
                     .child(
                         Button::new("lock-vault")
-                            .danger()
+                            .secondary()
+                            .rounded(px(8.0))
                             .label(s.lock_vault)
                             .w_full()
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
