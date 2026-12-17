@@ -6,10 +6,12 @@
   <title>Aropass</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
-<body>
+<body data-view="unlock">
+  <canvas id="sea-art" class="sea-art" aria-hidden="true"></canvas>
+
   <header class="top">
     <div class="brand">
-      <img class="brand-icon" src="icons/icon32.png" alt="" width="20" height="20" />
+      <span class="brand-seal" aria-hidden="true">A</span>
       <span class="title">Aropass</span>
       <span id="badge" class="badge" data-i18n="locked">Locked</span>
     </div>
@@ -23,24 +25,32 @@
         <option value="es" data-i18n="langEs">Español</option>
         <option value="fr" data-i18n="langFr">Français</option>
       </select>
-      <button id="lock-btn" class="btn-ghost" data-i18n="lockBtn" hidden>Lock</button>
+      <button id="lock-btn" class="btn-ghost lock-btn" data-i18n="lockBtn" hidden>Lock</button>
     </div>
   </header>
 
-  <section id="unlock-view" class="panel">
-    <div class="field-heading">
-      <label class="field-label" for="vault-path" data-i18n="vaultFileLabel">Vault file</label>
-      <button id="unlock-help-btn" class="help-icon-btn" type="button" aria-label="?" aria-expanded="false" aria-controls="unlock-help-box">?</button>
+  <section id="unlock-view" class="panel unlock-view">
+    <aside class="unlock-hero">
+      <p class="hero-kicker"><span>LOCAL-FIRST VAULT</span></p>
+      <img class="hero-shield" src="icons/icon128.png" alt="" width="104" height="104" />
+      <h1 class="hero-title" data-i18n="heroLine">The key stays with you.</h1>
+      <p class="hero-foot"><span class="sonar-dot"></span><span data-i18n="heroLocal">Encrypted on this device</span></p>
+    </aside>
+    <div class="unlock-sheet">
+      <div class="field-heading">
+        <label class="field-label" for="vault-path" data-i18n="vaultFileLabel">Vault file</label>
+        <button id="unlock-help-btn" class="help-icon-btn" type="button" aria-label="?" aria-expanded="false" aria-controls="unlock-help-box">?</button>
+      </div>
+      <div id="unlock-help-box" class="help-box" data-i18n="helpUnlockBody" hidden>Connects to Aropass Desktop on this computer. Your vault password never leaves it.</div>
+      <input id="vault-path" type="text" value="" data-i18n-placeholder="vaultPathPlaceholder" placeholder="Path to your .aropass vault file" />
+      <label class="field-label" for="master-pw" data-i18n="masterPasswordLabel">Master password</label>
+      <input id="master-pw" type="password" data-i18n-placeholder="masterPasswordPlaceholder" placeholder="Master password" />
+      <button id="unlock-btn" class="btn-primary" data-i18n="unlockBtn">Unlock vault</button>
+      <p id="unlock-err" class="error" hidden></p>
     </div>
-    <div id="unlock-help-box" class="help-box" data-i18n="helpUnlockBody" hidden>Connects to Aropass Desktop on this computer. Your vault password never leaves it.</div>
-    <input id="vault-path" type="text" value="" data-i18n-placeholder="vaultPathPlaceholder" placeholder="Path to your .aropass vault file" />
-    <label class="field-label" for="master-pw" data-i18n="masterPasswordLabel">Master password</label>
-    <input id="master-pw" type="password" data-i18n-placeholder="masterPasswordPlaceholder" placeholder="Master password" />
-    <button id="unlock-btn" class="btn-primary" data-i18n="unlockBtn">Unlock vault</button>
-    <p id="unlock-err" class="error" hidden></p>
   </section>
 
-  <section id="vault-view" class="panel" hidden>
+  <section id="vault-view" class="panel vault-view" hidden>
     <div id="origin-line" class="origin"></div>
     <div id="matches" class="list"></div>
     <div id="passkeys-section" class="passkeys-section" hidden>
@@ -75,6 +85,7 @@
   </section>
 
   <script src="i18n.js"></script>
+  <script src="sea.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
@@ -109,16 +110,17 @@ fun UnlockScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                shape = RoundedCornerShape(16.dp),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_brand_shield_mono),
-                            contentDescription = null,
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        // Ink & Seal: a vermilion serif stamp, not another shield.
+                        Text(
+                            text = "A",
+                            color = MaterialTheme.colorScheme.onTertiary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }

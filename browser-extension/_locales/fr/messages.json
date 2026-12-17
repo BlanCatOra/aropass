@@ -208,5 +208,11 @@
   },
   "langFr": {
     "message": "Français"
+  },
+  "heroLine": {
+    "message": "La clé reste avec vous."
+  },
+  "heroLocal": {
+    "message": "Chiffré sur cet appareil"
   }
 }

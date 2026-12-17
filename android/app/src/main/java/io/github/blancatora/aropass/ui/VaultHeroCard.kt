@@ -207,7 +207,7 @@ fun VaultHeroCard(
                     .size(72.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_brand_shield_mono),
+                    painter = painterResource(R.drawable.ic_sonar_ping),
                     contentDescription = null,
                     tint = contentColor.copy(alpha = 0.88f),
                     modifier = Modifier

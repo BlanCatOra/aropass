@@ -371,12 +371,20 @@ fun AropassApp(viewModel: VaultViewModel) {
                             .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_brand_shield_mono),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(23.dp),
-                        )
+                        // Ink & Seal: one small vermilion stamp replaces the repeated shield art.
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(7.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "A",
+                                color = MaterialTheme.colorScheme.onTertiary,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                         Text(
                             text = stringResource(titleRes),
                             style = MaterialTheme.typography.titleMedium,

@@ -113,12 +113,14 @@ async function refreshView(animate = true) {
     if (st.type === "status" && st.unlocked) {
       unlockView.hidden = true;
       vaultView.hidden = false;
+      document.body.dataset.view = "vault";
       if (animate) playOnce(vaultView, "ap-enter");
       lockBtn.hidden = false;
       badge.textContent = t("itemsCount", st.active_entries);
       await loadMatches();
     } else {
       unlockView.hidden = false;
+      document.body.dataset.view = "unlock";
       if (animate) playOnce(unlockView, "ap-enter");
       vaultView.hidden = true;
       lockBtn.hidden = true;

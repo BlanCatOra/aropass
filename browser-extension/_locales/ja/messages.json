@@ -208,5 +208,11 @@
   },
   "langFr": {
     "message": "Français"
+  },
+  "heroLine": {
+    "message": "鍵は、\nあなたの手の中に。"
+  },
+  "heroLocal": {
+    "message": "この端末で暗号化"
   }
 }

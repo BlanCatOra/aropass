@@ -208,5 +208,11 @@
   },
   "langFr": {
     "message": "Français"
+  },
+  "heroLine": {
+    "message": "钥匙，\n只在你手里。"
+  },
+  "heroLocal": {
+    "message": "本机加密"
   }
 }

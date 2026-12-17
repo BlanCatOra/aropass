@@ -208,5 +208,11 @@
   },
   "langFr": {
     "message": "Français"
+  },
+  "heroLine": {
+    "message": "열쇠는\n당신 곁에."
+  },
+  "heroLocal": {
+    "message": "이 기기에서 암호화"
   }
 }

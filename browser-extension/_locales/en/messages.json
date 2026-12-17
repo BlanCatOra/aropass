@@ -208,5 +208,11 @@
   },
   "langFr": {
     "message": "Français"
+  },
+  "heroLine": {
+    "message": "The key stays with you."
+  },
+  "heroLocal": {
+    "message": "Encrypted on this device"
   }
 }
