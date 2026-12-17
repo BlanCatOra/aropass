@@ -245,14 +245,14 @@ fn sidebar(
                         .items_center()
                         .justify_center()
                         .rounded(px(8.0))
-                        // Ink & Seal: one small vermilion serif stamp is the
-                        // workspace brand mark. The old repeat of the shield
-                        // art (titlebar + sidebar + vault cards) is gone.
+                        // Brand artwork is the Aropass shield, never a letter
+                        // stamp. One warm vermilion tile keeps the mark visible
+                        // on both paper and abyss surfaces.
                         .bg(gpui_kit::hsla(0.018, 0.86, 0.58, 1.0))
                         .child(
-                            widgets::txt("A")
-                                .text_size(px(15.0))
-                                .font_weight(gpui_kit::FontWeight::BOLD)
+                            gpui_kit::svg()
+                                .path("brand/aropass-shield-mono.svg")
+                                .size(px(19.0))
                                 .text_color(gpui_kit::hsla(0.0, 0.0, 1.0, 1.0)),
                         ),
                 )

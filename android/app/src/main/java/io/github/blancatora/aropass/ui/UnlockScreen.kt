@@ -110,17 +110,17 @@ fun UnlockScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.tertiary,
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 shape = RoundedCornerShape(16.dp),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        // Ink & Seal: a vermilion serif stamp, not another shield.
-                        Text(
-                            text = "A",
-                            color = MaterialTheme.colorScheme.onTertiary,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
+                        // The real Aropass shield artwork in warm vermilion ink.
+                        Icon(
+                            painter = painterResource(R.drawable.ic_brand_shield_mono),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(34.dp),
                         )
                     }
                 }

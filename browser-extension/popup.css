@@ -1,5 +1,5 @@
 /* Aropass popup — “Ink & Seal × Abyss Atlas”.
-   Warm paper, ink type and a vermilion seal for daylight; a quiet ASCII ocean
+   Warm paper, ink type and the Aropass shield mark for daylight; a quiet ASCII ocean
    under deep water while locked. Motion tokens mirror motion-spec.md. */
 :root {
   color-scheme: light;
@@ -77,18 +77,13 @@ body[data-view="vault"] { min-height: 585px; }
 }
 
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.brand-seal {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
+.brand-shield {
+  display: block;
+  width: 26px;
+  height: 26px;
   flex: none;
-  border-radius: 8px;
-  background: var(--seal);
-  color: #fffaf3;
-  font: 700 16px/1 Georgia, "Times New Roman", serif;
-  transform: rotate(-2.5deg);
-  box-shadow: 0 2px 7px rgba(139, 34, 14, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.23);
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(23, 22, 26, 0.12));
 }
 .title { font-weight: 650; font-size: 16px; letter-spacing: 0.005em; color: inherit; }
 .badge {

@@ -371,18 +371,18 @@ fun AropassApp(viewModel: VaultViewModel) {
                             .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Ink & Seal: one small vermilion stamp replaces the repeated shield art.
+                        // Aropass shield artwork on the warm vermilion brand tile.
                         Box(
                             modifier = Modifier
                                 .size(24.dp)
                                 .background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(7.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = "A",
-                                color = MaterialTheme.colorScheme.onTertiary,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                            Icon(
+                                painter = painterResource(R.drawable.ic_brand_shield_mono),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiary,
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                         Text(
