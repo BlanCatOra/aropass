@@ -18,7 +18,7 @@ use aropass_otp::{OtpAccount, OtpKind};
 use aropass_view_logic::{passphrase_entropy_bits, password_entropy_bits};
 
 use crate::app::{AropassApp, GenFlag, GenMode, ImportStatus};
-use crate::i18n::{Locale, SharkMode};
+use crate::i18n::Locale;
 use crate::logic::{
     PasswordRating, PasswordStrength, format_file_size, rate_password, strength_from_entropy,
 };
@@ -367,11 +367,9 @@ fn empty_state(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
             Rc::clone(&app.solo_detail_shark),
         ));
     }
-    let prompt_alpha = match app.shark_mode {
-        SharkMode::Off => 0.72,
-        SharkMode::Solo => 0.95,
-        SharkMode::Ocean => 0.76,
-    };
+    // An opaque paper label keeps the one-line prompt crisp even when the
+    // dense ASCII ocean sits directly behind it. A translucent wash let the
+    // shark glyphs race through the text, which was hard to read on paper.
     root.child(
         div()
             .relative()
@@ -383,9 +381,11 @@ fn empty_state(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                 v_flex()
                     .items_center()
                     .gap_2()
-                    .bg(p.bg.opacity(prompt_alpha))
-                    .px_5()
-                    .py_3()
+                    .bg(p.surface_container_low)
+                    .border_1()
+                    .border_color(p.border.opacity(0.7))
+                    .px_6()
+                    .py_4()
                     .rounded(p.card_radius())
                     .child(
                         widgets::txt(s.select_entry_title)
