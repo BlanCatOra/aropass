@@ -176,11 +176,11 @@ class AsciiSharkEngineTest {
     fun gridUsesReferenceCellClampsAndRoundedAspect() {
         val ocean = SharkOcean(SharkConfig.ocean())
         ocean.resize(1920f, 1080f)
-        assertEquals(13f, ocean.cw)
-        assertEquals(19f, ocean.ch)
-        ocean.resize(640f, 480f)
         assertEquals(8f, ocean.cw)
         assertEquals(12f, ocean.ch)
+        ocean.resize(640f, 480f)
+        assertEquals(5f, ocean.cw)
+        assertTrue(ocean.ch in 7f..8f)
         assertEquals(ocean.cols * ocean.rows, ocean.energy.size)
     }
 
@@ -210,7 +210,7 @@ class AsciiSharkEngineTest {
 
     @Test
     fun wakeDiffusesAndSplashRaisesAlarm() {
-        val ocean = SharkOcean(SharkConfig.ocean())
+        val ocean = SharkOcean(SharkConfig.ocean().copy(fish = 20))
         ocean.step(0.042f)
         assertTrue(ocean.energy.any { it > 0f })
         val before = ocean.energy.copyOf()
@@ -223,7 +223,37 @@ class AsciiSharkEngineTest {
     }
 
     @Test
-    fun allSixSpeciesProduceCellsAndBoids() {
+    fun paperPrismEtchesWithLightWashInsteadOfDarkTiles() {
+        val ocean = SharkOcean(SharkConfig.ocean()).also { it.resize(1080f, 2400f) }
+        val paper = AsciiRenderer.render(ocean, dark = false, style = SharkStyle.PRISM)
+        val fills = paper.cells.mapNotNull { it.fill }
+        assertTrue(fills.isNotEmpty())
+        assertTrue(fills.all { it.a <= 0.2001f })
+        val glyphs = paper.cells.map { it.glyph.color }
+        assertTrue(glyphs.isNotEmpty())
+        assertTrue(glyphs.all { maxOf(it.r, it.g, it.b) < 0.56f && chroma(it) <= 0.3f })
+        // The abyss keeps its saturated translucent blocks untouched.
+        val abyss = AsciiRenderer.render(ocean, dark = true, style = SharkStyle.PRISM)
+        assertTrue(abyss.cells.mapNotNull { it.fill }.any { it.a > 0.5f })
+    }
+
+    @Test
+    fun oceanUsesFourSharkCastWithoutPreyNoise() {
+        val ocean = SharkOcean(SharkConfig.ocean())
+        assertEquals(0, ocean.fish.size)
+        assertEquals(
+            listOf(
+                SharkSpecies.THRESHER,
+                SharkSpecies.TIGER,
+                SharkSpecies.MAKO,
+                SharkSpecies.GREAT_HAMMER,
+            ),
+            ocean.sharks.map { it.species },
+        )
+    }
+
+    @Test
+    fun allSpeciesProduceCellsAndBoids() {
         SharkSpecies.entries.forEach { species ->
             val config = SharkConfig.ocean().copy(
                 cast = listOf(SpeciesScale(species, 0.8f)),

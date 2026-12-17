@@ -266,6 +266,29 @@ internal enum class SharkSpecies(val shape: SharkShape) {
             tint = floatArrayOf(1.02f, 0.95f, 0.84f),
         ),
     ),
+    THRESHER(
+        SharkShape(
+            halfWidth = { s ->
+                when {
+                    s < 0.08f -> 0.07f * sin((s / 0.08f) * PI.toFloat() / 2f).pow(0.75f)
+                    s < 0.20f -> 0.07f + 0.02f * smoothstep(0.08f, 0.20f, s)
+                    s < 0.48f -> 0.012f + 0.078f * (1f - (s - 0.20f) / 0.28f).pow(1.30f)
+                    else -> {
+                        val t = (s - 0.48f) / 0.52f
+                        0.012f * (1f - t) + 0.006f * sin(t * PI.toFloat() * 0.9f) + 0.002f
+                    }
+                }
+            },
+            pectoral = floatArrayOf(0.12f, 0.27f, 0.36f, 0.20f),
+            pelvic = floatArrayOf(0.37f, 0.41f, 0.44f, 0.045f),
+            caudal = 0.0f,
+            dorsal = floatArrayOf(0.24f, 0.32f),
+            secondDorsal = floatArrayOf(0.45f, 0.47f),
+            eye = floatArrayOf(0.05f, 0.10f),
+            gills = floatArrayOf(0.11f, 0.18f),
+            tint = floatArrayOf(1.0f, 0.90f, 1.08f),
+        ),
+    ),
     WHALE(
         SharkShape(
             halfWidth = ::whaleHalfWidth,
@@ -305,21 +328,21 @@ internal data class SharkConfig(
     val lengthFactor: Float = 0.44f,
 ) {
     companion object {
+        // Sharkode-tuned cast for Aropass: four unmistakable silhouettes, no
+        // prey-fish noise; the small-scale detail comes from the ink itself.
         fun ocean(): SharkConfig = SharkConfig(
             cast = listOf(
-                SpeciesScale(SharkSpecies.CLASSIC, 1.00f),
-                SpeciesScale(SharkSpecies.HAMMERHEAD, 0.76f),
-                SpeciesScale(SharkSpecies.GREAT_HAMMER, 0.82f),
-                SpeciesScale(SharkSpecies.MAKO, 0.66f),
-                SpeciesScale(SharkSpecies.TIGER, 0.90f),
-                SpeciesScale(SharkSpecies.WHALE, 1.28f),
+                SpeciesScale(SharkSpecies.GREAT_HAMMER, 1.08f),
+                SpeciesScale(SharkSpecies.MAKO, 0.80f),
+                SpeciesScale(SharkSpecies.TIGER, 0.73f),
+                SpeciesScale(SharkSpecies.THRESHER, 0.54f),
             ),
-            fish = 42,
+            fish = 0,
             maxSize = 1.35f,
             clearCentre = true,
             contain = false,
             darkAlpha = 0.68f,
-            lightAlpha = 0.66f,
+            lightAlpha = 0.62f,
         )
 
         fun soloHero(): SharkConfig = SharkConfig(
@@ -462,7 +485,9 @@ internal class SharkOcean(val config: SharkConfig) {
         if (kotlin.math.abs(this.width - width) <= 1f && kotlin.math.abs(this.height - height) <= 1f) return false
         this.width = width
         this.height = height
-        cw = round(width / 124f).coerceIn(8f, 13f)
+        // Fine etching grid: roughly 195 columns at phone width, capped so
+        // monospace glyphs stay legible on smaller canvases.
+        cw = round(minOf(width / 195f, height / 60f)).coerceIn(5f, 8f)
         ch = round(cw * 1.45f)
         cols = ceil(width / cw).toInt()
         rows = ceil(height / ch).toInt()
@@ -867,12 +892,12 @@ internal object AsciiRenderer {
                     val color = when {
                         !style.fillsCells -> monoInk(dark, 0.62f, 0.8f)
                         dark -> RgbaColor(110f / 255f, 230f / 255f, 1f)
-                        else -> RgbaColor(0.16f, 0.18f, 0.20f)
+                        else -> RgbaColor(0.24f, 0.30f, 0.37f)
                     }
                     val maxWakeAlpha = when {
                         !style.fillsCells -> 0.40f
                         dark -> 0.75f
-                        else -> 0.40f
+                        else -> 0.22f
                     }
                     wakes += WakeDot(
                         col * ocean.cw + ocean.cw * 0.66f - dot * 0.5f,
@@ -891,7 +916,7 @@ internal object AsciiRenderer {
             val color = when {
                 !style.fillsCells -> monoInk(dark, 0.55f, 0.7f).withAlpha(0.45f)
                 dark -> RgbaColor(0.90f, 0.93f, 1f).withAlpha(0.9f)
-                else -> RgbaColor(0.14f, 0.15f, 0.17f).withAlpha(0.65f)
+                else -> RgbaColor(0.26f, 0.31f, 0.37f).withAlpha(0.32f)
             }
             fishGlyphs += AsciiGlyph(
                 '-', item.position.x, item.position.y,
@@ -921,7 +946,7 @@ internal object AsciiRenderer {
         return AsciiFrame(
             ocean.cw, ocean.ch, ocean.cols, ocean.rows,
             if (style.showGrid) {
-                if (dark) RgbaColor(1f, 1f, 1f, 0.035f) else RgbaColor(0.12f, 0.12f, 0.12f, 0.035f)
+                if (dark) RgbaColor(1f, 1f, 1f, 0.035f) else RgbaColor(0.12f, 0.12f, 0.12f, 0.03f)
             } else {
                 RgbaColor(0f, 0f, 0f, 0f)
             },
@@ -1217,6 +1242,63 @@ private fun tone(level: Float, tint: FloatArray, dark: Boolean): RgbaColor {
     return RgbaColor(channels[0] / 255f, channels[1] / 255f, channels[2] / 255f)
 }
 
+private fun paperInk(strength: Float, tint: FloatArray, alpha: Float): RgbaColor {
+    val s = strength.coerceIn(0f, 1f)
+    val light = floatArrayOf(104f, 112f, 128f)
+    val dark = floatArrayOf(36f, 40f, 50f)
+    val channels = FloatArray(3) { index ->
+        val base = light[index] + (dark[index] - light[index]) * s
+        (base * (0.8f + 0.2f * tint[index])).coerceIn(0f, 255f) / 255f
+    }
+    return RgbaColor(channels[0], channels[1], channels[2], alpha)
+}
+
+/**
+ * Warm-paper Prism: graphite and cool slate glyphs over a faint blue-grey
+ * wash, never dark solid tiles. Matches the Windows desktop paper etching.
+ */
+private fun paperCell(cell: RasterCell, alpha: Float, x: Float, y: Float): AsciiCell {
+    val unsignedKey = cell.key.toLong() and 0xffffffffL
+    val shade = cell.shade
+    val dim = 0.7f + 0.3f * cell.depth
+    val tint = cell.species.shape.tint
+    val ch = when (cell.flags) {
+        FLAG_RIDGE -> RIDGE[((unsignedKey ushr 8) % RIDGE.size).toInt()]
+        FLAG_EYE -> 'o'
+        FLAG_MARK -> MARK_GLYPHS[((unsignedKey ushr 8) % MARK_GLYPHS.size).toInt()]
+        FLAG_SPOT -> SPOT_GLYPHS[((unsignedKey ushr 8) % SPOT_GLYPHS.size).toInt()]
+        FLAG_FLECK -> FLECK_GLYPHS[((unsignedKey ushr 8) % FLECK_GLYPHS.size).toInt()]
+        FLAG_MOUTH -> '='
+        FLAG_FIN -> FIN_GLYPHS[((unsignedKey ushr 8) % FIN_GLYPHS.size).toInt()]
+        else -> {
+            val jitter = ((unsignedKey ushr 4) % 3L).toInt() - 1
+            SKIN_RAMP[(floor((1f - shade) * 8.99f).toInt() + jitter).coerceIn(0, 8)]
+        }
+    }
+    if (cell.flags == FLAG_EDGE) {
+        val strength = (0.34f + 0.30f * shade) * dim
+        return AsciiCell(
+            x, y, cell.coverage, cell.flags, null,
+            AsciiGlyph(ch, x, y, paperInk(strength, tint, alpha * 0.78f)),
+        )
+    }
+    val density = when (cell.flags) {
+        FLAG_RIDGE, FLAG_EYE -> 0.05f
+        FLAG_SPOT, FLAG_FLECK, FLAG_MARK -> 0.08f
+        else -> 0.06f + 0.15f * shade
+    }
+    val fill = RgbaColor(0.31f, 0.37f, 0.44f).withAlpha((alpha * density).coerceAtMost(0.2f))
+    val strength = when (cell.flags) {
+        FLAG_EYE, FLAG_RIDGE -> 0.95f
+        FLAG_SPOT, FLAG_FLECK -> 0.35f
+        else -> (0.52f + 0.42f * shade) * dim
+    }
+    return AsciiCell(
+        x, y, cell.coverage, cell.flags, fill,
+        AsciiGlyph(ch, x, y, paperInk(strength, tint, alpha * 0.9f)),
+    )
+}
+
 private fun shadeCell(
     cell: RasterCell,
     elapsed: Float,
@@ -1226,6 +1308,7 @@ private fun shadeCell(
     y: Float,
     style: SharkStyle,
 ): AsciiCell {
+    if (!dark && style.fillsCells) return paperCell(cell, alpha, x, y)
     val key = cell.key
     val unsignedKey = key.toLong() and 0xffffffffL
     val shade = cell.shade

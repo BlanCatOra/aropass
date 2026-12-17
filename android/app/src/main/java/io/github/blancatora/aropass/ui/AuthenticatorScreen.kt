@@ -148,6 +148,11 @@ fun AuthenticatorScreen(
                                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 modifier = Modifier.padding(end = 14.dp),
                             )
+                            BrandIcon(
+                                name = card.issuer,
+                                badgeSize = 34.dp,
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = card.issuer,
