@@ -186,6 +186,102 @@ impl GeneratorPanel {
 }
 
 /// Inline editor buffers for creating or updating an entry.
+/// First-class starting templates for the things Aropass stores beyond logins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryTemplate {
+    Login,
+    SshKey,
+    BankCard,
+    Identity,
+    Personal,
+    SecureNote,
+}
+
+impl EntryTemplate {
+    pub const ALL: [Self; 6] = [
+        Self::Login,
+        Self::SshKey,
+        Self::BankCard,
+        Self::Identity,
+        Self::Personal,
+        Self::SecureNote,
+    ];
+
+    #[must_use]
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Login => "template-login",
+            Self::SshKey => "template-ssh",
+            Self::BankCard => "template-bank-card",
+            Self::Identity => "template-id",
+            Self::Personal => "template-personal",
+            Self::SecureNote => "template-note",
+        }
+    }
+
+    /// Localized category label also used as the entry's folder.
+    #[must_use]
+    pub const fn label(self, locale: Locale) -> &'static str {
+        match (self, locale) {
+            (Self::Login, Locale::ZhCn) => "登录",
+            (Self::Login, Locale::Ja) => "ログイン",
+            (Self::Login, Locale::Ko) => "로그인",
+            (Self::Login, Locale::Es) => "Inicio de sesión",
+            (Self::Login, Locale::Fr) => "Connexion",
+            (Self::Login, _) => "Login",
+            (Self::SshKey, Locale::ZhCn) => "SSH 密钥",
+            (Self::SshKey, Locale::Ja) => "SSH 鍵",
+            (Self::SshKey, Locale::Ko) => "SSH 키",
+            (Self::SshKey, Locale::Es) => "Clave SSH",
+            (Self::SshKey, Locale::Fr) => "Clé SSH",
+            (Self::SshKey, _) => "SSH key",
+            (Self::BankCard, Locale::ZhCn) => "银行卡",
+            (Self::BankCard, Locale::Ja) => "銀行カード",
+            (Self::BankCard, Locale::Ko) => "은행 카드",
+            (Self::BankCard, Locale::Es) => "Tarjeta bancaria",
+            (Self::BankCard, Locale::Fr) => "Carte bancaire",
+            (Self::BankCard, _) => "Bank card",
+            (Self::Identity, Locale::ZhCn) => "证件",
+            (Self::Identity, Locale::Ja) => "身分証明書",
+            (Self::Identity, Locale::Ko) => "신분증",
+            (Self::Identity, Locale::Es) => "Documento de identidad",
+            (Self::Identity, Locale::Fr) => "Pièce d'identité",
+            (Self::Identity, _) => "ID document",
+            (Self::Personal, Locale::ZhCn) => "个人信息",
+            (Self::Personal, Locale::Ja) => "個人情報",
+            (Self::Personal, Locale::Ko) => "개인정보",
+            (Self::Personal, Locale::Es) => "Datos personales",
+            (Self::Personal, Locale::Fr) => "Informations personnelles",
+            (Self::Personal, _) => "Personal info",
+            (Self::SecureNote, Locale::ZhCn) => "安全笔记",
+            (Self::SecureNote, Locale::Ja) => "セキュアメモ",
+            (Self::SecureNote, Locale::Ko) => "보안 메모",
+            (Self::SecureNote, Locale::Es) => "Nota segura",
+            (Self::SecureNote, Locale::Fr) => "Note sécurisée",
+            (Self::SecureNote, _) => "Secure note",
+        }
+    }
+
+    /// Compact field hint written only when the notes field is empty.
+    #[must_use]
+    pub const fn notes(self, locale: Locale) -> &'static str {
+        match (self, locale) {
+            (Self::Login, Locale::ZhCn) => "账号 · 邮箱 · 恢复方式",
+            (Self::Login, _) => "Account · Email · Recovery method",
+            (Self::SshKey, Locale::ZhCn) => "主机 · 端口 22 · 用户名 · 公钥 · 私钥口令（如启用）",
+            (Self::SshKey, _) => "Host · Port 22 · User · Public key · Passphrase (if any)",
+            (Self::BankCard, Locale::ZhCn) => "持卡人 · 卡号 · 有效期 · 安全码提示（不存明文）",
+            (Self::BankCard, _) => "Cardholder · Card number · Expiry · Security code hint (not plaintext)",
+            (Self::Identity, Locale::ZhCn) => "证件类型 · 姓名 · 证件号码 · 有效期至",
+            (Self::Identity, _) => "Document type · Name · Number · Valid until",
+            (Self::Personal, Locale::ZhCn) => "常用地址 · 联系方式 · 紧急联系人",
+            (Self::Personal, _) => "Address · Contact · Emergency contact",
+            (Self::SecureNote, Locale::ZhCn) => "标题 · 内容",
+            (Self::SecureNote, _) => "Title · Content",
+        }
+    }
+}
+
 pub struct EntryEditor {
     pub entry_id: Option<String>,
     pub title: Entity<InputState>,
@@ -1813,6 +1909,31 @@ impl AropassApp {
     // --------------------------------------------------------------- entries
 
     /// Open an empty editor for a brand new entry.
+    /// Apply a non-destructive entry template: fills the folder if empty and
+    /// writes a field skeleton into notes if notes are empty; never overwrites
+    /// anything the user already typed.
+    pub fn apply_entry_template(
+        &mut self,
+        template: EntryTemplate,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(editor) = self.editor.as_ref() else {
+            return;
+        };
+        let folder = editor.folder.clone();
+        let notes = editor.notes.clone();
+        let label = template.label(self.locale);
+        let skeleton = template.notes(self.locale);
+        if folder.read(cx).value().trim().is_empty() {
+            folder.update(cx, |input, cx| input.set_value(label, window, cx));
+        }
+        if notes.read(cx).value().trim().is_empty() {
+            notes.update(cx, |input, cx| input.set_value(skeleton, window, cx));
+        }
+        cx.notify();
+    }
+
     pub fn start_new_entry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editor = Some(EntryEditor::new(window, cx, self.locale, None));
         self.selected = None;

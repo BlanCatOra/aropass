@@ -996,6 +996,36 @@ fn editor_form(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> An
                         .w_full()
                         .min_w_0()
                         .gap_3()
+                        .when(is_new, |this| {
+                            let hint = match locale {
+                                crate::i18n::Locale::ZhCn => "快速模板",
+                                crate::i18n::Locale::Ja => "クイックテンプレート",
+                                crate::i18n::Locale::Ko => "빠른 템플릿",
+                                crate::i18n::Locale::Es => "Plantilla rápida",
+                                crate::i18n::Locale::Fr => "Modèle rapide",
+                                _ => "Start from a template",
+                            };
+                            let mut row = h_flex().w_full().gap_2().flex_wrap().items_center();
+                            for template in crate::app::EntryTemplate::ALL {
+                                row = row.child(
+                                    Button::new(template.id())
+                                        .xsmall()
+                                        .label(template.label(locale))
+                                        .on_click(cx.listener(
+                                            move |this, _: &ClickEvent, window, cx| {
+                                                this.apply_entry_template(template, window, cx);
+                                            },
+                                        )),
+                                );
+                            }
+                            this.child(
+                                v_flex()
+                                    .w_full()
+                                    .gap_1()
+                                    .child(widgets::caption(hint, p))
+                                    .child(row),
+                            )
+                        })
                         .child(
                             v_flex()
                                 .gap_1()
