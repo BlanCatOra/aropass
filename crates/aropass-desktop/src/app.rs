@@ -85,6 +85,8 @@ pub fn bind_shortcut_keys(cx: &mut App) {
         KeyBinding::new("ctrl-3", ShowWatchtowerShortcut, None),
         KeyBinding::new("ctrl-4", ShowSyncCenterShortcut, None),
         KeyBinding::new("ctrl-5", ShowVaultToolsShortcut, None),
+        KeyBinding::new("ctrl-k", FocusSearchShortcut, None),
+        // Ctrl+F stays as a familiar browser-style alias for the same action.
         KeyBinding::new("ctrl-f", FocusSearchShortcut, None),
         KeyBinding::new("ctrl-n", NewEntryShortcut, None),
         KeyBinding::new("escape", CancelEntryEditShortcut, None),
@@ -1670,7 +1672,7 @@ impl AropassApp {
         }
     }
 
-    /// `Ctrl+F`: go to Passwords and focus the live search input.
+    /// `Ctrl+K` (or `Ctrl+F`): go to Passwords and focus the live search input.
     pub fn shortcut_focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.session.is_none() {
             return;

@@ -264,7 +264,7 @@ pub const ES: Strings = Strings {
     busy_rotate: "Cambiando tu contraseña maestra…",
     status_rotate_plain: "Contraseña maestra cambiada. La próxima sincronización usará la nueva contraseña",
     help_shortcuts_title: "Atajos",
-    help_shortcuts_body: "Ctrl+L Bloquear · Ctrl+F Buscar · Ctrl+N Nueva entrada · Ctrl+1–5 Cambiar de pestaña · Esc Cancelar",
+    help_shortcuts_body: "Ctrl+L Bloquear · Ctrl+K Buscar · Ctrl+N Nueva entrada · Ctrl+1–5 Cambiar de pestaña · Esc Cancelar",
     help_webdav_body: "Cifra tu caja fuerte en este ordenador antes de subirla a un servidor WebDAV tuyo. No se crea ningún ID de cuenta ni huella del dispositivo.",
     help_bitwarden_body: "Se conecta con Bitwarden o con tu propio Vaultwarden para traer tus entradas y descifrarlas aquí. No se escribe nada en el servidor.",
     help_cloud_body: "Desactivado de forma predeterminada. Al activarlo se crean un ID de cuenta local y un resumen del dispositivo para la sincronización cifrada de extremo a extremo. Si caduca tu suscripción, leer y exportar siguen funcionando.",

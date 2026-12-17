@@ -264,7 +264,7 @@ pub const JA: Strings = Strings {
     busy_rotate: "マスターパスワードを変更しています…",
     status_rotate_plain: "マスターパスワードを変更しました。次回の同期から新しいパスワードを使います",
     help_shortcuts_title: "ショートカット",
-    help_shortcuts_body: "Ctrl+L ロック · Ctrl+F 検索 · Ctrl+N 新規項目 · Ctrl+1〜5 タブ切り替え · Esc キャンセル",
+    help_shortcuts_body: "Ctrl+L ロック · Ctrl+K 検索 · Ctrl+N 新規項目 · Ctrl+1〜5 タブ切り替え · Esc キャンセル",
     help_webdav_body: "自分の WebDAV サーバーに送る前に、このパソコンで保管庫を暗号化します。アカウント ID や端末フィンガープリントは作成しません。",
     help_bitwarden_body: "Bitwarden または自前の Vaultwarden に接続し、項目を取得して本機で復号します。相手側は一切変更しません。",
     help_cloud_body: "既定ではオフです。オンにすると、端末間暗号化同期用のローカルなアカウント ID と端末ダイジェストを作成します。サブスクリプションが切れても読み込みと書き出しは使えます。",

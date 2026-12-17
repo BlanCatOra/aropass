@@ -264,7 +264,7 @@ pub const ZH_CN: Strings = Strings {
     busy_rotate: "正在修改主密码…",
     status_rotate_plain: "主密码已修改，下次同步将使用新密码",
     help_shortcuts_title: "快捷键",
-    help_shortcuts_body: "Ctrl+L 锁定 · Ctrl+F 搜索 · Ctrl+N 新建 · Ctrl+1–5 切页 · Esc 取消编辑",
+    help_shortcuts_body: "Ctrl+L 锁定 · Ctrl+K 搜索 · Ctrl+N 新建 · Ctrl+1–5 切页 · Esc 取消编辑",
     help_webdav_body: "密码库先在这台电脑上加密，再上传到你自己的 WebDAV 服务器，不会生成账号标识或设备指纹。",
     help_bitwarden_body: "连接 Bitwarden 或自建 Vaultwarden，把条目拉下来在本机解密，不会改动远端数据。",
     help_cloud_body: "默认关闭。打开后才会生成用于端到端加密同步的本地账号标识和设备摘要。订阅到期后，读取和导出仍然可用。",

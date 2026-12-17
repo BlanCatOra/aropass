@@ -264,7 +264,7 @@ pub const EN: Strings = Strings {
     busy_rotate: "Changing your master password…",
     status_rotate_plain: "Master password changed. Sync will use the new password next time",
     help_shortcuts_title: "Shortcuts",
-    help_shortcuts_body: "Ctrl+L Lock · Ctrl+F Search · Ctrl+N New entry · Ctrl+1–5 Switch tabs · Esc Cancel",
+    help_shortcuts_body: "Ctrl+L Lock · Ctrl+K Search · Ctrl+N New entry · Ctrl+1–5 Switch tabs · Esc Cancel",
     help_webdav_body: "Encrypts your vault on this computer before uploading it to a WebDAV server you own. No account ID or device fingerprint is created.",
     help_bitwarden_body: "Connects to Bitwarden or self-hosted Vaultwarden to pull your entries and decrypt them here. Nothing is written back.",
     help_cloud_body: "Off by default. Turning it on creates a local account ID and device digest for end-to-end encrypted sync. Reading and exporting still work if your subscription expires.",

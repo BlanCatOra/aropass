@@ -127,6 +127,23 @@ pub fn field_label(value: impl Into<SharedString>, p: Palette) -> Div {
         .text_color(p.muted_fg)
 }
 
+/// Compact keycap hint shown inside an input, e.g. `Ctrl K` in search.
+pub fn key_hint(label: impl Into<SharedString>, p: Palette) -> Div {
+    div()
+        .px(px(6.0))
+        .py(px(2.0))
+        .rounded(px(5.0))
+        .bg(p.muted)
+        .border_1()
+        .border_color(p.outline_variant)
+        .child(
+            txt(label)
+                .text_size(px(10.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(p.muted_fg),
+        )
+}
+
 /// Rounded status pill.
 pub fn chip(value: impl Into<SharedString>, fg: Hsla, bg: Hsla) -> Div {
     div().px_2().py_1().rounded_full().bg(bg).child(

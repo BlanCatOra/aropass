@@ -319,7 +319,7 @@ pub fn render(
                 .min_w_0()
                 .gap_2()
                 .px_3()
-                .child(Input::new(&app.query).id("entry-search"))
+                .child(Input::new(&app.query).id("entry-search").suffix(widgets::key_hint("Ctrl K", p)))
                 .child(
                     h_flex()
                         .w_full()

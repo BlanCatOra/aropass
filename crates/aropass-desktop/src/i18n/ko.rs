@@ -264,7 +264,7 @@ pub const KO: Strings = Strings {
     busy_rotate: "마스터 비밀번호를 변경하는 중…",
     status_rotate_plain: "마스터 비밀번호를 변경했습니다. 다음 동기화부터 새 비밀번호를 사용합니다",
     help_shortcuts_title: "단축키",
-    help_shortcuts_body: "Ctrl+L 잠금 · Ctrl+F 검색 · Ctrl+N 새 항목 · Ctrl+1–5 탭 전환 · Esc 취소",
+    help_shortcuts_body: "Ctrl+L 잠금 · Ctrl+K 검색 · Ctrl+N 새 항목 · Ctrl+1–5 탭 전환 · Esc 취소",
     help_webdav_body: "직접 운영하는 WebDAV 서버로 올리기 전에 이 컴퓨터에서 보관함을 암호화합니다. 계정 ID나 기기 지문은 만들지 않습니다.",
     help_bitwarden_body: "Bitwarden 또는 자체 호스팅 Vaultwarden에 연결해 항목을 가져와 이 기기에서 복호화합니다. 상대 쪽은 변경하지 않습니다.",
     help_cloud_body: "기본값은 꺼짐입니다. 켜면 종단간 암호화 동기화용 로컬 계정 ID와 기기 다이제스트를 만듭니다. 구독이 만료되어도 읽기와 내보내기는 계속 됩니다.",

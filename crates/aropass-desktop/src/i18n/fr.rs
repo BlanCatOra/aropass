@@ -264,7 +264,7 @@ pub const FR: Strings = Strings {
     busy_rotate: "Modification de votre mot de passe principal…",
     status_rotate_plain: "Mot de passe principal modifié. La prochaine synchronisation utilisera le nouveau mot de passe",
     help_shortcuts_title: "Raccourcis",
-    help_shortcuts_body: "Ctrl+L Verrouiller · Ctrl+F Rechercher · Ctrl+N Nouvelle entrée · Ctrl+1–5 Changer d'onglet · Échap Annuler",
+    help_shortcuts_body: "Ctrl+L Verrouiller · Ctrl+K Rechercher · Ctrl+N Nouvelle entrée · Ctrl+1–5 Changer d'onglet · Échap Annuler",
     help_webdav_body: "Chiffre votre coffre sur cet ordinateur avant de l'envoyer vers votre propre serveur WebDAV. Aucun ID de compte ni empreinte d'appareil n'est créé.",
     help_bitwarden_body: "Se connecte à Bitwarden ou à votre Vaultwarden pour récupérer vos entrées et les déchiffrer ici. Rien n'est renvoyé.",
     help_cloud_body: "Désactivé par défaut. L'activer crée un ID de compte local et une empreinte d'appareil pour la synchronisation chiffrée de bout en bout. La lecture et l'export restent possibles si votre abonnement expire.",
