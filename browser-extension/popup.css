@@ -6,7 +6,7 @@
   --ink: #17161a;
   --ink-2: #5e5a63;
   --ink-3: #857d70;
-  --paper: #f8f7f3;
+  --paper: #f3f0ea;
   --card: #fffdf9;
   --field: #fffefa;
   --line: #ddd5c9;
@@ -41,8 +41,8 @@ body {
   min-height: 620px;
   overflow: hidden;
   isolation: isolate;
-  /* Sharkode's paper ocean (#f8f7f3) continues seamlessly behind the copy. */
-  background: #f8f7f3;
+  /* Aropass Ink & Seal paper: the tuned ocean is re-inked on our warmer stock. */
+  background: #f3f0ea;
   color: var(--ink);
   font-family: var(--ui);
   font-size: 13px;
@@ -329,6 +329,25 @@ code { padding: 1px 5px; border-radius: 5px; background: #ece6dc; font: 500 11px
 .save-actions .btn-ghost { flex: 1 1 110px; min-height: 39px; padding: 8px 12px; white-space: normal; overflow-wrap: anywhere; }
 .save-actions .btn-primary { flex: 1 1 130px; width: auto; min-height: 39px; padding: 8px 12px; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
 
+/* Sonar swell, borrowed in spirit only from Sharkode's transition wave:
+   it starts at the pressed Unlock control, is quick enough for a vault,
+   and is a single pass. No persistent glass blur, no wobbling content. */
+.sonar-sweep { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; opacity: 0; }
+.sonar-sweep.play { opacity: 1; }
+.sonar-sweep::before {
+  content: ""; position: absolute; left: var(--sx, 355px); top: var(--sy, 286px);
+  width: 34px; height: 34px; margin: -17px; border-radius: 50%;
+  border: 1.5px solid rgba(13, 124, 115, 0.55);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.34), 0 0 20px rgba(13, 124, 115, 0.16);
+  transform: scale(0.25); opacity: 0;
+}
+.sonar-sweep.play::before { animation: ap-sonar-ring var(--ap-dur-emph) var(--ap-ease-out) both; }
+@keyframes ap-sonar-ring {
+  0% { transform: scale(0.25); opacity: 0; }
+  22% { opacity: 0.82; }
+  100% { transform: scale(15); opacity: 0; }
+}
+
 /* Motion: quick and restrained. */
 @keyframes ap-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ap-pulse {
@@ -347,7 +366,7 @@ code { padding: 1px 5px; border-radius: 5px; background: #ece6dc; font: 500 11px
 .card.ap-fill { animation: ap-card-fill var(--ap-dur-emph) var(--ap-ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel.ap-enter, .save-card.ap-enter, .status-pulse, .card.ap-fill, .sonar-dot { animation: none !important; }
+  .panel.ap-enter, .save-card.ap-enter, .status-pulse, .card.ap-fill, .sonar-dot, .sonar-sweep.play::before { animation: none !important; }
   .btn-ghost:active, .btn-primary:active { transition: none; transform: none !important; }
   input, .btn-primary, .btn-ghost, .lang-select { transition: none !important; }
 }

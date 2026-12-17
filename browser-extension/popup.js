@@ -287,6 +287,7 @@ unlockBtn.addEventListener("click", async () => {
   unlockErr.hidden = true;
   const vaultPath = document.getElementById("vault-path").value.trim();
   const masterPassword = document.getElementById("master-pw").value;
+  const trigger = unlockBtn.getBoundingClientRect();
   try {
     const resp = await rpc({
       type: "unlock",
@@ -300,6 +301,9 @@ unlockBtn.addEventListener("click", async () => {
     }
     document.getElementById("master-pw").value = "";
     await refreshView();
+    if (typeof window.playSonarSweep === "function") {
+      window.playSonarSweep(trigger.left + trigger.width / 2, trigger.top + trigger.height / 2);
+    }
     setStatus(t("unlockedStatus"), true);
   } catch (err) {
     unlockErr.hidden = false;
