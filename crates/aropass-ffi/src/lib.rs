@@ -114,6 +114,7 @@ pub struct FfiOtpCodeView {
     pub issuer: String,
     pub account_name: String,
     pub code: String,
+    pub previous_code: Option<String>,
     pub next_code: Option<String>,
     pub remaining_seconds: u64,
     pub period_seconds: u64,

@@ -469,6 +469,19 @@ impl Locale {
     }
 
     #[must_use]
+    pub fn previous_code(self, previous: Option<&str>) -> String {
+        let code = previous.unwrap_or("—");
+        match self {
+            Self::En => format!("previous {code}"),
+            Self::ZhCn => format!("上一组 {code}"),
+            Self::Ja => format!("前 {code}"),
+            Self::Ko => format!("이전 {code}"),
+            Self::Es => format!("anterior {code}"),
+            Self::Fr => format!("précédent {code}"),
+        }
+    }
+
+    #[must_use]
     pub fn next_code(self, next: Option<&str>) -> String {
         let code = next.unwrap_or("—");
         match self {

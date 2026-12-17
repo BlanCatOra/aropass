@@ -145,6 +145,41 @@ impl OtpAccount {
             OtpKind::Hotp { .. } => Ok(None),
         }
     }
+
+    /// Generate the previous period's OTP code for TOTP/Steam reference.
+    ///
+    /// Returns `Ok(None)` for counter-based accounts and at the start of the
+    /// epoch where no earlier period exists.
+    pub fn previous_code_at(&self, unix_timestamp: u64) -> Result<Option<String>, OtpError> {
+        match self.kind {
+            OtpKind::Totp { period } => {
+                if period == 0 {
+                    return Err(OtpError::InvalidPeriod);
+                }
+                if unix_timestamp < period {
+                    return Ok(None);
+                }
+                generate_totp(
+                    &self.secret,
+                    unix_timestamp - period,
+                    period,
+                    self.digits,
+                    self.algorithm,
+                )
+                .map(Some)
+            }
+            OtpKind::Steam { period } => {
+                if period == 0 {
+                    return Err(OtpError::InvalidPeriod);
+                }
+                if unix_timestamp < period {
+                    return Ok(None);
+                }
+                generate_steam_guard(&self.secret, unix_timestamp - period, period).map(Some)
+            }
+            OtpKind::Hotp { .. } => Ok(None),
+        }
+    }
 }
 
 /// Decode a Base32 string tolerating spaces, hyphens, lowercase, and padding.
@@ -820,6 +855,62 @@ mod tests {
                 exp512
             );
         }
+    }
+
+    #[test]
+    fn previous_and_next_codes_bracket_the_current_period() {
+        let totp = OtpAccount {
+            issuer: "GitHub".to_owned(),
+            account_name: "octocat".to_owned(),
+            secret: b"12345678901234567890".to_vec(),
+            algorithm: OtpAlgorithm::Sha1,
+            digits: 6,
+            kind: OtpKind::Totp { period: 30 },
+        };
+        assert_eq!(totp.generate_at(59).unwrap(), "287082");
+        assert_eq!(totp.previous_code_at(59).unwrap().as_deref(), Some("755224"));
+        // At the end of the window the next code is the following period.
+        assert_eq!(totp.next_code_at(59).unwrap().as_deref(), Some("359152"));
+        // Bracketing the period at its boundary keeps both neighbours valid.
+        assert_eq!(totp.previous_code_at(30).unwrap().as_deref(), Some("755224"));
+        assert_eq!(totp.next_code_at(30).unwrap().as_deref(), Some("359152"));
+        // Before the first period there is no previous code.
+        assert_eq!(totp.previous_code_at(29).unwrap(), None);
+
+        let steam = OtpAccount {
+            issuer: "Steam".to_owned(),
+            account_name: "player".to_owned(),
+            secret: decode_base32_secret("JBSWY3DPEHPK3PXP").unwrap(),
+            algorithm: OtpAlgorithm::Sha1,
+            digits: 5,
+            kind: OtpKind::Steam { period: 30 },
+        };
+        let prev = steam.previous_code_at(1_700_000_000).unwrap().unwrap();
+        let next = steam.next_code_at(1_700_000_000).unwrap().unwrap();
+        assert_eq!(prev.len(), 5);
+        assert_eq!(next.len(), 5);
+        assert_ne!(prev, next);
+
+        let hotp = OtpAccount {
+            issuer: String::new(),
+            account_name: String::new(),
+            secret: b"12345678901234567890".to_vec(),
+            algorithm: OtpAlgorithm::Sha1,
+            digits: 6,
+            kind: OtpKind::Hotp { counter: 1 },
+        };
+        assert_eq!(hotp.previous_code_at(1_700_000_000).unwrap(), None);
+        assert_eq!(hotp.next_code_at(1_700_000_000).unwrap(), None);
+
+        let zero_period = OtpAccount {
+            issuer: totp.issuer.clone(),
+            account_name: totp.account_name.clone(),
+            secret: totp.secret.clone(),
+            algorithm: totp.algorithm,
+            digits: totp.digits,
+            kind: OtpKind::Totp { period: 0 },
+        };
+        assert!(zero_period.previous_code_at(59).is_err());
     }
 
     #[test]

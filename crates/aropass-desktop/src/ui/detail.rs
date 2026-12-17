@@ -565,6 +565,7 @@ fn entry_detail(
                 .ok()
                 .unwrap_or_else(|| String::from("------"));
             let next = otp.next_code_at(app.now).ok().flatten();
+            let previous = otp.previous_code_at(app.now).ok().flatten();
             let remaining = otp.remaining_seconds(app.now);
             let period = period_of(otp);
             let ratio = match remaining {
@@ -628,6 +629,7 @@ fn entry_detail(
                             },
                             p,
                         ))
+                        .child(widgets::caption(locale.previous_code(previous.as_deref()), p))
                         .child(widgets::caption(locale.next_code(next.as_deref()), p))
                         .child(div().flex_1())
                         .child(action_button(

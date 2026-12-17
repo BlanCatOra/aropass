@@ -65,6 +65,7 @@
     <string name="btn_import_ms_csv_short">CSV Microsoft</string>
     <string name="auth_empty_title">Aucun code pour l\'instant</string>
     <string name="auth_empty_hint">Scannez un code QR ou importez depuis une autre application.</string>
+    <string name="auth_previous_code">Précédent %1$s</string>
     <string name="auth_next_countdown">Suivant %1$s · %2$ds</string>
     <string name="cd_copy_otp_code">Copier le code</string>
 

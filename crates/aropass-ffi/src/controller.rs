@@ -159,6 +159,9 @@ fn otp_account_to_view(
     let code = otp
         .generate_at(unix_timestamp)
         .map_err(|e| FfiError::Otp(e.to_string()))?;
+    let previous_code = otp
+        .previous_code_at(unix_timestamp)
+        .map_err(|e| FfiError::Otp(e.to_string()))?;
     let next_code = otp
         .next_code_at(unix_timestamp)
         .map_err(|e| FfiError::Otp(e.to_string()))?;
@@ -178,6 +181,7 @@ fn otp_account_to_view(
             otp.account_name.clone()
         },
         code,
+        previous_code,
         next_code,
         remaining_seconds,
         period_seconds: period_opt.unwrap_or(30),
@@ -671,6 +675,7 @@ impl VaultController {
                 issuer: card.issuer,
                 account_name: card.account_name,
                 code: card.current_code,
+                previous_code: card.previous_code,
                 next_code: card.next_code,
                 remaining_seconds: card.remaining_seconds.unwrap_or(0),
                 period_seconds: period_opt.unwrap_or(30),

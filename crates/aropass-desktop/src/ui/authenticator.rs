@@ -33,6 +33,7 @@ fn card_row(
         .remaining_seconds
         .map_or(0.0, |left| (left as f32 / 30.0).clamp(0.0, 1.0));
     let next = card.next_code.as_deref();
+    let previous = card.previous_code.as_deref();
 
     div()
         .id(("otp-card", index))
@@ -101,6 +102,10 @@ fn card_row(
                                         .rounded_full()
                                         .bg(if ratio < 0.25 { p.warning } else { p.success }),
                                 ),
+                        )
+                        .child(
+                            widgets::caption(locale.previous_code(previous), p)
+                                .text_size(px(10.0)),
                         )
                         .child(widgets::caption(locale.next_code(next), p).text_size(px(10.0))),
                 ),

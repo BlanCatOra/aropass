@@ -25,6 +25,7 @@ pub struct AuthenticatorCard {
     pub issuer: String,
     pub account_name: String,
     pub current_code: String,
+    pub previous_code: Option<String>,
     pub next_code: Option<String>,
     pub remaining_seconds: Option<u64>,
 }
@@ -76,6 +77,7 @@ pub fn build_authenticator_cards(
         .filter_map(|entry| {
             let otp = entry.otp.as_ref()?;
             let current_code = otp.generate_at(unix_timestamp).ok()?;
+            let previous_code = otp.previous_code_at(unix_timestamp).ok().flatten();
             let next_code = otp.next_code_at(unix_timestamp).ok().flatten();
             let remaining_seconds = otp.remaining_seconds(unix_timestamp);
             Some(AuthenticatorCard {
@@ -91,6 +93,7 @@ pub fn build_authenticator_cards(
                     otp.account_name.clone()
                 },
                 current_code,
+                previous_code,
                 next_code,
                 remaining_seconds,
             })
@@ -162,6 +165,11 @@ mod tests {
         assert_eq!(cards.len(), 1);
         assert_eq!(cards[0].current_code, "287082");
         assert_eq!(cards[0].remaining_seconds, Some(1));
-        assert!(cards[0].next_code.is_some());
+        assert_eq!(cards[0].previous_code.as_deref(), Some("755224"));
+        assert_eq!(cards[0].next_code.as_deref(), Some("359152"));
+        // Dot-clock rollover keeps the same bracket around the new code.
+        let next_window = build_authenticator_cards(&snap, 60, "git");
+        assert_eq!(next_window[0].previous_code.as_deref(), Some("287082"));
+        assert_eq!(next_window[0].current_code, "359152");
     }
 }

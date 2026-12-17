@@ -65,6 +65,7 @@
     <string name="btn_import_ms_csv_short">Microsoft CSV</string>
     <string name="auth_empty_title">코드가 아직 없습니다</string>
     <string name="auth_empty_hint">QR 코드를 스캔하거나 다른 앱에서 가져오세요.</string>
+    <string name="auth_previous_code">이전 %1$s</string>
     <string name="auth_next_countdown">다음 %1$s · %2$d초</string>
     <string name="cd_copy_otp_code">코드 복사</string>
 

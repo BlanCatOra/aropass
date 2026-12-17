@@ -123,6 +123,7 @@ fun AuthenticatorScreen(
                         MaterialTheme.colorScheme.primary
                     }
                     val formattedCode = formatOtpCodeDisplay(card.code, card.isSteam)
+                    val formattedPrevious = card.previousCode?.let { formatOtpCodeDisplay(it, card.isSteam) }
                     val formattedNext = card.nextCode?.let { formatOtpCodeDisplay(it, card.isSteam) }
 
                     Surface(
@@ -165,6 +166,16 @@ fun AuthenticatorScreen(
                                     style = OtpCodeTextStyle,
                                     color = ringColor,
                                 )
+                                formattedPrevious?.let { previous ->
+                                    Text(
+                                        text = stringResource(
+                                            R.string.auth_previous_code,
+                                            previous,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 formattedNext?.let { next ->
                                     Text(
                                         text = stringResource(

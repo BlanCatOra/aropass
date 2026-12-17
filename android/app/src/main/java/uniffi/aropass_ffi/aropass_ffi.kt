@@ -2564,6 +2564,7 @@ data class FfiOtpCodeView (
     var `issuer`: kotlin.String, 
     var `accountName`: kotlin.String, 
     var `code`: kotlin.String, 
+    var `previousCode`: kotlin.String?, 
     var `nextCode`: kotlin.String?, 
     var `remainingSeconds`: kotlin.ULong, 
     var `periodSeconds`: kotlin.ULong, 
@@ -2585,6 +2586,7 @@ public object FfiConverterTypeFfiOtpCodeView: FfiConverterRustBuffer<FfiOtpCodeV
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterUByte.read(buf),
@@ -2597,6 +2599,7 @@ public object FfiConverterTypeFfiOtpCodeView: FfiConverterRustBuffer<FfiOtpCodeV
             FfiConverterString.allocationSize(value.`issuer`) +
             FfiConverterString.allocationSize(value.`accountName`) +
             FfiConverterString.allocationSize(value.`code`) +
+            FfiConverterOptionalString.allocationSize(value.`previousCode`) +
             FfiConverterOptionalString.allocationSize(value.`nextCode`) +
             FfiConverterULong.allocationSize(value.`remainingSeconds`) +
             FfiConverterULong.allocationSize(value.`periodSeconds`) +
@@ -2609,6 +2612,7 @@ public object FfiConverterTypeFfiOtpCodeView: FfiConverterRustBuffer<FfiOtpCodeV
             FfiConverterString.write(value.`issuer`, buf)
             FfiConverterString.write(value.`accountName`, buf)
             FfiConverterString.write(value.`code`, buf)
+            FfiConverterOptionalString.write(value.`previousCode`, buf)
             FfiConverterOptionalString.write(value.`nextCode`, buf)
             FfiConverterULong.write(value.`remainingSeconds`, buf)
             FfiConverterULong.write(value.`periodSeconds`, buf)
@@ -2618,7 +2622,7 @@ public object FfiConverterTypeFfiOtpCodeView: FfiConverterRustBuffer<FfiOtpCodeV
 }
 
 
-
+ 
 /**
  * Stored passkey credential metadata (private key material never crosses the boundary).
  */
