@@ -2,6 +2,7 @@
 //! the Windows desktop client.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -219,7 +220,16 @@ impl EntryTemplate {
         }
     }
 
-    /// Localized category label also used as the entry's folder.
+    /// Stable, language-independent folder token persisted in the vault.
+    /// The English label doubles as the canonical value, so vaults created in
+    /// English and vaults created in any other locale share one folder.
+    #[must_use]
+    pub const fn canonical_folder(self) -> &'static str {
+        self.label(Locale::En)
+    }
+
+    /// Localized category label shown in the UI and filled into the editor.
+    /// It is normalized back to [`Self::canonical_folder`] on save.
     #[must_use]
     pub const fn label(self, locale: Locale) -> &'static str {
         match (self, locale) {
@@ -271,7 +281,9 @@ impl EntryTemplate {
             (Self::SshKey, Locale::ZhCn) => "主机 · 端口 22 · 用户名 · 公钥 · 私钥口令（如启用）",
             (Self::SshKey, _) => "Host · Port 22 · User · Public key · Passphrase (if any)",
             (Self::BankCard, Locale::ZhCn) => "持卡人 · 卡号 · 有效期 · 安全码提示（不存明文）",
-            (Self::BankCard, _) => "Cardholder · Card number · Expiry · Security code hint (not plaintext)",
+            (Self::BankCard, _) => {
+                "Cardholder · Card number · Expiry · Security code hint (not plaintext)"
+            }
             (Self::Identity, Locale::ZhCn) => "证件类型 · 姓名 · 证件号码 · 有效期至",
             (Self::Identity, _) => "Document type · Name · Number · Valid until",
             (Self::Personal, Locale::ZhCn) => "常用地址 · 联系方式 · 紧急联系人",
@@ -279,6 +291,79 @@ impl EntryTemplate {
             (Self::SecureNote, Locale::ZhCn) => "标题 · 内容",
             (Self::SecureNote, _) => "Title · Content",
         }
+    }
+}
+
+/// Resolve a stored folder name — canonical token or any legacy localized
+/// template label from an earlier build — to its template category.
+#[must_use]
+pub fn template_for_folder(folder: &str) -> Option<EntryTemplate> {
+    let trimmed = folder.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    EntryTemplate::ALL.into_iter().find(|template| {
+        Locale::ALL
+            .into_iter()
+            .any(|locale| template.label(locale).eq_ignore_ascii_case(trimmed))
+    })
+}
+
+/// Canonical folder token for storage. Known template categories (including
+/// legacy localized names) collapse to one language-independent value; custom
+/// user folders are only trimmed.
+#[must_use]
+pub fn normalize_folder_storage(folder: &str) -> String {
+    match template_for_folder(folder) {
+        Some(template) => template.canonical_folder().to_owned(),
+        None => folder.trim().to_owned(),
+    }
+}
+
+/// Render a stored folder in the active UI language. Known categories and
+/// their legacy aliases follow the locale; custom folders pass through.
+#[must_use]
+pub fn display_folder_name(folder: &str, locale: Locale) -> String {
+    match template_for_folder(folder) {
+        Some(template) => template.label(locale).to_owned(),
+        None => folder.trim().to_owned(),
+    }
+}
+
+/// What a template click should write into the two fields it owns.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TemplatePlan {
+    /// New folder text to write, or `None` when user content must be kept.
+    pub folder: Option<String>,
+    /// New notes text to write, or `None` when user content must be kept.
+    pub notes: Option<String>,
+    /// True when at least one non-empty field holds user text and was kept.
+    pub kept_user_text: bool,
+}
+
+/// Decide how a template click updates the editor without clobbering user
+/// text: empty fields are filled, and values left untouched from the previous
+/// template click are replaced when another template is chosen.
+#[must_use]
+pub fn plan_template_apply(
+    template: EntryTemplate,
+    locale: Locale,
+    current_folder: &str,
+    current_notes: &str,
+    auto_filled_folder: Option<&str>,
+    auto_filled_notes: Option<&str>,
+) -> TemplatePlan {
+    let writable = |current: &str, auto_filled: Option<&str>| {
+        let trimmed = current.trim();
+        trimmed.is_empty()
+            || auto_filled.is_some_and(|auto| !auto.trim().is_empty() && trimmed == auto.trim())
+    };
+    let folder_writable = writable(current_folder, auto_filled_folder);
+    let notes_writable = writable(current_notes, auto_filled_notes);
+    TemplatePlan {
+        folder: folder_writable.then(|| template.label(locale).to_owned()),
+        notes: notes_writable.then(|| template.notes(locale).to_owned()),
+        kept_user_text: !folder_writable || !notes_writable,
     }
 }
 
@@ -294,6 +379,11 @@ pub struct EntryEditor {
     pub otp_issuer: Entity<InputState>,
     pub favorite: bool,
     pub reveal: bool,
+    /// Folder text last written by a template click; `None` once the user has
+    /// typed over it or before any template was applied.
+    auto_filled_folder: Option<String>,
+    /// Notes text last written by a template click.
+    auto_filled_notes: Option<String>,
     /// Keeps the strength badge live while the password field is edited.
     _password_subscription: Subscription,
 }
@@ -356,7 +446,11 @@ impl EntryEditor {
         let folder = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(s.ph_folder)
-                .default_value(entry.and_then(|e| e.folder.clone()).unwrap_or_default())
+                .default_value(
+                    entry
+                        .and_then(|e| e.folder.as_deref())
+                        .map_or_else(String::new, |folder| display_folder_name(folder, locale)),
+                )
         });
         let notes = cx.new(|cx| {
             InputState::new(window, cx)
@@ -396,6 +490,8 @@ impl EntryEditor {
             otp_issuer,
             favorite: entry.is_some_and(|e| e.favorite),
             reveal: false,
+            auto_filled_folder: None,
+            auto_filled_notes: None,
             _password_subscription: password_subscription,
         }
     }
@@ -1524,7 +1620,7 @@ impl AropassApp {
         let Some(session) = self.session.as_ref() else {
             return;
         };
-        let mut domains = crate::ui::brand_icons::domains_for_entries(
+        let candidates = crate::ui::brand_icons::domains_for_entries(
             session
                 .snapshot
                 .entries
@@ -1542,25 +1638,38 @@ impl AropassApp {
                     )
                 }),
         );
-        domains.retain(|domain| crate::ui::brand_icons::cached_icon(domain).is_none());
-        if domains.is_empty() {
+        let batch = crate::ui::brand_icons::queue_prefetch(candidates);
+        if batch.is_empty() {
             return;
         }
-        for domain in &domains {
-            let worker_domain = domain.clone();
-            std::thread::spawn(move || {
-                let _ = crate::ui::brand_icons::fetch_blocking(&worker_domain);
-            });
-        }
+        let watched: Vec<String> = batch.domains.iter().cloned().collect();
         cx.spawn(async move |this, cx| {
-            for _ in 0..60 {
-                cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
-                if domains
+            let mut seen: BTreeSet<String> = watched
+                .iter()
+                .filter(|domain| crate::ui::brand_icons::cached_icon(domain).is_some())
+                .cloned()
+                .collect();
+            loop {
+                let newly_ready: Vec<String> = watched
                     .iter()
-                    .all(|domain| crate::ui::brand_icons::cached_icon(domain).is_some())
-                {
+                    .filter(|domain| {
+                        !seen.contains(*domain)
+                            && crate::ui::brand_icons::cached_icon(domain).is_some()
+                    })
+                    .cloned()
+                    .collect();
+                if !newly_ready.is_empty() {
+                    seen.extend(newly_ready);
+                    if this.update(cx, |_app, cx| cx.notify()).is_err() {
+                        break;
+                    }
+                }
+                if batch.is_done() {
                     break;
                 }
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(200))
+                    .await;
             }
             let _ = this.update(cx, |_app, cx| cx.notify());
         })
@@ -1923,14 +2032,37 @@ impl AropassApp {
         };
         let folder = editor.folder.clone();
         let notes = editor.notes.clone();
-        let label = template.label(self.locale);
-        let skeleton = template.notes(self.locale);
-        if folder.read(cx).value().trim().is_empty() {
-            folder.update(cx, |input, cx| input.set_value(label, window, cx));
+        let auto_folder = editor.auto_filled_folder.clone();
+        let auto_notes = editor.auto_filled_notes.clone();
+        let plan = plan_template_apply(
+            template,
+            self.locale,
+            folder.read(cx).value().as_ref(),
+            notes.read(cx).value().as_ref(),
+            auto_folder.as_deref(),
+            auto_notes.as_deref(),
+        );
+        if let Some(text) = plan.folder.as_ref() {
+            folder.update(cx, |input, cx| input.set_value(text.clone(), window, cx));
         }
-        if notes.read(cx).value().trim().is_empty() {
-            notes.update(cx, |input, cx| input.set_value(skeleton, window, cx));
+        if let Some(text) = plan.notes.as_ref() {
+            notes.update(cx, |input, cx| input.set_value(text.clone(), window, cx));
         }
+        if let Some(editor) = self.editor.as_mut() {
+            if let Some(text) = plan.folder {
+                editor.auto_filled_folder = Some(text);
+            }
+            if let Some(text) = plan.notes {
+                editor.auto_filled_notes = Some(text);
+            }
+        }
+        self.status = Some(if plan.kept_user_text {
+            self.locale.template_kept_status().into()
+        } else {
+            self.locale
+                .template_applied_status(template.label(self.locale))
+                .into()
+        });
         cx.notify();
     }
 
@@ -1969,7 +2101,7 @@ impl AropassApp {
         let username = editor.username.read(cx).value().trim().to_owned();
         let password = editor.password.read(cx).value().to_string();
         let url = editor.url.read(cx).value().trim().to_owned();
-        let folder_text = editor.folder.read(cx).value().trim().to_owned();
+        let folder_text = normalize_folder_storage(editor.folder.read(cx).value().as_ref());
         let notes = editor.notes.read(cx).value().to_string();
         let otp_secret = editor.otp_secret.read(cx).value().to_owned();
         let otp_issuer = editor.otp_issuer.read(cx).value().trim().to_owned();
@@ -2032,6 +2164,9 @@ impl AropassApp {
         self.editor = None;
         self.status = Some(self.locale.s().status_entry_saved.into());
         self.persist(cx);
+        // New or edited entries may introduce a service host whose favicon
+        // is not cached yet; queue it now instead of waiting for next unlock.
+        self.preload_brand_icons(cx);
         cx.notify();
     }
 
@@ -2090,6 +2225,9 @@ impl AropassApp {
         folder: Option<String>,
         cx: &mut Context<Self>,
     ) -> bool {
+        let folder = folder
+            .map(|name| normalize_folder_storage(&name))
+            .filter(|name| !name.is_empty());
         let Some(id) = self.selected.clone() else {
             self.status = Some(self.locale.s().err_no_selected_entry.into());
             cx.notify();
@@ -2696,6 +2834,7 @@ impl AropassApp {
         self.import_text
             .update(cx, |state, cx| state.set_value("", window, cx));
         self.persist(cx);
+        self.preload_brand_icons(cx);
         cx.notify();
     }
 
@@ -2846,6 +2985,7 @@ impl AropassApp {
                         .into(),
                 );
                 self.persist(cx);
+                self.preload_brand_icons(cx);
             }
             Err(err) => {
                 self.sync.webdav.status = SyncStatus::Failure(err.into());
@@ -3063,6 +3203,7 @@ impl AropassApp {
                     self.locale.bw_synced_status(count, folders, skipped).into(),
                 );
                 self.persist(cx);
+                self.preload_brand_icons(cx);
             }
             Err(err) => {
                 self.sync.bitwarden.status = SyncStatus::Failure(err.into());
@@ -3503,6 +3644,7 @@ impl AropassApp {
                                 .into(),
                         );
                         app.persist(cx);
+                        app.preload_brand_icons(cx);
                     }
                     Ok(None) => {
                         app.sync.cloud.status =
@@ -3595,6 +3737,7 @@ impl AropassApp {
                         );
                         app.sync.cloud.expiry_notice = None;
                         app.persist(cx);
+                        app.preload_brand_icons(cx);
                     }
                     Err(CloudPushFailure::Expired) => {
                         app.sync.cloud.expiry_notice =
@@ -3656,7 +3799,7 @@ impl AropassApp {
                 match result {
                     Ok(entries) => {
                         let count = entries.len();
-                        app.merge_imported(entries);
+                        app.merge_imported(entries, cx);
                         app.tools.import_status =
                             ImportStatus::Success(app.locale.bw_import_ok(count).into());
                         app.persist(cx);
@@ -3719,7 +3862,7 @@ impl AropassApp {
                 match result {
                     Ok(entries) => {
                         let count = entries.len();
-                        app.merge_imported(entries);
+                        app.merge_imported(entries, cx);
                         app.tools.import_status =
                             ImportStatus::Success(app.locale.csv_import_ok(count).into());
                         app.persist(cx);
@@ -3737,7 +3880,7 @@ impl AropassApp {
     }
 
     /// LWW-merge freshly imported entries into the live session.
-    fn merge_imported(&mut self, entries: Vec<VaultEntry>) {
+    fn merge_imported(&mut self, entries: Vec<VaultEntry>, cx: &mut Context<Self>) {
         let Some(session) = self.session.as_mut() else {
             return;
         };
@@ -3753,6 +3896,7 @@ impl AropassApp {
         }
         session.snapshot = merge_snapshots(&session.snapshot, &incoming);
         session.dirty = true;
+        self.preload_brand_icons(cx);
     }
 
     /// Export every active entry into standard Bitwarden JSON at the chosen path.
@@ -3843,7 +3987,7 @@ impl AropassApp {
                 match result {
                     Ok(entries) => {
                         let count = entries.len();
-                        app.merge_imported(entries);
+                        app.merge_imported(entries, cx);
                         app.tools.keepass_status =
                             ImportStatus::Success(app.locale.keepass_import_ok(count).into());
                         app.persist(cx);
@@ -3945,7 +4089,7 @@ impl AropassApp {
                 match result {
                     Ok(entries) => {
                         let count = entries.len();
-                        app.merge_imported(entries);
+                        app.merge_imported(entries, cx);
                         app.tools.keepass_status =
                             ImportStatus::Success(app.locale.kdbx_import_ok(count).into());
                         app.persist(cx);
@@ -4000,7 +4144,7 @@ impl AropassApp {
                 match result {
                     Ok(entries) => {
                         let count = entries.len();
-                        app.merge_imported(entries);
+                        app.merge_imported(entries, cx);
                         app.tools.onepassword_status =
                             ImportStatus::Success(app.locale.onepassword_1pux_ok(count).into());
                         app.persist(cx);
@@ -4057,7 +4201,7 @@ impl AropassApp {
                 match result {
                     Ok(entries) => {
                         let count = entries.len();
-                        app.merge_imported(entries);
+                        app.merge_imported(entries, cx);
                         app.tools.onepassword_status =
                             ImportStatus::Success(app.locale.onepassword_csv_ok(count).into());
                         app.persist(cx);

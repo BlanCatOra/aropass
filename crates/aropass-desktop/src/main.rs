@@ -11,6 +11,8 @@ mod demo;
 mod i18n;
 mod logic;
 mod session;
+#[cfg(test)]
+mod template_tests;
 mod tray;
 mod ui;
 mod windows_hello;

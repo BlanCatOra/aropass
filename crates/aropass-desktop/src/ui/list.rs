@@ -235,16 +235,27 @@ fn folder_pills(app: &AropassApp, p: Palette, cx: &mut Context<AropassApp>) -> A
 
     let mut show_unfiled = false;
     if let Some(snapshot) = app.session.as_ref().map(|session| &session.snapshot) {
-        for folder in snapshot.list_folders() {
-            let active = app.selected_folder.as_deref() == Some(folder.as_str());
-            row = row.child(folder_pill(
-                index,
-                folder.clone(),
-                active,
-                Some(folder),
-                p,
-                cx,
-            ));
+        // Merge locale aliases and legacy localized template folder names into
+        // one category: the canonical token drives filtering, while the pill
+        // label follows the active UI language.
+        let mut folders: Vec<(String, String)> = Vec::new();
+        for raw in snapshot.list_folders() {
+            let key = crate::app::normalize_folder_storage(&raw);
+            if key.is_empty() || folders.iter().any(|(existing, _)| existing == &key) {
+                continue;
+            }
+            let label = crate::app::display_folder_name(&raw, app.locale);
+            folders.push((key, label));
+        }
+        folders.sort_by(|left, right| {
+            left.1
+                .to_lowercase()
+                .cmp(&right.1.to_lowercase())
+                .then_with(|| left.1.cmp(&right.1))
+        });
+        for (key, label) in folders {
+            let active = app.selected_folder.as_deref() == Some(key.as_str());
+            row = row.child(folder_pill(index, label, active, Some(key), p, cx));
             index += 1;
         }
         show_unfiled = has_unfiled_entries(snapshot);
@@ -332,7 +343,11 @@ pub fn render(
                 .min_w_0()
                 .gap_2()
                 .px_3()
-                .child(Input::new(&app.query).id("entry-search").suffix(widgets::key_hint("Ctrl K", p)))
+                .child(
+                    Input::new(&app.query)
+                        .id("entry-search")
+                        .suffix(widgets::key_hint("Ctrl K", p)),
+                )
                 .child(
                     h_flex()
                         .w_full()

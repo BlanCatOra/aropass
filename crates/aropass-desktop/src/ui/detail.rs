@@ -417,7 +417,10 @@ fn entry_detail(
         .as_deref()
         .map(str::trim)
         .filter(|folder| !folder.is_empty())
-        .map_or_else(|| String::from(s.unfiled), ToOwned::to_owned);
+        .map_or_else(
+            || String::from(s.unfiled),
+            |folder| crate::app::display_folder_name(folder, locale),
+        );
     let has_folder = entry
         .folder
         .as_deref()
@@ -629,7 +632,10 @@ fn entry_detail(
                             },
                             p,
                         ))
-                        .child(widgets::caption(locale.previous_code(previous.as_deref()), p))
+                        .child(widgets::caption(
+                            locale.previous_code(previous.as_deref()),
+                            p,
+                        ))
                         .child(widgets::caption(locale.next_code(next.as_deref()), p))
                         .child(div().flex_1())
                         .child(action_button(

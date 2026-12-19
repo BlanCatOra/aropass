@@ -604,6 +604,32 @@ impl Locale {
         }
     }
 
+    /// Status line after a template fills the editor's empty/auto-filled fields.
+    #[must_use]
+    pub fn template_applied_status(self, label: &str) -> String {
+        match self {
+            Self::En => format!("Template applied: {label}"),
+            Self::ZhCn => format!("已应用模板：{label}"),
+            Self::Ja => format!("テンプレートを適用しました：{label}"),
+            Self::Ko => format!("템플릿을 적용했습니다: {label}"),
+            Self::Es => format!("Plantilla aplicada: {label}"),
+            Self::Fr => format!("Modèle appliqué : {label}"),
+        }
+    }
+
+    /// Status line when a template left user-typed folder or notes untouched.
+    #[must_use]
+    pub const fn template_kept_status(self) -> &'static str {
+        match self {
+            Self::En => "Template applied; your own text was kept",
+            Self::ZhCn => "已应用模板；你填写的内容保持不变",
+            Self::Ja => "テンプレートを適用しました。入力済みの内容は保持されています",
+            Self::Ko => "템플릿을 적용했습니다. 직접 입력한 내용은 그대로 유지됩니다",
+            Self::Es => "Plantilla aplicada; tu texto se ha conservado",
+            Self::Fr => "Modèle appliqué ; votre texte a été conservé",
+        }
+    }
+
     #[must_use]
     pub fn kdf_summary(self, kdf: BitwardenKdf) -> String {
         match (self, kdf) {

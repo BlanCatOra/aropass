@@ -22,16 +22,19 @@ pub const EXIT: Duration = Duration::from_millis(120);
 #[allow(dead_code)]
 pub const EMPH: Duration = Duration::from_millis(333);
 
+#[allow(clippy::expect_used)]
+fn enter_keyframes() -> Keyframes<f32> {
+    Keyframes::try_new([
+        Keyframe::new(0.0, 0.0_f32).ease(Easing::EaseOut),
+        Keyframe::new(1.0, 1.0_f32),
+    ])
+    .expect("motion: valid enter keyframes")
+}
+
 thread_local! {
     /// 0 -> 1 opacity. The easing belongs on the *starting* frame: GPUI samples
     /// `from.easing`, so putting it on the last frame (as before) was a no-op.
-    static ENTER_KEYFRAMES: LazyCell<Keyframes<f32>> = LazyCell::new(|| {
-        Keyframes::try_new([
-            Keyframe::new(0.0, 0.0_f32).ease(Easing::EaseOut),
-            Keyframe::new(1.0, 1.0_f32),
-        ])
-        .expect("motion: valid enter keyframes")
-    });
+    static ENTER_KEYFRAMES: LazyCell<Keyframes<f32>> = LazyCell::new(enter_keyframes);
 
     static ENTER_TIMING: LazyCell<Timing> =
         LazyCell::new(|| Timing::new(ENTER).ease(Easing::EaseOut));
@@ -42,17 +45,17 @@ thread_local! {
 
 /// Borrow the prebuilt 0 -> 1 opacity keyframes (built once per UI thread).
 pub fn with_enter_keyframes<R>(f: impl FnOnce(&Keyframes<f32>) -> R) -> R {
-    ENTER_KEYFRAMES.with(|k| f(&*k))
+    ENTER_KEYFRAMES.with(|k| f(k))
 }
 
 /// Borrow the prebuilt enter timing (built once per UI thread).
 pub fn with_enter_timing<R>(f: impl FnOnce(&Timing) -> R) -> R {
-    ENTER_TIMING.with(|t| f(&*t))
+    ENTER_TIMING.with(|t| f(t))
 }
 
 /// Borrow the page-switch timing (180 ms ease-out, shared token).
 pub fn with_switch_timing<R>(f: impl FnOnce(&Timing) -> R) -> R {
-    SWITCH_TIMING.with(|t| f(&*t))
+    SWITCH_TIMING.with(|t| f(t))
 }
 
 /// Transition id namespace for a given view, so navigation keys can never

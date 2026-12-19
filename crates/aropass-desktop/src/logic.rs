@@ -569,7 +569,9 @@ pub fn unlock_content_w(card_w: f32, pad: f32) -> f32 {
 /// True when an active entry passes the folder filter.
 ///
 /// `None` means "All", `Some("")` means "Unfiled" (no trimmed folder), and
-/// `Some(name)` matches entries whose trimmed folder equals `name`.
+/// `Some(name)` matches entries whose folder resolves to the same category.
+/// Known template categories (including legacy localized folder names such as
+/// `SSH 密钥`) compare equal to their language-independent canonical token.
 #[must_use]
 pub fn entry_matches_folder(entry: &VaultEntry, filter: Option<&str>) -> bool {
     if entry.is_deleted() {
@@ -580,8 +582,8 @@ pub fn entry_matches_folder(entry: &VaultEntry, filter: Option<&str>) -> bool {
         None => true,
         Some("") => entry_folder.is_empty(),
         Some(name) => {
-            let wanted = name.trim();
-            !wanted.is_empty() && entry_folder == wanted
+            let wanted = crate::app::normalize_folder_storage(name);
+            !wanted.is_empty() && crate::app::normalize_folder_storage(entry_folder) == wanted
         }
     }
 }
@@ -1002,6 +1004,19 @@ mod tests {
         // Folder names may contain non-ASCII characters.
         let named = foldered_entry_for(Some("工作"), None);
         assert!(entry_matches_folder(&named, Some("工作")));
+    }
+
+    #[test]
+    fn folder_filter_treats_legacy_localized_template_names_as_one_category() {
+        let legacy = foldered_entry_for(Some("SSH 密钥"), None);
+        assert!(entry_matches_folder(&legacy, Some("SSH key")));
+        assert!(entry_matches_folder(&legacy, Some("SSH 鍵")));
+        let canonical = foldered_entry_for(Some("SSH key"), None);
+        assert!(entry_matches_folder(&canonical, Some("SSH 密钥")));
+        assert!(!entry_matches_folder(&canonical, Some("Bank card")));
+        let custom = foldered_entry_for(Some("  Project Atlas "), None);
+        assert!(entry_matches_folder(&custom, Some("Project Atlas")));
+        assert!(!entry_matches_folder(&custom, Some("Project")));
     }
 
     #[test]
