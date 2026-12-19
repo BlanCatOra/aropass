@@ -1,7 +1,9 @@
 package io.github.blancatora.aropass.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrandIconTest {
@@ -20,5 +22,80 @@ class BrandIconTest {
         assertNull(BrandIconResolver.domainFor("Home Router", "http://192.168.1.1"))
         assertNull(BrandIconResolver.domainFor("localhost", "http://localhost:8080"))
         assertNull(BrandIconResolver.domainFor("Offline Note", null))
+    }
+
+    @Test
+    fun knownBrandsMatchOnlyOnWordBoundaries() {
+        assertEquals("apple.com", BrandIconResolver.domainFor("Apple", null))
+        assertEquals("apple.com", BrandIconResolver.domainFor("Apple ID", null))
+        assertNull(BrandIconResolver.domainFor("Pineapple Notes", null))
+        assertEquals("aws.amazon.com", BrandIconResolver.domainFor("AWS Console", null))
+        assertEquals("aws.amazon.com", BrandIconResolver.domainFor("Amazon Web Services", null))
+        assertNull(BrandIconResolver.domainFor("flaws", null))
+        assertNull(BrandIconResolver.domainFor("Laws of UX", null))
+        assertEquals("github.com", BrandIconResolver.domainFor("GitHub Enterprise", null))
+        assertEquals("github.com", BrandIconResolver.domainFor("My-GitHub-Login", null))
+        assertEquals("github.com", BrandIconResolver.domainFor("我的GitHub账户", null))
+        // Conservative: a brand glued to another ASCII word is a different name.
+        assertNull(BrandIconResolver.domainFor("GitHubLogin", null))
+        assertNull(BrandIconResolver.domainFor("MyGitHub", null))
+    }
+
+    @Test
+    fun rejectsOversizedOrInvalidIconDimensions() {
+        assertFalse(isSupportedIconSize(0, 32))
+        assertFalse(isSupportedIconSize(32, 0))
+        assertFalse(isSupportedIconSize(-16, 16))
+        assertFalse(isSupportedIconSize(4096, 16))
+        assertFalse(isSupportedIconSize(BRAND_ICON_MAX_SOURCE_EDGE + 1, 16))
+        assertFalse(isSupportedIconSize(16, BRAND_ICON_MAX_SOURCE_EDGE + 1))
+        assertTrue(isSupportedIconSize(16, 16))
+        assertTrue(isSupportedIconSize(256, 256))
+        assertTrue(isSupportedIconSize(BRAND_ICON_MAX_SOURCE_EDGE, BRAND_ICON_MAX_SOURCE_EDGE))
+    }
+
+    @Test
+    fun downsamplesLargeIconsToABoundedEdge() {
+        assertEquals(1, brandIconSampleSize(16, 16))
+        assertEquals(1, brandIconSampleSize(192, 192))
+        assertEquals(2, brandIconSampleSize(193, 64))
+        assertEquals(2, brandIconSampleSize(256, 256))
+        assertEquals(8, brandIconSampleSize(1024, 1024))
+        assertEquals(8, brandIconSampleSize(48, 1024))
+        for ((width, height) in listOf(256 to 256, 512 to 128, 1024 to 1024, 1023 to 767)) {
+            val sample = brandIconSampleSize(width, height)
+            assertTrue(sample >= 1)
+            assertTrue(maxOf(width / sample, height / sample) <= BRAND_ICON_MAX_DECODED_EDGE)
+        }
+        // Invalid metadata never causes a shift loop.
+        assertEquals(1, brandIconSampleSize(0, 10))
+        val extreme = brandIconSampleSize(Int.MAX_VALUE, Int.MAX_VALUE)
+        assertTrue(extreme in 2..(1 shl 28))
+        assertTrue(Int.MAX_VALUE / extreme <= BRAND_ICON_MAX_DECODED_EDGE)
+    }
+
+    @Test
+    fun failedIconFetchesAreRememberedOnlyForTheShortTtl() {
+        val gate = BrandIconRetryGate(ttlMs = 60_000L)
+        assertTrue(gate.allow("github.com", 1_000L))
+        gate.recordFailure("github.com", 1_000L)
+        assertFalse(gate.allow("github.com", 1_001L))
+        assertFalse(gate.allow("github.com", 60_999L))
+        // Still independent per domain while the failure is fresh.
+        assertTrue(gate.allow("figma.com", 1_001L))
+        // Once the TTL elapses the next attempt is allowed again.
+        assertTrue(gate.allow("github.com", 61_000L))
+        gate.recordFailure("github.com", 61_000L)
+        gate.recordSuccess("github.com")
+        assertTrue(gate.allow("github.com", 61_001L))
+    }
+
+    @Test
+    fun brandTokenHelperRejectsEmbeddedWords() {
+        assertTrue(containsBrandToken("aws console", "aws"))
+        assertFalse(containsBrandToken("flaws", "aws"))
+        assertFalse(containsBrandToken("pineapple notes", "apple"))
+        assertTrue(containsBrandToken("我的github账户", "github"))
+        assertFalse(containsBrandToken("githublogin", "github"))
     }
 }

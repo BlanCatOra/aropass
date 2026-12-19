@@ -1,5 +1,6 @@
 package io.github.blancatora.aropass.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +30,86 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
+
+internal const val BRAND_ICON_MAX_BYTES = 262_144
+internal const val BRAND_ICON_MAX_SOURCE_EDGE = 1024
+internal const val BRAND_ICON_MAX_DECODED_EDGE = 192
+internal const val BRAND_ICON_NEGATIVE_TTL_MS = 60_000L
+
+/**
+ * Short negative cache for favicon lookups. A failed fetch is remembered only
+ * for [ttlMs]; it must never pin a domain to the monogram for the lifetime of
+ * the process (a cold start can easily happen while offline).
+ */
+internal class BrandIconRetryGate(private val ttlMs: Long = BRAND_ICON_NEGATIVE_TTL_MS) {
+    private val retryAfterMs = HashMap<String, Long>()
+
+    @Synchronized
+    fun allow(domain: String, nowMs: Long): Boolean {
+        val retryAt = retryAfterMs[domain] ?: return true
+        if (nowMs < retryAt) return false
+        retryAfterMs.remove(domain)
+        return true
+    }
+
+    @Synchronized
+    fun recordFailure(domain: String, nowMs: Long) {
+        retryAfterMs[domain] = nowMs + ttlMs
+    }
+
+    @Synchronized
+    fun recordSuccess(domain: String) {
+        retryAfterMs.remove(domain)
+    }
+
+    @Synchronized
+    fun clear() {
+        retryAfterMs.clear()
+    }
+}
+
+/**
+ * Largest power-of-two `inSampleSize` that keeps both decoded edges within
+ * [maxDecodedEdge]. Pure so the decoding bound is unit-tested on the JVM.
+ */
+internal fun brandIconSampleSize(
+    width: Int,
+    height: Int,
+    maxDecodedEdge: Int = BRAND_ICON_MAX_DECODED_EDGE,
+): Int {
+    if (width <= 0 || height <= 0 || maxDecodedEdge <= 0) return 1
+    var sample = 1
+    while (sample < (1 shl 28) && maxOf(width, height) / sample > maxDecodedEdge) {
+        sample = sample shl 1
+    }
+    return sample
+}
+
+/** Refuse absurd or unknown dimensions before allocating any bitmap memory. */
+internal fun isSupportedIconSize(width: Int, height: Int): Boolean =
+    width in 1..BRAND_ICON_MAX_SOURCE_EDGE && height in 1..BRAND_ICON_MAX_SOURCE_EDGE
+
+private fun Char.isAsciiAlphanumeric(): Boolean =
+    this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9'
+
+/**
+ * Match a known brand only on an ASCII word boundary, so `Pineapple Notes`,
+ * `flaws` or `laws` never resolve to Apple/AWS while `AWS Console`,
+ * `GitHub Enterprise` and `我的GitHub账户` still do.
+ */
+internal fun containsBrandToken(loweredName: String, brand: String): Boolean {
+    if (brand.isEmpty()) return false
+    var index = loweredName.indexOf(brand)
+    while (index >= 0) {
+        val end = index + brand.length
+        val beforeOk = index == 0 || !loweredName[index - 1].isAsciiAlphanumeric()
+        val afterOk = end == loweredName.length || !loweredName[end].isAsciiAlphanumeric()
+        if (beforeOk && afterOk) return true
+        index = loweredName.indexOf(brand, index + 1)
+    }
+    return false
+}
 
 /**
  * Brand icons are resolved only from non-secret metadata: the entry's website
@@ -36,7 +117,9 @@ import java.net.URL
  * OTP secrets, usernames and notes are never read by this resolver.
  */
 internal object BrandIconResolver {
-    private val cache = HashMap<String, ImageBitmap?>()
+    private val cache = HashMap<String, ImageBitmap>()
+    private val retryGate = BrandIconRetryGate()
+    internal var clockMs: () -> Long = { System.currentTimeMillis() }
     private val knownDomains = listOf(
         "github" to "github.com",
         "gitlab" to "gitlab.com",
@@ -63,12 +146,12 @@ internal object BrandIconResolver {
         val host = url?.trim()?.takeIf { it.isNotEmpty() }?.let { raw ->
             runCatching {
                 val normalized = if (raw.contains("://")) raw else "https://$raw"
-                URL(normalized).host.lowercase().removePrefix("www.")
+                URL(normalized).host.lowercase(Locale.ROOT).removePrefix("www.")
             }.getOrNull()
         }
         if (!host.isNullOrBlank() && !isLocalHost(host)) return host
-        val lowered = name.lowercase()
-        return knownDomains.firstOrNull { lowered.contains(it.first) }?.second
+        val lowered = name.lowercase(Locale.ROOT)
+        return knownDomains.firstOrNull { containsBrandToken(lowered, it.first) }?.second
     }
 
     private fun isLocalHost(host: String): Boolean {
@@ -84,15 +167,26 @@ internal object BrandIconResolver {
     internal fun peek(domain: String): ImageBitmap? = cache[domain]
 
     @Synchronized
-    private fun put(domain: String, icon: ImageBitmap?) {
-        cache[domain] = icon
+    internal fun clearForTests() {
+        cache.clear()
+        retryGate.clear()
     }
 
     internal suspend fun load(name: String, url: String?): ImageBitmap? {
         val domain = domainFor(name, url) ?: return null
-        synchronized(this) { if (cache.containsKey(domain)) return cache[domain] }
+        synchronized(this) {
+            cache[domain]?.let { return it }
+            if (!retryGate.allow(domain, clockMs())) return null
+        }
         val fetched = withContext(Dispatchers.IO) { fetch(domain) }
-        put(domain, fetched)
+        synchronized(this) {
+            if (fetched != null) {
+                cache[domain] = fetched
+                retryGate.recordSuccess(domain)
+            } else {
+                retryGate.recordFailure(domain, clockMs())
+            }
+        }
         return fetched
     }
 
@@ -118,16 +212,45 @@ internal object BrandIconResolver {
                     val read = input.read(buffer)
                     if (read < 0) break
                     total += read
-                    if (total > 262144) return null
+                    if (total > BRAND_ICON_MAX_BYTES) return null
                     out.write(buffer, 0, read)
                 }
                 out.toByteArray()
             }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            decodeBounded(bytes)
         } catch (_: Exception) {
             null
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /**
+     * Decode an untrusted favicon with strict bounds: first read only the
+     * dimensions, reject invalid or oversized declarations, then downsample to
+     * at most [BRAND_ICON_MAX_DECODED_EDGE] per edge. OOM is caught so a hostile
+     * image falls back to the monogram instead of crashing the process.
+     */
+    private fun decodeBounded(bytes: ByteArray): ImageBitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        try {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        } catch (_: Exception) {
+            return null
+        } catch (_: OutOfMemoryError) {
+            return null
+        }
+        if (!isSupportedIconSize(bounds.outWidth, bounds.outHeight)) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = brandIconSampleSize(bounds.outWidth, bounds.outHeight)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return try {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
         }
     }
 }
