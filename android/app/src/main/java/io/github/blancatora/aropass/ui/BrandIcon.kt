@@ -25,6 +25,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -36,6 +38,7 @@ internal const val BRAND_ICON_MAX_BYTES = 262_144
 internal const val BRAND_ICON_MAX_SOURCE_EDGE = 1024
 internal const val BRAND_ICON_MAX_DECODED_EDGE = 192
 internal const val BRAND_ICON_NEGATIVE_TTL_MS = 60_000L
+private const val MAX_ICON_REDIRECTS = 3
 
 /**
  * Short negative cache for favicon lookups. A failed fetch is remembered only
@@ -89,6 +92,49 @@ internal fun brandIconSampleSize(
 /** Refuse absurd or unknown dimensions before allocating any bitmap memory. */
 internal fun isSupportedIconSize(width: Int, height: Int): Boolean =
     width in 1..BRAND_ICON_MAX_SOURCE_EDGE && height in 1..BRAND_ICON_MAX_SOURCE_EDGE
+
+/** Plain DNS labels (or IPv4 literals) only; rejects traversal-style hosts. */
+internal fun isValidPublicHost(host: String): Boolean {
+    val normalized = host.trim().lowercase(Locale.ROOT).removePrefix("www.")
+    if (normalized.isEmpty() || normalized.length > 253 || !normalized.contains('.')) return false
+    return normalized.split('.').all { label ->
+        label.isNotEmpty() && label.length <= 63 &&
+            !label.startsWith('-') && !label.endsWith('-') &&
+            label.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }
+    }
+}
+
+internal fun isLocalOrPrivateHost(host: String): Boolean {
+    val normalized = host.trim().lowercase(Locale.ROOT)
+    if (normalized == "localhost" || normalized.endsWith(".local") || !normalized.contains('.')) return true
+    val octets = normalized.split('.').map { it.toIntOrNull() ?: return false }
+    if (octets.size != 4 || octets.any { it !in 0..255 }) return false
+    val (a, b) = octets
+    return a == 127 || a == 10 || a == 0 || (a == 192 && b == 168) ||
+        (a == 169 && b == 254) || (a == 172 && b in 16..31)
+}
+
+/**
+ * Resolve a favicon redirect target. Only HTTPS URLs on valid public hosts
+ * are accepted, so a service cannot bounce the fetch into localhost, a private
+ * network, or a non-HTTP scheme.
+ */
+internal fun iconRedirectTarget(currentUrl: String, location: String): URL? {
+    val current = try {
+        URL(currentUrl)
+    } catch (_: Exception) {
+        return null
+    }
+    val next = try {
+        URL(current, location)
+    } catch (_: Exception) {
+        return null
+    }
+    if (next.protocol != "https") return null
+    val host = next.host?.lowercase(Locale.ROOT)?.removePrefix("www.") ?: return null
+    if (!isValidPublicHost(host) || isLocalOrPrivateHost(host)) return null
+    return next
+}
 
 private fun Char.isAsciiAlphanumeric(): Boolean =
     this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9'
@@ -149,18 +195,9 @@ internal object BrandIconResolver {
                 URL(normalized).host.lowercase(Locale.ROOT).removePrefix("www.")
             }.getOrNull()
         }
-        if (!host.isNullOrBlank() && !isLocalHost(host)) return host
+        if (!host.isNullOrBlank() && isValidPublicHost(host) && !isLocalOrPrivateHost(host)) return host
         val lowered = name.lowercase(Locale.ROOT)
         return knownDomains.firstOrNull { containsBrandToken(lowered, it.first) }?.second
-    }
-
-    private fun isLocalHost(host: String): Boolean {
-        if (host == "localhost" || host.endsWith(".local") || !host.contains('.')) return true
-        val octets = host.split('.').map { it.toIntOrNull() ?: return false }
-        if (octets.size != 4 || octets.any { it !in 0..255 }) return false
-        val (a, b) = octets
-        return a == 127 || a == 10 || a == 0 || (a == 192 && b == 168) ||
-            (a == 169 && b == 254) || (a == 172 && b in 16..31)
     }
 
     @Synchronized
@@ -170,38 +207,94 @@ internal object BrandIconResolver {
     internal fun clearForTests() {
         cache.clear()
         retryGate.clear()
+        inFlight.clear()
     }
+
+    private val inFlight = HashMap<String, CompletableDeferred<ImageBitmap?>>()
 
     internal suspend fun load(name: String, url: String?): ImageBitmap? {
         val domain = domainFor(name, url) ?: return null
+        var owned: CompletableDeferred<ImageBitmap?>? = null
+        val waiting: CompletableDeferred<ImageBitmap?>
         synchronized(this) {
             cache[domain]?.let { return it }
             if (!retryGate.allow(domain, clockMs())) return null
-        }
-        val fetched = withContext(Dispatchers.IO) { fetch(domain) }
-        synchronized(this) {
-            if (fetched != null) {
-                cache[domain] = fetched
-                retryGate.recordSuccess(domain)
+            val existing = inFlight[domain]
+            if (existing != null) {
+                waiting = existing
             } else {
-                retryGate.recordFailure(domain, clockMs())
+                val fresh = CompletableDeferred<ImageBitmap?>()
+                inFlight[domain] = fresh
+                owned = fresh
+                waiting = fresh
             }
+        }
+        val mine = owned ?: return waiting.await()
+        var fetched: ImageBitmap? = null
+        var cancelled = false
+        try {
+            fetched = withContext(Dispatchers.IO) { fetch(domain) }
+        } catch (cancel: CancellationException) {
+            cancelled = true
+            throw cancel
+        } finally {
+            synchronized(this) {
+                inFlight.remove(domain)
+                val icon = fetched
+                if (icon != null) {
+                    cache[domain] = icon
+                    retryGate.recordSuccess(domain)
+                } else if (!cancelled) {
+                    retryGate.recordFailure(domain, clockMs())
+                }
+            }
+            mine.complete(fetched)
         }
         return fetched
     }
 
-    private fun fetch(domain: String): ImageBitmap? {
-        val connection = try {
-            (URL("https://$domain/favicon.ico").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 2500
-                readTimeout = 3000
-                instanceFollowRedirects = true
-                setRequestProperty("Accept", "image/*")
-                setRequestProperty("User-Agent", "Aropass-BrandIcon/1.0")
-            }
+    /**
+     * Open the favicon connection with explicit, bounded redirect handling:
+     * automatic redirects are disabled and each Location is validated as an
+     * HTTPS public host (at most [MAX_ICON_REDIRECTS] hops).
+     */
+    private fun openIconConnection(domain: String): HttpURLConnection? {
+        var current = try {
+            URL("https://$domain/favicon.ico")
         } catch (_: Exception) {
             return null
         }
+        repeat(MAX_ICON_REDIRECTS + 1) {
+            val connection = try {
+                (current.openConnection() as? HttpURLConnection) ?: return null
+            } catch (_: Exception) {
+                return null
+            }
+            connection.connectTimeout = 2500
+            connection.readTimeout = 3000
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("Accept", "image/*")
+            connection.setRequestProperty("User-Agent", "Aropass-BrandIcon/1.0")
+            val code = try {
+                connection.responseCode
+            } catch (_: Exception) {
+                connection.disconnect()
+                return null
+            }
+            if (code in 300..399) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) return null
+                current = iconRedirectTarget(current.toString(), location) ?: return null
+            } else {
+                return connection
+            }
+        }
+        return null
+    }
+
+    private fun fetch(domain: String): ImageBitmap? {
+        val connection = openIconConnection(domain) ?: return null
         return try {
             if (connection.responseCode !in 200..299) return null
             val bytes = connection.inputStream.use { input ->

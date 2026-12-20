@@ -91,6 +91,44 @@ class BrandIconTest {
     }
 
     @Test
+    fun rejectsMalformedOrTraversalHosts() {
+        assertTrue(isValidPublicHost("github.com"))
+        assertTrue(isValidPublicHost("www.example.test"))
+        assertTrue(isValidPublicHost("8.8.8.8"))
+        // Syntactically valid IPv4; locality is enforced by isLocalOrPrivateHost.
+        assertTrue(isValidPublicHost("127.0.0.1"))
+        assertFalse(isValidPublicHost("foo_bar.com"))
+        assertFalse(isValidPublicHost("-bad.example"))
+        assertFalse(isValidPublicHost("localhost"))
+        assertFalse(isValidPublicHost("""..\..\evil.example"""))
+        assertNull(BrandIconResolver.domainFor("Anything", """https://..\..\evil.example/x"""))
+        assertNull(BrandIconResolver.domainFor("Anything", "https://foo_bar.example/x"))
+        assertTrue(isLocalOrPrivateHost("127.0.0.1"))
+        assertTrue(isLocalOrPrivateHost("192.168.1.20"))
+        assertTrue(isLocalOrPrivateHost("printer.local"))
+        assertFalse(isLocalOrPrivateHost("github.com"))
+    }
+
+    @Test
+    fun faviconRedirectsStayOnPublicHttpsHosts() {
+        assertEquals(
+            "https://github.githubassets.com/favicon.ico",
+            iconRedirectTarget("https://github.com/favicon.ico", "https://github.githubassets.com/favicon.ico")?.toString(),
+        )
+        assertEquals(
+            "https://github.com/assets/favicon.ico",
+            iconRedirectTarget("https://github.com/favicon.ico", "/assets/favicon.ico")?.toString(),
+        )
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", "http://github.com/favicon.ico"))
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", "https://127.0.0.1/favicon.ico"))
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", "https://localhost/favicon.ico"))
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", "https://192.168.1.10/a.ico"))
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", "file:///etc/passwd"))
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", """https://..\..\evil.example/a.ico"""))
+        assertNull(iconRedirectTarget("https://github.com/favicon.ico", "https://foo_bar.example/a.ico"))
+    }
+
+    @Test
     fun brandTokenHelperRejectsEmbeddedWords() {
         assertTrue(containsBrandToken("aws console", "aws"))
         assertFalse(containsBrandToken("flaws", "aws"))
