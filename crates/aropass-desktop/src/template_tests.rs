@@ -124,6 +124,19 @@ fn template_click_never_overwrites_user_text_and_reports_it() {
 }
 
 #[test]
+fn template_notes_skeletons_are_localized_in_every_locale() {
+    for template in EntryTemplate::ALL {
+        let english = template.notes(Locale::En);
+        assert!(!english.is_empty());
+        for locale in [Locale::ZhCn, Locale::Ja, Locale::Ko, Locale::Es, Locale::Fr] {
+            let localized = template.notes(locale);
+            assert!(!localized.is_empty());
+            assert_ne!(localized, english, "{template:?} / {locale:?}");
+        }
+    }
+}
+
+#[test]
 fn template_status_feedback_is_localized() {
     assert!(
         Locale::En

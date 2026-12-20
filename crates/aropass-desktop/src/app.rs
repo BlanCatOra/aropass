@@ -277,18 +277,58 @@ impl EntryTemplate {
     pub const fn notes(self, locale: Locale) -> &'static str {
         match (self, locale) {
             (Self::Login, Locale::ZhCn) => "账号 · 邮箱 · 恢复方式",
+            (Self::Login, Locale::Ja) => "アカウント · メール · 復旧方法",
+            (Self::Login, Locale::Ko) => "계정 · 이메일 · 복구 방법",
+            (Self::Login, Locale::Es) => "Cuenta · Correo · Método de recuperación",
+            (Self::Login, Locale::Fr) => "Compte · E-mail · Méthode de récupération",
             (Self::Login, _) => "Account · Email · Recovery method",
             (Self::SshKey, Locale::ZhCn) => "主机 · 端口 22 · 用户名 · 公钥 · 私钥口令（如启用）",
+            (Self::SshKey, Locale::Ja) => {
+                "ホスト · ポート 22 · ユーザー · 公開鍵 · パスフレーズ（任意）"
+            }
+            (Self::SshKey, Locale::Ko) => {
+                "호스트 · 포트 22 · 사용자 · 공개 키 · 암호구 (있는 경우)"
+            }
+            (Self::SshKey, Locale::Es) => {
+                "Host · Puerto 22 · Usuario · Clave pública · Frase de contraseña (si existe)"
+            }
+            (Self::SshKey, Locale::Fr) => {
+                "Hôte · Port 22 · Utilisateur · Clé publique · Phrase secrète (si définie)"
+            }
             (Self::SshKey, _) => "Host · Port 22 · User · Public key · Passphrase (if any)",
             (Self::BankCard, Locale::ZhCn) => "持卡人 · 卡号 · 有效期 · 安全码提示（不存明文）",
+            (Self::BankCard, Locale::Ja) => {
+                "名義人 · カード番号 · 有効期限 · セキュリティコードのヒント（平文は保存しない）"
+            }
+            (Self::BankCard, Locale::Ko) => {
+                "카드 소유자 · 카드 번호 · 유효기간 · 보안 코드 힌트 (평문 저장 안 함)"
+            }
+            (Self::BankCard, Locale::Es) => {
+                "Titular · Número de tarjeta · Caducidad · Pista del código de seguridad (sin texto plano)"
+            }
+            (Self::BankCard, Locale::Fr) => {
+                "Titulaire · Numéro de carte · Expiration · Indice du code de sécurité (pas en clair)"
+            }
             (Self::BankCard, _) => {
                 "Cardholder · Card number · Expiry · Security code hint (not plaintext)"
             }
             (Self::Identity, Locale::ZhCn) => "证件类型 · 姓名 · 证件号码 · 有效期至",
+            (Self::Identity, Locale::Ja) => "書類の種類 · 氏名 · 番号 · 有効期限",
+            (Self::Identity, Locale::Ko) => "신분증 종류 · 이름 · 번호 · 유효기간",
+            (Self::Identity, Locale::Es) => "Tipo de documento · Nombre · Número · Válido hasta",
+            (Self::Identity, Locale::Fr) => "Type de document · Nom · Numéro · Valable jusqu'au",
             (Self::Identity, _) => "Document type · Name · Number · Valid until",
             (Self::Personal, Locale::ZhCn) => "常用地址 · 联系方式 · 紧急联系人",
+            (Self::Personal, Locale::Ja) => "住所 · 連絡先 · 緊急連絡先",
+            (Self::Personal, Locale::Ko) => "주소 · 연락처 · 비상 연락처",
+            (Self::Personal, Locale::Es) => "Dirección · Contacto · Contacto de emergencia",
+            (Self::Personal, Locale::Fr) => "Adresse · Contact · Contact d'urgence",
             (Self::Personal, _) => "Address · Contact · Emergency contact",
             (Self::SecureNote, Locale::ZhCn) => "标题 · 内容",
+            (Self::SecureNote, Locale::Ja) => "タイトル · 内容",
+            (Self::SecureNote, Locale::Ko) => "제목 · 내용",
+            (Self::SecureNote, Locale::Es) => "Título · Contenido",
+            (Self::SecureNote, Locale::Fr) => "Titre · Contenu",
             (Self::SecureNote, _) => "Title · Content",
         }
     }

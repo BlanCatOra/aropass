@@ -4,13 +4,13 @@
 //! OTP secrets, usernames and notes never enter this module. Favicons are
 //! fetched directly from the service's own `/favicon.ico` and cached locally.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{LazyLock, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, hsla, img, px};
 
@@ -42,6 +42,75 @@ const KNOWN_DOMAINS: &[(&str, &str)] = &[
 /// Maximum simultaneous favicon downloads for the shared worker.
 const MAX_CONCURRENT_FETCHES: usize = 4;
 const MAX_ICON_BYTES: usize = 262_144;
+const MAX_REDIRECTS: usize = 3;
+const FAILURE_TTL: Duration = Duration::from_secs(60);
+
+/// Process-wide negative cache for failed favicon downloads. A failure is
+/// remembered only for [FAILURE_TTL], so a transient offline start or DNS
+/// hiccup cannot pin a service to its monogram for the whole session.
+#[derive(Debug, Default)]
+struct FailureGate {
+    retry_after: HashMap<String, Instant>,
+}
+
+impl FailureGate {
+    fn allow(&mut self, domain: &str, now: Instant) -> bool {
+        let Some(retry_at) = self.retry_after.get(domain).copied() else {
+            return true;
+        };
+        if retry_at > now {
+            false
+        } else {
+            self.retry_after.remove(domain);
+            true
+        }
+    }
+
+    fn record_failure(&mut self, domain: &str, now: Instant) {
+        self.retry_after
+            .insert(domain.to_owned(), now + FAILURE_TTL);
+    }
+
+    fn record_success(&mut self, domain: &str) {
+        self.retry_after.remove(domain);
+    }
+}
+
+static FAILURES: LazyLock<Mutex<FailureGate>> =
+    LazyLock::new(|| Mutex::new(FailureGate::default()));
+
+/// Redirects may only move between valid, public HTTPS hosts, so a service
+/// cannot bounce the favicon fetch into localhost or a private network.
+fn redirect_target_allowed(url: &str) -> bool {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return false;
+    };
+    if !scheme.eq_ignore_ascii_case("https") {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') || authority.starts_with('[') {
+        return false;
+    }
+    let host = authority
+        .split(':')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let host = host.trim_start_matches("www.");
+    is_valid_host(host) && !is_local_host(host)
+}
+
+/// Append one streamed body chunk, rejecting the whole response as soon as it
+/// would exceed the icon size budget. Prevents a hostile server from making
+/// the client buffer an unbounded body before the size check.
+fn push_icon_chunk(buffer: &mut Vec<u8>, chunk: &[u8]) -> bool {
+    if chunk.len() > MAX_ICON_BYTES.saturating_sub(buffer.len()) {
+        return false;
+    }
+    buffer.extend_from_slice(chunk);
+    true
+}
 
 fn is_local_host(host: &str) -> bool {
     if host == "localhost" || host.ends_with(".local") || !host.contains('.') {
@@ -281,12 +350,30 @@ fn brand_icon_worker(rx: &Receiver<IconBatch>) {
         .build();
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
-        .redirect(reqwest::redirect::Policy::limited(3))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= MAX_REDIRECTS
+                || !redirect_target_allowed(attempt.url().as_str())
+            {
+                attempt.stop()
+            } else {
+                attempt.follow()
+            }
+        }))
         .user_agent("Aropass-BrandIcon/1.0")
         .build();
     while let Ok((batch_id, domains)) = rx.recv() {
         if let (Ok(runtime), Ok(client)) = (&runtime, &client) {
             runtime.block_on(fetch_batch(client, &domains));
+        }
+        if let Ok(mut failures) = FAILURES.lock() {
+            let now = Instant::now();
+            for domain in &domains {
+                if cached_icon(domain).is_some() {
+                    failures.record_success(domain);
+                } else {
+                    failures.record_failure(domain, now);
+                }
+            }
         }
         release_in_flight(&domains);
         COMPLETED_BATCH_ID.fetch_max(batch_id, Ordering::Release);
@@ -303,9 +390,19 @@ pub fn queue_prefetch(candidates: BTreeSet<String>) -> PrefetchBatch {
                 batch_id,
             };
         };
+        let Ok(mut failures) = FAILURES.lock() else {
+            return PrefetchBatch {
+                domains: BTreeSet::new(),
+                batch_id,
+            };
+        };
+        let now = Instant::now();
         let mut claimed = BTreeSet::new();
         for domain in candidates {
-            if !is_valid_host(&domain) || cached_icon(&domain).is_some() {
+            if !is_valid_host(&domain)
+                || cached_icon(&domain).is_some()
+                || !failures.allow(&domain, now)
+            {
                 continue;
             }
             if in_flight.insert(domain.clone()) {
@@ -374,7 +471,7 @@ async fn fetch_with_client(client: &reqwest::Client, domain: &str) -> bool {
     if cached_icon(domain).is_some() {
         return true;
     }
-    let Ok(response) = client
+    let Ok(mut response) = client
         .get(format!("https://{domain}/favicon.ico"))
         .header(reqwest::header::ACCEPT, "image/*")
         .send()
@@ -382,13 +479,26 @@ async fn fetch_with_client(client: &reqwest::Client, domain: &str) -> bool {
     else {
         return false;
     };
-    if !response.status().is_success() {
+    if !response.status().is_success()
+        || response
+            .content_length()
+            .is_some_and(|length| length > MAX_ICON_BYTES as u64)
+    {
         return false;
     }
-    let Ok(bytes) = response.bytes().await else {
-        return false;
-    };
-    store_icon_in(&cache_dir(), domain, bytes.as_ref())
+    let mut bytes = Vec::new();
+    loop {
+        match response.chunk().await {
+            Ok(Some(chunk)) => {
+                if !push_icon_chunk(&mut bytes, &chunk) {
+                    return false;
+                }
+            }
+            Ok(None) => break,
+            Err(_) => return false,
+        }
+    }
+    store_icon_in(&cache_dir(), domain, &bytes)
 }
 
 /// Circular brand badge: real fetched favicon when cached, monogram fallback.
@@ -579,5 +689,58 @@ mod tests {
         let batch = queue_prefetch(BTreeSet::from([String::from("bad_host")]));
         assert!(batch.is_empty());
         assert!(batch.is_done());
+    }
+
+    #[test]
+    fn failure_gate_expires_and_success_clears_it() {
+        let mut gate = FailureGate::default();
+        let start = Instant::now();
+        assert!(gate.allow("github.com", start));
+        gate.record_failure("github.com", start);
+        assert!(!gate.allow("github.com", start + Duration::from_secs(59)));
+        // A failure for one domain never blocks another domain.
+        assert!(gate.allow("figma.com", start));
+        assert!(gate.allow("github.com", start + FAILURE_TTL));
+        gate.record_failure("github.com", start + FAILURE_TTL);
+        gate.record_success("github.com");
+        assert!(gate.allow("github.com", start + FAILURE_TTL + Duration::from_millis(1)));
+    }
+
+    #[test]
+    fn redirects_may_only_target_public_https_hosts() {
+        assert!(redirect_target_allowed(
+            "https://github.githubassets.com/favicon.ico"
+        ));
+        assert!(redirect_target_allowed(
+            "https://www.example.com/assets/favicon.ico"
+        ));
+        assert!(!redirect_target_allowed("http://github.com/favicon.ico"));
+        assert!(!redirect_target_allowed("https://127.0.0.1/favicon.ico"));
+        assert!(!redirect_target_allowed("https://localhost/favicon.ico"));
+        assert!(!redirect_target_allowed("https://192.168.1.10/a.ico"));
+        assert!(!redirect_target_allowed("https://user@github.com/a.ico"));
+        assert!(!redirect_target_allowed(r"https://..\evil/a.ico"));
+        assert!(!redirect_target_allowed("file:///etc/passwd"));
+        assert!(!redirect_target_allowed("https://foo_bar.com/a.ico"));
+    }
+
+    #[test]
+    fn streamed_body_chunks_are_capped_before_buffering() {
+        let mut buffer = Vec::new();
+        assert!(push_icon_chunk(&mut buffer, &[0u8; 1000]));
+        assert!(push_icon_chunk(
+            &mut buffer,
+            &vec![0u8; MAX_ICON_BYTES - 1000]
+        ));
+        assert_eq!(buffer.len(), MAX_ICON_BYTES);
+        assert!(!push_icon_chunk(&mut buffer, &[1]));
+        assert_eq!(buffer.len(), MAX_ICON_BYTES);
+
+        let mut oversized = Vec::new();
+        assert!(!push_icon_chunk(
+            &mut oversized,
+            &vec![0u8; MAX_ICON_BYTES + 1]
+        ));
+        assert!(oversized.is_empty());
     }
 }
