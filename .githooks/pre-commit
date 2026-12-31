@@ -29,5 +29,47 @@ if PY="$(find_python)"; then
   exec "$PY" "$GUARD_SCRIPT"
 fi
 
-echo "[aropass-leak-guard] ERROR: Python 3 is required for pre-commit leak scanning." >&2
-exit 1
+echo "[aropass-leak-guard] Python 3 not found; using git/grep fallback." >&2
+
+FORBIDDEN_NAME_RE='(^|/)(docs-private|qa|verify|reports|scratch|ai-ops|server|\.claude|\.codex|\.gemini|\.cursor|\.orca|AGENTS(\.[^/]+)?\.md|CLAUDE(\.[^/]+)?\.md|GEMINI\.md|\.env(\.[^/]+)?|.*\.private\.[^/]+|.*\.(kdbx|aropass|jks|keystore|pfx|p12|key|pem|minisig|sigkey))(/|$)'
+
+violations=0
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+old_ifs=$IFS
+IFS='
+'
+for rel in $staged; do
+  [ -n "$rel" ] || continue
+  norm="$(printf '%s' "$rel" | tr '\\' '/')"
+  if printf '%s\n' "$norm" | grep -Eiq "$FORBIDDEN_NAME_RE"; then
+    echo "[aropass-leak-guard] Forbidden path staged for commit: $rel" >&2
+    violations=1
+  fi
+done
+IFS=$old_ifs
+
+matches="$(git grep --cached -n -I -E \
+  -e '-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----' \
+  -e '\bgh[pou]_[A-Za-z0-9_]{20,}\b' \
+  -e '\bsk_live_[A-Za-z0-9]{16,}\b' \
+  -e 'aropass-private' \
+  -e '[A-Za-z]:\\{1,2}Users\\{1,2}' \
+  -e '/Users/[A-Za-z0-9_.-]+' \
+  -e 'F:\\{1,2}Aropass' \
+  -- . ':(exclude).githooks/leak_guard.py' ':(exclude).githooks/pre-commit' || true)"
+if [ -n "$matches" ]; then
+  printf '%s\n' "$matches" | sed 's/^/[aropass-leak-guard] /' >&2
+  violations=1
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  if ! gitleaks protect --staged --no-banner --redact; then
+    violations=1
+  fi
+fi
+
+if [ "$violations" -ne 0 ]; then
+  echo "[aropass-leak-guard] Commit blocked to prevent sensitive/private leak." >&2
+  exit 1
+fi
