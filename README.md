@@ -137,9 +137,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo build --release -p aropass-desktop -p aropass-native-host
 ```
 
-Android (`libaropass_ffi.so` for `arm64-v8a` / `x86_64` must already be in `android/app/src/main/jniLibs/`):
+Android (builds 16 KB page-size-aligned `libaropass_ffi.so` for `arm64-v8a` / `x86_64` and copies it into `android/app/src/main/jniLibs/`):
 
 ```sh
+pwsh ./scripts/build_android_ffi.ps1
 cd android
 ./gradlew :app:testPlayDebugUnitTest :app:testFdroidDebugUnitTest :app:testGithubDebugUnitTest
 ./gradlew :app:assemblePlayDebug :app:assembleFdroidDebug :app:assembleGithubDebug
